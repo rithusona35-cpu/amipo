@@ -50,12 +50,15 @@ Every deliverable required by the Hackathon and Stage 3 submission guidelines is
 
 ### 4. OpenAPI Specification & Postman Collection
 - **OpenAPI Schema**: Exported directly from live FastAPI runtime to `openapi.yaml` (OpenAPI 3.1.0 compliant).
-- **All 6 Endpoints Documented**:
-  - `GET /api/v1/health` (Readiness and liveness probe)
+- **All 8 Required Endpoints Documented**:
+  - `GET /api/v1/health` (Primary service status & profile)
+  - `GET /api/v1/ready` (Fast readiness probe)
+  - `GET /api/v1/health/liveness` (Heartbeat liveness probe)
+  - `GET /api/v1/health/readiness` (Deep subsystem readiness probe)
   - `POST /api/v1/ask` (Core conversational QA endpoint)
   - `POST /api/v1/feedback` (User feedback logging)
-  - `GET /api/v1/admin/documents` (Vectorstore document inventory)
-  - `POST /api/v1/admin/reindex` (On-demand embedding reindexing)
+  - `POST /api/v1/admin/documents` (Vectorstore document upload)
+  - `POST /api/v1/admin/reindex` (On-demand embedding reindexing with `confirm: true`)
   - `GET /api/v1/admin/ingestion-status` (Status of database & vectorstore)
 - **Postman Collection**: `docs/postman_collection.json` with pre-configured parameterized queries, headers, and error scenarios.
 

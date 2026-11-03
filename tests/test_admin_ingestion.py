@@ -27,36 +27,82 @@ from app.ingestion.pdf_loader import validate_document
 from app.main import app
 
 client = TestClient(app)
+ADMIN_TOKEN = "test-admin-secret-token"
+ADMIN_HEADERS = {"X-User-Id": "admin_user", "X-Service-Token": ADMIN_TOKEN}
+
+
+@pytest.fixture(autouse=True)
+def setup_admin_env(monkeypatch):
+    monkeypatch.setenv("ENABLE_ADMIN", "true")
+    monkeypatch.setenv("SERVICE_TOKEN", ADMIN_TOKEN)
 
 
 def test_admin_endpoints_require_admin_role():
     """Verifies that non-admin users (student or guest) receive 403 Forbidden on all /api/v1/admin endpoints."""
     # 1. No authentication
     res = client.get("/api/v1/admin/ingestion-status")
-    assert res.status_code == 403
+    assert res.status_code in (401, 403)
 
     # 2. Student role
-    res = client.get("/api/v1/admin/ingestion-status", headers={"X-User-Id": "student_aarav"})
+    res = client.get("/api/v1/admin/ingestion-status", headers={"X-User-Id": "student_aarav", "X-Service-Token": ADMIN_TOKEN})
     assert res.status_code == 403
     assert "Admin role required" in res.json()["detail"]
 
     # 3. Guest user
-    res = client.get("/api/v1/admin/ingestion-status", headers={"X-User-Id": "guest_user"})
+    res = client.get("/api/v1/admin/ingestion-status", headers={"X-User-Id": "guest_user", "X-Service-Token": ADMIN_TOKEN})
     assert res.status_code == 403
 
     # 4. Admin user succeeds
-    res = client.get("/api/v1/admin/ingestion-status", headers={"X-User-Id": "admin_user"})
+    res = client.get("/api/v1/admin/ingestion-status", headers=ADMIN_HEADERS)
     assert res.status_code == 200
     data = res.json()
     assert data["status"] == "ok"
     assert "document_count" in data
 
 
+def test_admin_endpoints_disabled_by_default(monkeypatch):
+    """STEP DEFAULTS: When ENABLE_ADMIN=false, admin endpoints return 404 Not Found."""
+    monkeypatch.setenv("ENABLE_ADMIN", "false")
+    res = client.get("/api/v1/admin/ingestion-status", headers=ADMIN_HEADERS)
+    assert res.status_code == 404
+    assert "disabled by default" in res.json()["detail"]
+
+
+def test_admin_endpoints_require_service_token(monkeypatch):
+    """STEP DEFAULTS: When enabled, missing or invalid SERVICE_TOKEN returns 401 Unauthorized."""
+    monkeypatch.setenv("ENABLE_ADMIN", "true")
+    monkeypatch.setenv("SERVICE_TOKEN", ADMIN_TOKEN)
+    # Missing token
+    res = client.get("/api/v1/admin/ingestion-status", headers={"X-User-Id": "admin_user"})
+    assert res.status_code == 401
+    # Invalid token
+    res2 = client.get("/api/v1/admin/ingestion-status", headers={"X-User-Id": "admin_user", "X-Service-Token": "wrong-token"})
+    assert res2.status_code == 401
+
+
+def test_admin_role_must_come_from_users_table(monkeypatch):
+    """STEP DEFAULTS: Role comes from the users table, never from X-User-Id alone."""
+    monkeypatch.setenv("ENABLE_ADMIN", "true")
+    monkeypatch.setenv("SERVICE_TOKEN", ADMIN_TOKEN)
+    res = client.get("/api/v1/admin/ingestion-status", headers={"X-User-Id": "fake_hacker_admin", "X-Service-Token": ADMIN_TOKEN})
+    assert res.status_code == 403
+    assert "Admin role required" in res.json()["detail"]
+
+
+def test_reindex_force_rebuild_requires_confirm_field(monkeypatch):
+    """STEP DEFAULTS: force_rebuild=True requires explicit confirm=True."""
+    monkeypatch.setenv("ENABLE_ADMIN", "true")
+    monkeypatch.setenv("SERVICE_TOKEN", ADMIN_TOKEN)
+    res = client.post("/api/v1/admin/reindex", json={"force_rebuild": True, "confirm": False}, headers=ADMIN_HEADERS)
+    assert res.status_code == 400
+    assert "Confirmation required" in res.json()["detail"]
+
+
 def test_upload_rejects_unsupported_file_extension():
     """Verifies that uploading an unsupported file format returns 400 Bad Request."""
     file_content = b"print('malicious script')"
     files = {"file": ("malicious.py", file_content, "text/x-python")}
-    res = client.post("/api/v1/admin/documents", files=files, headers={"X-User-Id": "admin_user"})
+    res = client.post("/api/v1/admin/documents", files=files, headers=ADMIN_HEADERS)
     assert res.status_code == 400
     assert "Unsupported file type" in res.json()["detail"]
 
@@ -64,7 +110,7 @@ def test_upload_rejects_unsupported_file_extension():
 def test_upload_rejects_empty_file():
     """Verifies that uploading a 0-byte file returns 400 Bad Request."""
     files = {"file": ("empty.txt", b"", "text/plain")}
-    res = client.post("/api/v1/admin/documents", files=files, headers={"X-User-Id": "admin_user"})
+    res = client.post("/api/v1/admin/documents", files=files, headers=ADMIN_HEADERS)
     assert res.status_code == 400
     assert "empty" in res.json()["detail"].lower()
 
@@ -73,7 +119,7 @@ def test_upload_rejects_corrupt_pdf():
     """Verifies that uploading corrupt PDF bytes returns 400 Bad Request."""
     corrupt_bytes = b"%PDF-1.4 completely invalid corrupt payload garbage"
     files = {"file": ("corrupt.pdf", corrupt_bytes, "application/pdf")}
-    res = client.post("/api/v1/admin/documents", files=files, headers={"X-User-Id": "admin_user"})
+    res = client.post("/api/v1/admin/documents", files=files, headers=ADMIN_HEADERS)
     assert res.status_code == 400
     assert "Corrupt or unreadable PDF" in res.json()["detail"] or "validation failed" in res.json()["detail"].lower()
 
@@ -101,7 +147,7 @@ def test_upload_valid_document_success(tmp_path):
     """Verifies successful document upload and storage."""
     txt_content = b"# Library Policy\nStudents may borrow up to 4 books for 14 days."
     files = {"file": ("test_library_policy.txt", txt_content, "text/plain")}
-    res = client.post("/api/v1/admin/documents", files=files, headers={"X-User-Id": "admin_user"})
+    res = client.post("/api/v1/admin/documents", files=files, headers=ADMIN_HEADERS)
     assert res.status_code == 201
     data = res.json()
     assert data["status"] == "uploaded"

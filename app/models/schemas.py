@@ -167,6 +167,7 @@ class DocumentUploadResponse(BaseModel):
 class ReindexRequest(BaseModel):
     """Parameters for triggering incremental or full reindexing."""
     force_rebuild: bool = Field(default=False, description="When true, purges and re-embeds all documents")
+    confirm: bool = Field(default=False, description="Explicit confirmation required when force_rebuild=True")
 
 
 class ReindexResponse(BaseModel):

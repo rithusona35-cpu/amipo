@@ -215,12 +215,20 @@ class AppConfig:
         return list(self.raw.get("security", {}).get("sensitive_columns", default))
 
     @property
+    def enable_admin(self) -> bool:
+        import os
+        env_val = os.environ.get("ENABLE_ADMIN")
+        if env_val is not None:
+            return env_val.lower() in ("true", "1", "yes")
+        return bool(self.raw.get("api", {}).get("enable_admin", False))
+
+    @property
     def nl_to_sql_enabled(self) -> bool:
         import os
         env_val = os.environ.get("NL_TO_SQL_ENABLED")
         if env_val is not None:
             return env_val.lower() in ("true", "1", "yes")
-        return bool(self.raw.get("database", {}).get("nl_to_sql", {}).get("enabled", True))
+        return bool(self.raw.get("database", {}).get("nl_to_sql", {}).get("enabled", False))
 
     @property
     def nl_to_sql_max_limit(self) -> int:

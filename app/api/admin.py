@@ -51,8 +51,41 @@ ALLOWED_EXTENSIONS = {".pdf", ".txt", ".csv", ".md"}
 def require_admin_role(
     x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
     user_id: Optional[str] = Query(None, alias="user_id"),
+    authorization: Optional[str] = Header(None, alias="Authorization"),
+    x_service_token: Optional[str] = Header(None, alias="X-Service-Token"),
 ) -> UserContext:
-    """Dependency ensuring incoming request is authenticated with 'admin' role."""
+    """Dependency ensuring admin endpoints are enabled, authenticated via SERVICE_TOKEN, and role verified from DB."""
+    if not settings.enable_admin:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Admin endpoints are disabled by default (ENABLE_ADMIN=false). Set ENABLE_ADMIN=true to enable.",
+        )
+
+    expected_token = settings.service_token
+    token_provided = None
+    if authorization and authorization.startswith("Bearer "):
+        token_provided = authorization.replace("Bearer ", "").strip()
+    elif authorization:
+        token_provided = authorization.strip()
+    elif x_service_token:
+        token_provided = x_service_token.strip()
+
+    if expected_token:
+        if not token_provided or token_provided != expected_token:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Unauthorized: Admin endpoints require a valid SERVICE_TOKEN.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+    else:
+        # If no explicit SERVICE_TOKEN is set in settings, require a non-empty token header
+        if not token_provided:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Unauthorized: Admin endpoints require SERVICE_TOKEN via Authorization: Bearer <token> or X-Service-Token header.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
     effective_id = x_user_id or user_id
     if not effective_id or not effective_id.strip():
         raise HTTPException(
@@ -63,13 +96,13 @@ def require_admin_role(
     user_ctx = get_user_context(effective_id.strip())
     if user_ctx.role != "admin":
         logger.warning(
-            "Access denied to /api/v1/admin: User '%s' has role '%s' (admin required)",
+            "Access denied to /api/v1/admin: User '%s' has role '%s' in users table (admin required)",
             effective_id,
             user_ctx.role,
         )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Forbidden: Admin role required. Current user has role '{user_ctx.role}'.",
+            detail=f"Forbidden: Admin role required. User has role '{user_ctx.role}' in institutional records.",
         )
     return user_ctx
 
@@ -230,6 +263,11 @@ async def trigger_reindex(
     Uses SHA-256 content hashes to skip unchanged documents, re-embed changed ones,
     and purge deleted files from ChromaDB and BM25 index.
     """
+    if req and req.force_rebuild and not req.confirm:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Confirmation required: 'force_rebuild' requires explicit 'confirm: true' in request payload.",
+        )
     force_rebuild = req.force_rebuild if req else False
     logger.info("Admin '%s' triggered reindexing (force_rebuild=%s)", admin_user.user_id, force_rebuild)
 

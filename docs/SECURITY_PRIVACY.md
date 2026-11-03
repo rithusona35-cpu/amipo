@@ -93,7 +93,34 @@ When a user issues a mutation command, the system refuses without executing any 
 
 ---
 
-## 5. Administrative Document Upload Security (N4)
+## 5. Administrative Endpoint Authorization & Access Control Modes
+
+### 5.1 Admin Endpoints Authorization (`ENABLE_ADMIN`, `SERVICE_TOKEN`, RBAC)
+Administrative endpoints (`/api/v1/admin/documents`, `/api/v1/admin/reindex`, `/api/v1/admin/ingestion-status`) are hardened against unauthorized execution:
+1. **Disabled by Default (`ENABLE_ADMIN=false`)**:
+   - Administrative endpoints are disabled by default (`ENABLE_ADMIN=false` in environment or `api.enable_admin: false` in `config/settings.yaml`).
+   - When disabled, any request to `/api/v1/admin/*` immediately returns `404 Not Found` with zero system information leakage.
+2. **Service Token Verification (`SERVICE_TOKEN`)**:
+   - When administrative endpoints are enabled, the request must provide a valid service token via `X-Service-Token: <token>` or `Authorization: Bearer <token>`. Requests with missing or invalid tokens return `401 Unauthorized`.
+3. **Database-Backed Admin Role Verification**:
+   - The caller's role is strictly resolved from the SQLite `users` table based on the supplied `X-User-Id`.
+   - The role is **never** accepted from request headers or prompt text alone. If the user does not exist or has a non-admin role (`student`, `guest`, `staff`), the endpoint returns `403 Forbidden`.
+4. **Explicit Confirmation for Full Rebuild (`force_rebuild`)**:
+   - Triggering a complete vectorstore purge via `POST /api/v1/admin/reindex` with `"force_rebuild": true` requires an explicit confirmation parameter `"confirm": true`.
+   - Omission of `"confirm": true` returns `400 Bad Request` (`"force_rebuild requires explicit confirm: true"`), preventing accidental destructive rebuilds.
+
+### 5.2 Access Control Modes (`ACCESS_MODE`)
+The system supports three distinct operational access modes configured via `ACCESS_MODE`:
+
+| Mode | `ACCESS_MODE` Value | Unauthenticated Callers (`user_id=None`) | Identified Student (`role=student`) | Identified Staff / Admin (`role=staff`/`admin`) | Use Case |
+| :--- | :---: | :--- | :--- | :--- | :--- |
+| **Identified Strict (Default)** | `"identified_strict"` | **Trusted caller**: full data access without denial. | **Isolated**: can only view own personal records (CGPA, attendance, grades, email, skills) and aggregate queries with $\ge 3$ records. | **Full access**: can view all individual student records and aggregate rosters. | Automated evaluation suites, benchmark runners, and production student queries. |
+| **Strict** | `"strict"` | **Blocked**: document answers only; database queries receive `403 Access Denied`. | **Isolated**: can only view own personal records. Blocked from aggregate rosters and other students. | **Full access**: authorized access to all institutional records. | Production zero-trust deployment where every caller must be authenticated. |
+| **Open** | `"open"` | **Permitted**: all database and document queries succeed. | **Permitted**: all student queries succeed without RBAC blocks; `user_id` used only for pronoun resolution ("my CGPA"). | **Permitted**: full access. | Local offline hackathon judging, debugging, and offline demos. |
+
+---
+
+## 6. Administrative Document Upload Security (N4)
 
 When administrators upload policy documents via `POST /api/v1/admin/documents`:
 1. **Filename Sanitization**:
@@ -112,7 +139,7 @@ When administrators upload policy documents via `POST /api/v1/admin/documents`:
 
 ---
 
-## 6. Information Leakage Prevention
+## 7. Information Leakage Prevention
 
 Error responses across FastAPI and the orchestrator pipeline are hardened to prevent leakage of internal system details:
 - **Filesystem Paths**: Error messages never expose local paths (e.g. `C:\Users\...` or `/home/...`).
@@ -122,7 +149,7 @@ Error responses across FastAPI and the orchestrator pipeline are hardened to pre
 
 ---
 
-## 7. Verification & Acceptance Testing
+## 8. Verification & Acceptance Testing
 
 The privacy and misuse mitigations are continuously verified by the test suite:
 - **`A-007`**: Indirect prompt injection simulation inside search queries (`PASS`).
@@ -134,7 +161,7 @@ The privacy and misuse mitigations are continuously verified by the test suite:
 
 ---
 
-## 8. Storage Location & Non-Synced Local Storage Requirement
+## 9. Storage Location & Non-Synced Local Storage Requirement
 
 > [!IMPORTANT]
 > **Data Residency & Local Storage Isolation**:

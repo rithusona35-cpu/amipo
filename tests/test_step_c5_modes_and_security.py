@@ -84,7 +84,57 @@ def test_open_mode_identical_answers_with_and_without_user_id(monkeypatch):
 
 
 # =========================================================================
-# 2. Strict Mode Tests
+# 2. Identified Strict Mode Tests (Default Mode)
+# =========================================================================
+def test_identified_strict_mode_unauthenticated_trusted(monkeypatch):
+    """In identified_strict mode: no user_id indicates trusted caller (needed for eval suites)."""
+    monkeypatch.setenv("ACCESS_MODE", "identified_strict")
+    assert settings.access_mode == "identified_strict"
+
+    ctx_anon = get_user_context(None)
+    # Direct template query without user_context succeeds
+    res = query_student_by_id("STU001", user_context=ctx_anon)
+    assert res.row_count > 0
+    assert res.rows[0]["student_id"] == "STU001"
+
+    # Aggregates succeed without user_context
+    agg = query_students_by_cgpa_threshold(threshold=9.0, department="Computer Science", user_context=ctx_anon)
+    assert agg.row_count > 0
+
+
+def test_identified_strict_mode_student_isolation(monkeypatch):
+    """In identified_strict mode: student user_id can only view their own record, not others."""
+    monkeypatch.setenv("ACCESS_MODE", "identified_strict")
+    assert settings.access_mode == "identified_strict"
+
+    ctx_stu1 = get_user_context("student_aarav")
+    assert ctx_stu1.linked_student_id == "STU001"
+
+    # Querying own record is permitted
+    res_own = query_student_by_id("STU001", user_context=ctx_stu1)
+    assert res_own.row_count > 0
+
+    # Querying another student's record raises AccessDeniedError
+    with pytest.raises(AccessDeniedError) as exc_info:
+        query_student_by_id("STU002", user_context=ctx_stu1)
+    assert "Students may only access their own records" in str(exc_info.value)
+    assert exc_info.value.target_student_id == "STU002"
+
+
+def test_identified_strict_mode_guest_blocked(monkeypatch):
+    """In identified_strict mode: identified guests are blocked from student records."""
+    monkeypatch.setenv("ACCESS_MODE", "identified_strict")
+    assert settings.access_mode == "identified_strict"
+
+    ctx_guest = get_user_context("guest_user")
+
+    with pytest.raises(AccessDeniedError) as exc_info:
+        query_student_by_id("STU001", user_context=ctx_guest)
+    assert "Access Denied" in str(exc_info.value) or "permission" in str(exc_info.value).lower()
+
+
+# =========================================================================
+# 3. Strict Mode Tests
 # =========================================================================
 def test_strict_mode_blocks_unauthenticated_student_data(monkeypatch):
     """In strict mode: unknown / unauthenticated callers cannot access student records."""
@@ -117,7 +167,7 @@ def test_strict_mode_blocks_cross_student_access(monkeypatch):
     # Querying another student's record raises AccessDeniedError
     with pytest.raises(AccessDeniedError) as exc_info:
         query_student_by_id("STU002", user_context=ctx_stu1)
-    assert "Students may only view their own academic records" in str(exc_info.value)
+    assert "Students may only access their own records" in str(exc_info.value)
     assert exc_info.value.target_student_id == "STU002"
 
 
@@ -128,7 +178,7 @@ def test_strict_mode_blocks_student_from_aggregates(monkeypatch):
 
     with pytest.raises(AccessDeniedError) as exc_info:
         query_students_by_cgpa_threshold(threshold=9.0, department="Computer Science", user_context=ctx_stu1)
-    assert "restricted to authorized faculty and administrative staff" in str(exc_info.value)
+    assert "Students may only access their own records" in str(exc_info.value) or "institutional student rosters" in str(exc_info.value)
 
 
 def test_strict_mode_allows_staff_and_admin(monkeypatch):

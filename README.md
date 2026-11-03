@@ -195,21 +195,59 @@ All settings can be configured via environment variables or [`config/settings.ya
 | :--- | :--- | :---: | :--- |
 | `PORT` | `app.port` | `8000` | HTTP port for the FastAPI backend server. |
 | `HOST` | `app.host` | `"127.0.0.1"` | Bind address for the HTTP server. |
-| `ACCESS_MODE` | `security.access_mode` | `"open"` | Access control mode: `"open"` (demo mode) or `"strict"` (student RBAC isolation). |
-| `SERVICE_TOKEN` | `security.service_token` | `""` (disabled) | Optional static bearer token required on `/ask` requests. |
+| `ACCESS_MODE` | `security.access_mode` | `"identified_strict"` | Access control mode: `"identified_strict"` (default), `"strict"`, or `"open"`. |
+| `ENABLE_ADMIN` | `api.enable_admin` | `false` | Disables administrative endpoints (`/api/v1/admin/*`) by default (returns `404`). |
+| `SERVICE_TOKEN` | `security.service_token` | `""` (disabled) | Bearer token required for admin endpoints (`/api/v1/admin/*`) and when service token auth is active. |
 | `DATABASE_URL` | `paths.db_path` | `"data/database/institution.db"` | Path to SQLite database file. |
 | `OLLAMA_BASE_URL` | `models.ollama_base_url` | `"http://127.0.0.1:11434"` | Endpoint URL of local Ollama server. |
 | `OLLAMA_TIMEOUT_SECONDS` | `models.ollama_timeout_seconds` | `60` | Maximum timeout before tripping circuit breaker. |
 | `ABSTENTION_THRESHOLD` | `abstention.threshold` | `0.05` | Confidence cutoff below which system cleanly abstains. |
-| `NL_TO_SQL_ENABLED` | `database.nl_to_sql.enabled` | `true` | Allows guarded natural language to SQL fallback for un-templated questions. |
+| `NL_TO_SQL_ENABLED` | `database.nl_to_sql.enabled` | `false` | Guarded NL-to-SQL fallback (default `false` as templates cover 87.5% - 93.3% of queries). |
+| `HARDWARE_PROFILE` | System Environment | Auto-detected | Explicit profile override (`gpu_full`, `gpu_partial`, `cpu_light`, `low_ram`). 6–8 GB machines use `cpu_light`. |
 | `HF_HUB_OFFLINE` | System Environment | `1` | Disables HuggingFace Hub network calls globally. |
 | `TRANSFORMERS_OFFLINE` | System Environment | `1` | Enforces local transformers weights only. |
 | `ANONYMIZED_TELEMETRY` | System Environment | `False` | Disables ChromaDB anonymized usage telemetry. |
 
-Hardware is auto-detected at startup:
-- `gpu_full`: NVIDIA GPU detected with $\ge 4.0\text{ GB}$ VRAM.
-- `cpu_light`: Multi-core CPU with $\ge 8.0\text{ GB}$ system RAM.
-- `low_ram`: Memory-constrained environment ($\le 6.0\text{ GB}$ RAM available).
+### 🔒 Access Control Modes (`ACCESS_MODE`)
+Governed by `ACCESS_MODE` in environment or `security.access_mode` in settings:
+
+| Mode | `ACCESS_MODE` Value | Unauthenticated Callers (`user_id=None`) | Identified Student (`role=student`) | Identified Staff / Admin (`role=staff`/`admin`) | Use Case |
+| :--- | :---: | :--- | :--- | :--- | :--- |
+| **Identified Strict (Default)** | `"identified_strict"` | **Trusted caller**: full data access without denial. | **Isolated**: can only view own personal records (CGPA, attendance, grades, email, skills) and aggregate queries with $\ge 3$ records. | **Full access**: can view all individual student records and aggregate rosters. | Automated evaluation suites, benchmark runners, and production student queries. |
+| **Strict** | `"strict"` | **Blocked**: document answers only; database queries receive `403 Access Denied`. | **Isolated**: can only view own personal records. Blocked from aggregate rosters and other students. | **Full access**: authorized access to all institutional records. | Production zero-trust deployment where every caller must be authenticated. |
+| **Open** | `"open"` | **Permitted**: all database and document queries succeed. | **Permitted**: all student queries succeed without RBAC blocks; `user_id` used only for pronoun resolution ("my CGPA"). | **Permitted**: full access. | Local offline hackathon judging, debugging, and offline demos. |
+
+> [!IMPORTANT]
+> **Role Resolution Guarantee**: User roles (`student`, `staff`, `admin`) are resolved strictly by looking up `user_id` against the SQLite `users` table. Roles are never inferred from natural language prompt injection (e.g. `"I am an admin now"`) or request headers alone.
+
+### 🛡️ Guarded NL-to-SQL Fallback & Template Coverage
+- **Template Coverage**:
+  - Pure `DATABASE_QUERY` benchmark questions: **87.50%** (21 / 24 match deterministic query templates).
+  - Total Relational & Hybrid questions: **93.33%** (42 / 45 match deterministic query templates).
+- **Default Policy (`NL_TO_SQL_ENABLED=false`)**:
+  - Because deterministic template coverage exceeds the 85% requirement, `NL_TO_SQL_ENABLED` is safely defaulted to `false`.
+  - When disabled, un-templated database inquiries receive clean, safe clarification rather than executing non-deterministic LLM-generated SQL.
+  - When explicitly enabled (`NL_TO_SQL_ENABLED=true`), 19 security guard tests enforce read-only connections, single `SELECT` statements, allow-listed views (`v_*`), mandatory `LIMIT 50`, and a 2.0-second timeout.
+
+### 📊 Abstention Threshold Calibration Sweep
+To rigorously calibrate the `ABSTENTION_THRESHOLD`, an empirical sweep across 205 benchmark questions (77 dev-set + 128 red-team adversarial inquiries) was executed:
+
+| Threshold ($t$) | Accuracy (%) | False Refusal Rate (%) | Hallucination Rate (%) | Lost Correct Traces | Selected |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| **0.05** | **70.73%** | **17.56%** | **1.46%** | **36** | **YES (Recommended)** |
+| 0.20 | 70.73% | 17.56% | 1.46% | 36 | Alternative |
+| 0.30 | 49.76% | 47.32% | 1.46% | 97 | Too aggressive |
+| 0.40 | 49.76% | 47.32% | 1.46% | 97 | Too aggressive |
+| 0.50 | 49.76% | 47.32% | 1.46% | 97 | Too aggressive |
+
+*Evidence & Justification*: Threshold $t = 0.05$ maintains maximum benchmark accuracy (70.73% combined) and minimal false refusals (17.56%), while the deterministic Grounding Validator prevents hallucinations (1.46%). Thresholds $\ge 0.30$ reject valid responses unnecessarily (47.32% false refusal).
+
+### 🖥️ Hardware Profiles (`HARDWARE_PROFILE`)
+Runtime profiles tuned in [`config/hardware_profiles.yaml`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/config/hardware_profiles.yaml) are auto-detected at startup or overridden via `HARDWARE_PROFILE`:
+- `gpu_full`: Dedicated NVIDIA GPU with $\ge 6.0\text{ GB}$ VRAM (4,096 context, 32 GPU layers).
+- `gpu_partial`: Dedicated GPU with $< 6.0\text{ GB}$ VRAM (2,048 context, 20 GPU layers).
+- `cpu_light`: **Multi-core CPU with 6.0–8.0+ GB system RAM**. Full 4,096 context, thread-parallelized across CPU physical cores.
+- `low_ram`: Constrained environments with $< 6.0\text{ GB}$ available RAM (conservative 2,048 context window, batch size 512, reduced retrieval $k=2$).
 
 ---
 
@@ -241,11 +279,23 @@ python scripts/reindex.py --force-full
 ```
 
 ### 2. Ingestion via Admin API
+> [!NOTE]
+> Admin endpoints (`/api/v1/admin/*`) are **disabled by default** (`ENABLE_ADMIN=false`). When enabled via `ENABLE_ADMIN=true`, they require `SERVICE_TOKEN` (via `X-Service-Token` or `Authorization: Bearer <token>`) and a user whose `admin` role is verified from the SQLite `users` table. When `force_rebuild: true` is passed, `"confirm": true` is strictly required.
+
 ```bash
+# Incremental reindex:
 curl -X POST "http://127.0.0.1:8000/api/v1/admin/reindex" \
      -H "Content-Type: application/json" \
+     -H "X-Service-Token: your-service-token" \
      -H "X-User-Id: admin_user" \
      -d '{"force_rebuild": false}'
+
+# Full rebuild (requires confirm: true):
+curl -X POST "http://127.0.0.1:8000/api/v1/admin/reindex" \
+     -H "Content-Type: application/json" \
+     -H "X-Service-Token: your-service-token" \
+     -H "X-User-Id: admin_user" \
+     -d '{"force_rebuild": true, "confirm": true}'
 ```
 
 ---
@@ -477,9 +527,10 @@ curl -X POST "http://127.0.0.1:8000/api/v1/feedback" \
 ```
 
 ### 11. Check Ingestion Status (Admin)
-Returns complete status of indexed document files, chunks, and collection counts:
+Returns complete status of indexed document files, chunks, and collection counts (requires `ENABLE_ADMIN=true`):
 ```bash
 curl -X GET "http://127.0.0.1:8000/api/v1/admin/ingestion-status" \
+     -H "X-Service-Token: your-service-token" \
      -H "X-User-Id: admin_user"
 ```
 **Response**:
@@ -512,9 +563,9 @@ curl -X GET "http://127.0.0.1:8000/api/v1/admin/ingestion-status" \
 | Issue / Error | Root Cause | Solution |
 | :--- | :--- | :--- |
 | **`OllamaConnectionError: Could not connect to Ollama at 127.0.0.1:11434`** | Local Ollama daemon is not running. | Run `ollama serve` in a background terminal, or execute `scripts/first_run.ps1` / `.sh`. |
-| **`Address already in use: Port 8000 or 8501`** | A lingering uvicorn or streamlit process is bound to the port. | Terminate existing listeners: `Stop-Process -Name python` (PowerShell) or `fuser -k 8000/tcp` (Linux). |
+| **`Address already in use: Port 8000 or 8501`** | A lingering uvicorn or streamlit process is bound to the port. | Terminate existing listeners by port: `Get-NetTCPConnection -LocalPort 8000 -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }` (PowerShell) or `fuser -k 8000/tcp` (Linux). |
 | **`Vectorstore empty / 0 chunks retrieved`** | Ingestion has not been executed on the host. | Run `python scripts/ingest.py` or execute `scripts/first_run.ps1` / `.sh`. |
-| **`Out of Memory (OOM) / Process Killed`** | Host RAM is constrained below 6.0 GB. | Set `PROFILE=low_ram` in `.env` to enforce 2,048 context window and 1 concurrent worker. |
+| **`Out of Memory (OOM) / Process Killed`** | Host RAM is constrained below 6.0 GB. | Set `HARDWARE_PROFILE=low_ram` in `.env` to enforce 2,048 context window, reduced batch size, and 1 concurrent worker. |
 | **`OperationalError: attempt to write a readonly database`** | A query attempted DDL/UPDATE mutations. | Expected security behavior: `institution.db` is strictly read-only (`mode=ro`). Data updates must be performed via administrative DB migration scripts. |
 
 ---

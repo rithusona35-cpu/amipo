@@ -195,6 +195,22 @@ paths:
           - type: string
           - type: 'null'
           title: X-User-Id
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      - name: X-Service-Token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Service-Token
       requestBody:
         required: true
         content:
@@ -244,6 +260,22 @@ paths:
           - type: string
           - type: 'null'
           title: X-User-Id
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      - name: X-Service-Token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Service-Token
       requestBody:
         content:
           application/json:
@@ -290,6 +322,22 @@ paths:
           - type: string
           - type: 'null'
           title: X-User-Id
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      - name: X-Service-Token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Service-Token
       responses:
         '200':
           description: Successful Response
@@ -566,6 +614,11 @@ components:
           type: boolean
           title: Force Rebuild
           description: When true, purges and re-embeds all documents
+          default: false
+        confirm:
+          type: boolean
+          title: Confirm
+          description: Explicit confirmation required when force_rebuild=True
           default: false
       type: object
       title: ReindexRequest

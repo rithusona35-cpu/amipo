@@ -15,7 +15,7 @@ retrieval:
   retrieval_k: 4
   similarity_floor: 0.3
   hybrid_search:
-    enabled: true
+    enabled: false
     bm25_weight: 0.3
     vector_weight: 0.7
 router:
@@ -29,11 +29,12 @@ database:
   - Docker
   - C++
   nl_to_sql:
-    enabled: true
+    enabled: false
     max_limit: 50
     timeout_seconds: 5.0
     max_retries: 1
 api:
+  enable_admin: false
   max_question_length: 1000
   max_user_id_length: 64
   rate_limit_per_minute: 60
