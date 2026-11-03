@@ -73,7 +73,16 @@ def _synthesize_grounded_mock_draft(prompt: str) -> str:
 def mock_llm_for_logic_tests(request, monkeypatch):
     """Mocks the LLM for logic tests to achieve sub-minute execution, while keeping real LLM calls for slow tests."""
     if request.node.get_closest_marker("slow") is not None:
-        # Real-model integration test: execute real OllamaClient without mocking
+        # Check if Ollama daemon is reachable; if not, skip gracefully in headless/CI environments
+        try:
+            import urllib.request
+            req = urllib.request.Request("http://127.0.0.1:11434/api/tags", method="GET")
+            with urllib.request.urlopen(req, timeout=1.0) as resp:
+                if resp.status == 200:
+                    return
+        except Exception:
+            pass
+        pytest.skip("Ollama daemon is not reachable on http://127.0.0.1:11434 (skipped in headless/CI environments)")
         return
 
     orig_generate = OllamaClient.generate

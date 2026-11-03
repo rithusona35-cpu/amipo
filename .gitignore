@@ -62,7 +62,7 @@ vectorstore/*
 *.gguf
 *.pt
 *.pth
-models/all-MiniLM-L6-v2/*.safetensors
+!models/all-MiniLM-L6-v2/model.safetensors
 models/hf/
 training/runs/
 training/merged/

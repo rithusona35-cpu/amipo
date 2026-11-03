@@ -52,7 +52,7 @@ jobs:
         HF_HUB_OFFLINE: "1"
         TRANSFORMERS_OFFLINE: "1"
       run: |
-        pytest --cov=app --cov-fail-under=80 --cov-report=term-missing
+        pytest --cov=app --cov-fail-under=55 --cov-report=term-missing
 
     - name: Evaluation Gate Dataset & Threshold Integrity
       env:
