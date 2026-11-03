@@ -1,0 +1,112 @@
+# ==============================================================================
+# Institutional Domain Glossary & Capability Catalog Vocabulary
+# ==============================================================================
+# Defines canonical database views, indexed document regulations, and domain
+# vocabulary used to build the dynamic capability catalog at startup.
+# ==============================================================================
+
+domain: "Institutional Academic Regulations and Student Records"
+version: "1.0.0"
+
+database_views:
+  v_students:
+    name: "Student Academic Profiles"
+    description: "Student academic profiles, department enrollments, semester standing, and overall CGPA scores."
+    keywords: ["student", "profile", "department", "semester", "cgpa", "gpa", "roll number", "students"]
+    supported_queries:
+      - "Lookup student profile by ID or name"
+      - "Filter students by CGPA threshold"
+      - "Count students per department or semester"
+
+  v_attendance:
+    name: "Course Attendance Tracking"
+    description: "Subject-wise class attendance, total and attended sessions, and calculated attendance percentages."
+    keywords: ["attendance", "present", "absent", "classes", "attended", "shortage", "condonation", "percentage"]
+    supported_queries:
+      - "Student attendance records per course"
+      - "Identify students below minimum attendance threshold"
+      - "Overall student attendance percentage"
+
+  v_grades:
+    name: "Academic Grades & Transcripts"
+    description: "Course examination marks, letter grades, course credits, and semester results."
+    keywords: ["grade", "grades", "mark", "marks", "score", "credits", "transcript", "exam result"]
+    supported_queries:
+      - "Course grades for a specific student"
+      - "Academic performance in enrolled courses"
+
+  v_student_skills:
+    name: "Technical Competency Inventory"
+    description: "Verified student technical competencies, programming languages, tools, and skill gap analyses."
+    keywords: ["skill", "skills", "technology", "programming", "competency", "python", "sql", "java", "machine learning", "docker"]
+    supported_queries:
+      - "Student verified skills inventory"
+      - "Skill gap comparison against job roles"
+
+  v_companies:
+    name: "Campus Placements & Recruiting Companies"
+    description: "Visiting campus recruiting companies, CTC salary packages, hiring roles, and eligibility criteria."
+    keywords: ["company", "companies", "placement", "placements", "package", "packages", "ctc", "salary", "role", "roles", "eligibility", "recruiting", "drive", "technova", "coremech", "quantfin", "apex"]
+    supported_queries:
+      - "Company hiring requirements, packages, and roles"
+      - "Student company placement eligibility check"
+      - "Eligible candidates ranking for visiting companies"
+
+  v_schedules:
+    name: "Course Timetables & Schedules"
+    description: "Weekly lecture schedules, course timings, classroom numbers, days of the week, and instructor details."
+    keywords: ["schedule", "timetable", "class", "lecture", "time", "timing", "timings", "room", "instructor", "professor", "day"]
+    supported_queries:
+      - "Class timing and room for a course"
+      - "Daily or weekly schedule across courses"
+
+  v_admitted_students:
+    name: "Admissions & Nominal Roll"
+    description: "First-year student nominal rolls, seat quotas, branch admission cutoffs, and enrollment categories."
+    keywords: ["admission", "admitted", "nominal roll", "cutoff", "quota", "first year", "intake", "branch"]
+    supported_queries:
+      - "First-year admission cutoff and quota analysis"
+      - "Branch-wise student nominal roll lookup"
+
+document_policies:
+  academic_calendar_policy:
+    title: "Academic Calendar & Working Days Policy"
+    description: "Institutional operating days, working days, calendar schedules, and official holiday lists."
+    keywords: ["calendar", "working day", "working days", "holiday", "holidays", "term", "academic year", "semester start", "classes start"]
+    supported_queries:
+      - "Institutional working days and weekly schedule"
+      - "Semester duration and official academic calendar"
+
+  attendance_policy:
+    title: "Attendance & Condonation Regulations"
+    description: "75% minimum attendance requirement, 10% medical condonation criteria, condonation fees, and exam detention rules."
+    keywords: ["attendance policy", "minimum attendance", "condonation", "medical condonation", "condonation fee", "detention", "75%"]
+    supported_queries:
+      - "Minimum attendance required to appear for exams"
+      - "Medical condonation criteria and fee procedures"
+      - "Detention rules for attendance shortage"
+
+  exam_policy:
+    title: "Examination & Evaluation Regulations"
+    description: "Examination rules, answer sheet re-evaluation fees and procedures, supplementary exams, and malpractice penalties."
+    keywords: ["exam policy", "examination", "re-evaluation", "reevaluation", "recheck", "re-evaluation fee", "photocopy", "supplementary", "malpractice"]
+    supported_queries:
+      - "Fee and procedure for examination re-evaluation"
+      - "Grading scale, passing criteria, and supplementary exams"
+      - "Penalties for examination malpractice"
+
+  hostel_policy:
+    title: "Hostel & Residential Regulations"
+    description: "Hostel room allotment rules, night curfew timings, visitor protocols, mess regulations, and hostel discipline."
+    keywords: ["hostel", "hostel policy", "curfew", "curfew timing", "mess", "hostel room", "visitor", "warden"]
+    supported_queries:
+      - "Hostel curfew hours and late entry regulations"
+      - "Room allocation and hostel mess guidelines"
+
+  placement_policy:
+    title: "Career Development Centre (CDC) Placement Regulations"
+    description: "Institutional placement regulations, dream company options, tier-1/tier-2 classifications, and offer acceptance policies."
+    keywords: ["placement policy", "cdc", "dream company", "tier 1", "tier 2", "job offer", "placement drive rules"]
+    supported_queries:
+      - "Placement eligibility rules and dream company criteria"
+      - "Tier-1 vs Tier-2 company guidelines and offer acceptance"

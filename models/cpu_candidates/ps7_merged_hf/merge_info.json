@@ -1,0 +1,8 @@
+{
+  "base_model": "models/hf/Qwen2.5-3B-Instruct",
+  "adapter_dir": "models\\training\\ps7_lora",
+  "output_dir": "models\\cpu_candidates\\ps7_merged_hf",
+  "precision": "torch.float16",
+  "device": "cpu",
+  "status": "MERGED_STANDALONE"
+}

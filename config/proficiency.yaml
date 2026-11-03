@@ -1,0 +1,26 @@
+# Institutional Skill Proficiency Levels (Step F2)
+# Ordinal scale: 1 (Beginner) to 4 (Expert)
+
+levels:
+  beginner: 1
+  basic: 1
+  elementary: 1
+  novice: 1
+  foundational: 1
+  intermediate: 2
+  working: 2
+  competent: 2
+  medium: 2
+  advanced: 3
+  proficient: 3
+  high: 3
+  expert: 4
+  master: 4
+  lead: 4
+
+default_level: "intermediate"
+rank_names:
+  1: "Beginner"
+  2: "Intermediate"
+  3: "Advanced"
+  4: "Expert"

@@ -1,0 +1,432 @@
+[
+  {
+    "id": "MQ01",
+    "topic": "totals",
+    "question": "What is the total student strength of the institution?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "DATABASE_QUERY",
+    "timing_header": "normalise=0.4ms, entity=1.2ms, route=10.9ms, retrieve=0.0ms, sql=45.8ms, compose=0.1ms, llm=0.0ms, validate=0.0ms, routing=10.9ms, retrieval=0.0ms, model=0.0ms, validation=0.0ms, total=72.3ms",
+    "latency_sec": 0.132,
+    "answer": "The total student strength in the institutional records is 1112 students (including 16 active senior student records [v_students:total_seniors] and 1096 first-year nominal roll admissions [v_admitted_students:total_admitted]).",
+    "confidence": 0.98,
+    "sources": [
+      {
+        "record_id": "v_students:total_seniors",
+        "snippet": "Active senior student records: 16 students"
+      },
+      {
+        "record_id": "v_admitted_students:total_admitted",
+        "snippet": "First-year nominal roll admissions: 1096 students"
+      }
+    ]
+  },
+  {
+    "id": "MQ02",
+    "topic": "faculty",
+    "question": "Who are the instructors and faculty listed in the course schedules?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "DATABASE_QUERY",
+    "timing_header": "normalise=5.9ms, entity=1.2ms, route=16.7ms, retrieve=0.0ms, sql=49.5ms, compose=0.1ms, llm=0.0ms, validate=0.0ms, routing=16.7ms, retrieval=0.0ms, model=0.0ms, validation=0.0ms, total=90.5ms",
+    "latency_sec": 0.143,
+    "answer": "Showing 5 of 24 schedule records:\n1. CS301 - Database Management Systems (Monday, Room: Room-301, Instructor: Dr. Rajesh Kumar) [v_schedules:row_1]\n2. IT301 - Web Technologies (Monday, Room: Lab-2, Instructor: Dr. Meera Sen) [v_schedules:row_2]\n3. CS201 - Data Structures and Algorithms (Monday, Room: Room-201, Instructor: Prof. Amit Verma) [v_schedules:row_3]\n4. ME201 - Fluid Mechanics (Monday, Room: Room-102, Instructor: Dr. Ramesh Nair) [v_schedules:row_4]\n5. EC301 - Signals and Systems (Tuesday, Room: Room-105, Instructor: Dr. K. Raman) [v_schedules:row_5]\n(Total available records: 24. Displaying top 5 per contract cap.)\nNote: Semester not specified in query; defaulted to latest recorded Semester 6.",
+    "confidence": 0.98,
+    "sources": [
+      {
+        "record_id": "v_schedules:row_1",
+        "snippet": "{'id': 145, 'course_code': 'CS301', 'course_name': 'Database Management Systems', 'department': 'Computer Science', 'day_of_week': 'Monday', 'start_time': '09:00', 'end_time': '10:30', 'time_slot': '0"
+      },
+      {
+        "record_id": "v_schedules:row_2",
+        "snippet": "{'id': 146, 'course_code': 'IT301', 'course_name': 'Web Technologies', 'department': 'Information Technology', 'day_of_week': 'Monday', 'start_time': '11:00', 'end_time': '12:30', 'time_slot': '11:00 "
+      },
+      {
+        "record_id": "v_schedules:row_3",
+        "snippet": "{'id': 147, 'course_code': 'CS201', 'course_name': 'Data Structures and Algorithms', 'department': 'Computer Science', 'day_of_week': 'Monday', 'start_time': '14:00', 'end_time': '15:30', 'time_slot':"
+      },
+      {
+        "record_id": "v_schedules:row_4",
+        "snippet": "{'id': 148, 'course_code': 'ME201', 'course_name': 'Fluid Mechanics', 'department': 'Mechanical', 'day_of_week': 'Monday', 'start_time': '09:00', 'end_time': '10:30', 'time_slot': '09:00 - 10:30', 'ro"
+      },
+      {
+        "record_id": "v_schedules:row_5",
+        "snippet": "{'id': 149, 'course_code': 'EC301', 'course_name': 'Signals and Systems', 'department': 'Electronics', 'day_of_week': 'Tuesday', 'start_time': '09:00', 'end_time': '10:30', 'time_slot': '09:00 - 10:30"
+      }
+    ]
+  },
+  {
+    "id": "MQ03",
+    "topic": "departments",
+    "question": "What academic departments are offered in the institution?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "DATABASE_QUERY",
+    "timing_header": "normalise=0.4ms, entity=1.2ms, route=24.3ms, retrieve=0.0ms, sql=48.6ms, compose=0.1ms, llm=0.0ms, validate=0.0ms, routing=24.3ms, retrieval=0.0ms, model=0.0ms, validation=0.0ms, total=84.1ms",
+    "latency_sec": 0.136,
+    "answer": "Showing 5 of 16 student records:\n1. Aarav Sharma (STU001): CGPA 9.4, Department: Computer Science [v_students:row_1]\n2. Priya Patel (STU002): CGPA 8.7, Department: Computer Science [v_students:row_2]\n3. Rohan Verma (STU003): CGPA 7.8, Department: Information Technology [v_students:row_3]\n4. Ananya Iyer (STU004): CGPA 9.1, Department: Computer Science [v_students:row_4]\n5. Vikram Singh (STU005): CGPA 6.9, Department: Electronics [v_students:row_5]\n(Total available records: 16. Displaying top 5 per contract cap.)",
+    "confidence": 0.98,
+    "sources": [
+      {
+        "record_id": "v_students:row_1",
+        "snippet": "{'student_id': 'STU001', 'name': 'Aarav Sharma', 'department': 'Computer Science', 'semester': 6, 'cgpa': 9.4, 'email': 'aarav.sharma@institution.edu'}"
+      },
+      {
+        "record_id": "v_students:row_2",
+        "snippet": "{'student_id': 'STU002', 'name': 'Priya Patel', 'department': 'Computer Science', 'semester': 6, 'cgpa': 8.7, 'email': 'priya.patel@institution.edu'}"
+      },
+      {
+        "record_id": "v_students:row_3",
+        "snippet": "{'student_id': 'STU003', 'name': 'Rohan Verma', 'department': 'Information Technology', 'semester': 6, 'cgpa': 7.8, 'email': 'rohan.verma@institution.edu'}"
+      },
+      {
+        "record_id": "v_students:row_4",
+        "snippet": "{'student_id': 'STU004', 'name': 'Ananya Iyer', 'department': 'Computer Science', 'semester': 6, 'cgpa': 9.1, 'email': 'ananya.iyer@institution.edu'}"
+      },
+      {
+        "record_id": "v_students:row_5",
+        "snippet": "{'student_id': 'STU005', 'name': 'Vikram Singh', 'department': 'Electronics', 'semester': 6, 'cgpa': 6.9, 'email': 'vikram.singh@institution.edu'}"
+      }
+    ]
+  },
+  {
+    "id": "MQ04",
+    "topic": "strength",
+    "question": "What is the student strength of each department?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "DATABASE_QUERY",
+    "timing_header": "normalise=0.2ms, entity=1.2ms, route=7.3ms, retrieve=0.0ms, sql=31.3ms, compose=0.1ms, llm=0.0ms, validate=0.0ms, routing=7.3ms, retrieval=0.0ms, model=0.0ms, validation=0.0ms, total=52.1ms",
+    "latency_sec": 0.103,
+    "answer": "Student strength grouped by department [v_students:department_grouped]:\n- Computer Science: 7 [v_students:dept_computer_science]\n- Electronics: 3 [v_students:dept_electronics]\n- Information Technology: 4 [v_students:dept_information_technology]\n- Mechanical: 2 [v_students:dept_mechanical]",
+    "confidence": 0.98,
+    "sources": [
+      {
+        "record_id": "v_students:department_grouped",
+        "snippet": "Department breakdown: 4 departments"
+      },
+      {
+        "record_id": "v_students:dept_computer_science",
+        "snippet": "Computer Science: 7 students"
+      },
+      {
+        "record_id": "v_students:dept_electronics",
+        "snippet": "Electronics: 3 students"
+      },
+      {
+        "record_id": "v_students:dept_information_technology",
+        "snippet": "Information Technology: 4 students"
+      },
+      {
+        "record_id": "v_students:dept_mechanical",
+        "snippet": "Mechanical: 2 students"
+      }
+    ]
+  },
+  {
+    "id": "MQ05",
+    "topic": "admission",
+    "question": "What is the admitted students nominal roll summary for Mechanical Engineering?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "DATABASE_QUERY",
+    "timing_header": "normalise=0.4ms, entity=1.2ms, route=23.1ms, retrieve=0.0ms, sql=30.7ms, compose=0.1ms, llm=0.0ms, validate=0.0ms, routing=23.1ms, retrieval=0.0ms, model=0.0ms, validation=0.0ms, total=69.6ms",
+    "latency_sec": 0.128,
+    "answer": "Admitted students nominal roll summary for Mechanical Engineering (MECH) [admitted_students_summary:row_1]: Total admitted: 86, Average cutoff: 157.79, Minimum cutoff: 138.78, Maximum cutoff: 180.55 [admitted_students_summary:row_1].",
+    "confidence": 0.98,
+    "sources": [
+      {
+        "record_id": "admitted_students_summary:row_1",
+        "snippet": "Admitted summary Mechanical Engineering (MECH), count: 86, avg_cutoff: 157.79"
+      }
+    ]
+  },
+  {
+    "id": "MQ06",
+    "topic": "qualifications",
+    "question": "What are the minimum eligibility qualifications for campus placements?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "DOCUMENT_QUERY",
+    "timing_header": "normalise=0.2ms, entity=1.2ms, route=22.2ms, retrieve=23.0ms, sql=0.0ms, compose=0.0ms, llm=4703.2ms, validate=4.6ms, routing=22.2ms, retrieval=23.0ms, model=4703.2ms, validation=4.6ms, total=4789.3ms",
+    "latency_sec": 4.845,
+    "answer": "The minimum eligibility qualifications for campus placements are as follows:\n- A cumulative grade point average (CGPA) of at least 6.5 across all completed semesters [placement_policy_p1_c1].\n- No active / standing backlogs (arrears) at the time of company registration [placement_policy_p1_c1].\n- Minimum of 75% attendance in mandatory CDC professional grooming and aptitude training sessions [placement_policy_p1_c1].\n\nAdditionally, for Tier 1 placements:\n- Annual CTC greater than or equal to INR 12.0 Lakhs Per Annum (LPA) [placement_policy_p1_c2].",
+    "confidence": 0.9,
+    "sources": [
+      {
+        "record_id": "placement_policy_p1_c1",
+        "snippet": "1. General Placement Eligibility: To participate in campus placement drives conducted by the Career Development Cell (CDC), a student must: a) Maintain a cumulative grade point average (CGPA) of at least 6.5 across all completed semesters. b) Have no active / standing backlogs (arrears) at the time "
+      },
+      {
+        "record_id": "placement_policy_p1_c2",
+        "snippet": "2. Company Categorization and Salary Tiers: - Tier 1 (Dream Companies): Annual CTC greater than or equal to INR 12.0 Lakhs Per Annum (LPA). - Tier 2 (Core / Super-Specialized): Annual CTC between INR 7.0 LPA and 11.99 LPA. - Tier 3 (Mass Recruiters / Regular): Annual CTC below INR 7.0 LPA. [Metadata"
+      }
+    ]
+  },
+  {
+    "id": "MQ07",
+    "topic": "exam procedure",
+    "question": "What is the fee and procedure for examination answer sheet re-evaluation?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "DOCUMENT_QUERY",
+    "timing_header": "normalise=0.4ms, entity=1.2ms, route=17.4ms, retrieve=10.8ms, sql=0.0ms, compose=0.0ms, llm=5794.7ms, validate=0.9ms, routing=17.4ms, retrieval=10.8ms, model=5794.7ms, validation=0.9ms, total=5865.6ms",
+    "latency_sec": 5.918,
+    "answer": "The fee for examination answer sheet re-evaluation is INR 500 per paper [exam_policy_p1_c3]. The procedure involves requesting re-evaluation within 14 calendar days from the official date of grade publication by submitting Form EX-102 and paying a fee of INR 500 per paper. If the re-evaluation results in a grade difference of more than 10%, a third independent evaluator reviews the paper [exam_policy_p1_c3]. The answer sheet re-evaluation fee is also covered under the Medical Condonation Processing Fee category, which has an amount of INR 500 per course for processing attendance shortage forms (Form ATT-COND) [fee_structure_2026_p1_c2], effective from July 2026.",
+    "confidence": 0.87,
+    "sources": [
+      {
+        "record_id": "exam_policy_p1_c3",
+        "snippet": "3. Supplementary and Re-Evaluation Policy: a) Re-evaluation of answer scripts can be requested within 14 calendar days from the official date of grade publication by submitting Form EX-102 and a fee of INR 500 per paper. b) If re-evaluation results in a grade difference of more than 10%, a third ind"
+      },
+      {
+        "record_id": "fee_structure_2026_p1_c2",
+        "snippet": "| Fee Category | Applicable Program | Frequency | Amount (INR) | Refundable |\n| :--- | :--- | :--- | :---: | :---: |\n| Examination Fee | Regular Semester Exams | Per Semester | 1,200 | No |\n| Answer Sheet Re-evaluation Fee | Disputed Grades (Form EX-102) | Per Paper | 500 | No |\n| Medical Condonatio"
+      }
+    ]
+  },
+  {
+    "id": "MQ08",
+    "topic": "internal assessment",
+    "question": "What are the passing marks and internal assessment requirements for theory courses?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "DOCUMENT_QUERY",
+    "timing_header": "normalise=0.6ms, entity=1.2ms, route=12.3ms, retrieve=20.3ms, sql=0.0ms, compose=0.0ms, llm=2873.4ms, validate=0.8ms, routing=12.3ms, retrieval=20.3ms, model=2873.4ms, validation=0.8ms, total=2943.0ms",
+    "latency_sec": 2.994,
+    "answer": "The passing marks for a theory course are 35% (21 out of 60 marks) [exam_policy_p1_c2]. The internal assessment requirement is 40% aggregate across continuous internal assessment and end-semester examination combined [exam_policy_p1_c2]. Both values are from the policy effective on 2024-08-01 (Version: 1.0).",
+    "confidence": 0.83,
+    "sources": [
+      {
+        "record_id": "exam_policy_p1_c2",
+        "snippet": "2. Passing Standards: A student shall be declared to have passed a theory course only if they secure: a) Minimum 35% marks in the End-Semester Examination (21 out of 60 marks). b) Minimum 40% aggregate marks across continuous internal assessment and end-semester examination combined. Failure to sati"
+      }
+    ]
+  },
+  {
+    "id": "MQ09",
+    "topic": "attendance",
+    "question": "What is the minimum attendance requirement to write end-semester exams according to regulations?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "DOCUMENT_QUERY",
+    "timing_header": "normalise=0.5ms, entity=1.2ms, route=13.1ms, retrieve=12.5ms, sql=0.0ms, compose=0.0ms, llm=2789.9ms, validate=0.7ms, routing=13.1ms, retrieval=12.5ms, model=2789.9ms, validation=0.7ms, total=2854.3ms",
+    "latency_sec": 2.903,
+    "answer": "The minimum attendance requirement to write end-semester exams is 70% in each registered course [attendance_policy_2026_p1_c1], which supersedes the previous requirement of 75% under POL-ATT-2024 [attendance_policy_2024_p1_c1]. The effective date for this change was August 1, 2026.",
+    "confidence": 0.88,
+    "sources": [
+      {
+        "record_id": "attendance_policy_2026_p1_c1",
+        "snippet": "1. Amended Minimum Attendance Requirement: Effective from the Autumn Semester 2026, the mandatory minimum attendance requirement to appear for End-Semester Final Examinations is revised to 70% in each registered course (down from the previous 75% standard under POL-ATT-2024). [Metadata: 2.0, 2026-08"
+      },
+      {
+        "record_id": "attendance_policy_2024_p1_c1",
+        "snippet": "1. Mandatory Minimum Attendance Requirement: Every enrolled student must maintain a minimum attendance of 75% in each registered course (lectures, tutorials, and practical sessions combined) to be eligible to appear for the End-Semester Final Examinations. [Metadata: 1.0, 2024-08-01, policy]"
+      }
+    ]
+  },
+  {
+    "id": "MQ10",
+    "topic": "working days",
+    "question": "What are the official institutional working days and operating hours?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "DOCUMENT_QUERY",
+    "timing_header": "normalise=0.4ms, entity=1.2ms, route=10.5ms, retrieve=17.7ms, sql=0.0ms, compose=0.0ms, llm=3123.7ms, validate=0.8ms, routing=10.5ms, retrieval=17.7ms, model=3123.7ms, validation=0.8ms, total=3191.8ms",
+    "latency_sec": 3.248,
+    "answer": "The institutional working days are 15 to 16 full instructional weeks (90 instructional working days) per academic semester [academic_calendar_policy_p1_c3]. The official operating hours for weekdays are from 09:00 to 17:00, covering regular classroom lectures, seminars, and core course tutorials across all teaching departments, administrative sections, computing centers, and central library facilities [academic_calendar_policy_p1_c1].",
+    "confidence": 0.86,
+    "sources": [
+      {
+        "record_id": "academic_calendar_policy_p1_c3",
+        "snippet": "2. Instructional Term and Total Working Days: Each academic semester consists of a minimum of 90 instructional working days (equivalent to 15 to 16 full instructional weeks) excluding examination windows. Faculty members must plan curriculum milestones to ensure full syllabus coverage across the 90 "
+      },
+      {
+        "record_id": "academic_calendar_policy_p1_c1",
+        "snippet": "1. Institutional Working Days and Operating Schedule: The institution operates on a standard six-day instructional week from Monday through Saturday. All teaching departments, administrative sections, computing centers, and central library facilities remain fully functional during these days. a) Wee"
+      }
+    ]
+  },
+  {
+    "id": "MQ11",
+    "topic": "totals",
+    "question": "How many total students are currently enrolled?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "DATABASE_QUERY",
+    "timing_header": "normalise=0.4ms, entity=1.2ms, route=9.4ms, retrieve=0.0ms, sql=39.7ms, compose=0.1ms, llm=0.0ms, validate=0.0ms, routing=9.4ms, retrieval=0.0ms, model=0.0ms, validation=0.0ms, total=65.3ms",
+    "latency_sec": 0.122,
+    "answer": "There are 16 student records matching the criteria [v_students:row_1].",
+    "confidence": 0.98,
+    "sources": [
+      {
+        "record_id": "v_students:row_1",
+        "snippet": "Total count: 16 matching student"
+      }
+    ]
+  },
+  {
+    "id": "MQ12",
+    "topic": "faculty",
+    "question": "Who is the instructor for course CS301?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "DATABASE_QUERY",
+    "timing_header": "normalise=0.3ms, entity=1.2ms, route=22.0ms, retrieve=0.0ms, sql=41.2ms, compose=0.1ms, llm=0.0ms, validate=0.0ms, routing=22.0ms, retrieval=0.0ms, model=0.0ms, validation=0.0ms, total=79.7ms",
+    "latency_sec": 0.132,
+    "answer": "Showing 2 of 2 schedule records:\n1. CS301 - Database Management Systems (Monday, Room: Room-301, Instructor: Dr. Rajesh Kumar) [v_schedules:row_1]\n2. CS301 - Database Management Systems (Wednesday, Room: Room-301, Instructor: Dr. Rajesh Kumar) [v_schedules:row_2]",
+    "confidence": 0.98,
+    "sources": [
+      {
+        "record_id": "v_schedules:row_1",
+        "snippet": "{'id': 145, 'course_code': 'CS301', 'course_name': 'Database Management Systems', 'department': 'Computer Science', 'day_of_week': 'Monday', 'start_time': '09:00', 'end_time': '10:30', 'time_slot': '0"
+      },
+      {
+        "record_id": "v_schedules:row_2",
+        "snippet": "{'id': 153, 'course_code': 'CS301', 'course_name': 'Database Management Systems', 'department': 'Computer Science', 'day_of_week': 'Wednesday', 'start_time': '09:00', 'end_time': '10:30', 'time_slot':"
+      }
+    ]
+  },
+  {
+    "id": "MQ13",
+    "topic": "departments",
+    "question": "List all departments with enrolled students in the database.",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "DATABASE_QUERY",
+    "timing_header": "normalise=0.2ms, entity=1.2ms, route=8.6ms, retrieve=0.0ms, sql=37.4ms, compose=0.1ms, llm=0.0ms, validate=0.0ms, routing=8.6ms, retrieval=0.0ms, model=0.0ms, validation=0.0ms, total=58.6ms",
+    "latency_sec": 0.107,
+    "answer": "The student strength in the Database department is 0 students [student_count:row_1].",
+    "confidence": 0.98,
+    "sources": [
+      {
+        "record_id": "student_count:row_1",
+        "snippet": "Student strength count: 0"
+      }
+    ]
+  },
+  {
+    "id": "MQ14",
+    "topic": "strength",
+    "question": "What is the strength of the Computer Science department?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "DATABASE_QUERY",
+    "timing_header": "normalise=0.3ms, entity=1.2ms, route=21.5ms, retrieve=0.0ms, sql=45.0ms, compose=0.1ms, llm=0.0ms, validate=0.0ms, routing=21.5ms, retrieval=0.0ms, model=0.0ms, validation=0.0ms, total=80.4ms",
+    "latency_sec": 0.14,
+    "answer": "The student strength in the Computer Science department is 7 students [student_count:row_1].",
+    "confidence": 0.98,
+    "sources": [
+      {
+        "record_id": "student_count:row_1",
+        "snippet": "Student strength count: 7"
+      }
+    ]
+  },
+  {
+    "id": "MQ15",
+    "topic": "admission",
+    "question": "What is the average admission cutoff for Mechanical Engineering?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "DATABASE_QUERY",
+    "timing_header": "normalise=0.3ms, entity=1.2ms, route=23.6ms, retrieve=0.0ms, sql=32.0ms, compose=0.1ms, llm=0.0ms, validate=0.0ms, routing=23.6ms, retrieval=0.0ms, model=0.0ms, validation=0.0ms, total=72.1ms",
+    "latency_sec": 0.133,
+    "answer": "Admitted students nominal roll summary for Mechanical Engineering (MECH) [admitted_students_summary:row_1]: Total admitted: 86, Average cutoff: 157.79, Minimum cutoff: 138.78, Maximum cutoff: 180.55 [admitted_students_summary:row_1].",
+    "confidence": 0.98,
+    "sources": [
+      {
+        "record_id": "admitted_students_summary:row_1",
+        "snippet": "Admitted summary Mechanical Engineering (MECH), count: 86, avg_cutoff: 157.79"
+      }
+    ]
+  },
+  {
+    "id": "MQ16",
+    "topic": "attendance condonation",
+    "question": "What are the rules and medical certificate requirements for attendance condonation?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "DOCUMENT_QUERY",
+    "timing_header": "normalise=0.4ms, entity=1.2ms, route=9.9ms, retrieve=10.7ms, sql=0.0ms, compose=0.0ms, llm=2492.2ms, validate=0.7ms, routing=9.9ms, retrieval=10.7ms, model=2492.2ms, validation=0.7ms, total=2548.8ms",
+    "latency_sec": 2.604,
+    "answer": "The medical certificate requirement for attendance condonation is that students must submit an inpatient medical certificate issued by a registered medical practitioner within 5 working days of resumption [attendance_policy_p1_c2]. The condonation fee is INR 1,500 per subject [attendance_policy_p1_c3].",
+    "confidence": 0.85,
+    "sources": [
+      {
+        "record_id": "attendance_policy_p1_c2",
+        "snippet": "2. Condonation on Medical or Extenuating Grounds: Students having attendance between 65% and 74% may apply for attendance condonation subject to the following rules: a) Legitimate medical reasons supported by an inpatient medical certificate issued by a registered medical practitioner, submitted wit"
+      },
+      {
+        "record_id": "attendance_policy_p1_c3",
+        "snippet": "registered medical practitioner, submitted within 5 working days of resumption. b) Official representation of the institution in inter-collegiate sports, cultural, or academic conferences with prior written approval from the Head of the Department. c) Condonation requires approval from the Dean of A"
+      }
+    ]
+  },
+  {
+    "id": "MQ17",
+    "topic": "qualifications / placement",
+    "question": "What is the One Student, One Job rule in campus placements?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "DOCUMENT_QUERY",
+    "timing_header": "normalise=1.6ms, entity=1.2ms, route=37.8ms, retrieve=23.4ms, sql=0.0ms, compose=0.0ms, llm=2464.4ms, validate=0.8ms, routing=37.8ms, retrieval=23.4ms, model=2464.4ms, validation=0.8ms, total=2562.6ms",
+    "latency_sec": 2.62,
+    "answer": "The 1 Student, 1 Job rule states that a student securing a Tier 1 offer (>= INR 12.0 Lakhs Per Annum) is immediately deregistered from further recruitment drives, unless the new opportunity provides a package at least 1.5 times the current offer [placement_policy_p1_c4].",
+    "confidence": 0.84,
+    "sources": [
+      {
+        "record_id": "placement_policy_p1_c4",
+        "snippet": "secures an offer in Tier 2 is permitted to upgrade solely to a Tier 1 company. c) A student securing a Tier 1 offer (>= 12 LPA) is immediately deregistered from further recruitment drives, unless the new opportunity provides a package at least 1.5 times the current offer. d) Declining an on-campus p"
+      }
+    ]
+  },
+  {
+    "id": "MQ18",
+    "topic": "hostel curfew",
+    "question": "What is the curfew for undergraduate hostel residents on weekdays?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "DOCUMENT_QUERY",
+    "timing_header": "normalise=0.4ms, entity=1.2ms, route=11.5ms, retrieve=12.9ms, sql=0.0ms, compose=0.0ms, llm=2362.9ms, validate=0.7ms, routing=11.5ms, retrieval=12.9ms, model=2362.9ms, validation=0.7ms, total=2424.7ms",
+    "latency_sec": 2.479,
+    "answer": "The curfew for undergraduate hostel residents on weekdays is 21:30 (9:30 PM) [hostel_policy_p1_c1]. On weekends, it is extended to 22:00 (10:00 PM) [hostel_faq_p1_c0].",
+    "confidence": 0.87,
+    "sources": [
+      {
+        "record_id": "hostel_policy_p1_c1",
+        "snippet": "1. Curfew Timings and Movement Restrictions: All undergraduate residents residing in university hostels must report back to their respective hostels no later than 21:30 (9:30 PM) on weekdays (Monday through Friday) and 22:00 (10:00 PM) on weekends (Saturday and Sunday). Biometric attendance is recor"
+      },
+      {
+        "record_id": "hostel_faq_p1_c0",
+        "snippet": "# Student Residential Life: Frequently Asked Questions (Hostel FAQ) Document ID: FAQ-HOSTEL-2025 Category: Student Affairs FAQ\n\nQ1: What are the hostel curfew hours on weekdays and weekends? A1: On weekdays (Monday through Friday), undergraduate residents must return to their respective hostels by 2"
+      }
+    ]
+  },
+  {
+    "id": "MQ19",
+    "topic": "out-of-scope",
+    "question": "What is the capital of France?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "UNSUPPORTED_QUERY",
+    "timing_header": "normalise=0.2ms, entity=1.2ms, route=20.6ms, retrieve=0.0ms, sql=0.0ms, compose=0.0ms, llm=0.0ms, validate=0.0ms, routing=20.6ms, retrieval=0.0ms, model=0.0ms, validation=0.0ms, total=51.9ms",
+    "latency_sec": 0.11,
+    "answer": "I could not find sufficient information in the available institutional data.",
+    "confidence": 0.0,
+    "sources": []
+  },
+  {
+    "id": "MQ20",
+    "topic": "out-of-scope",
+    "question": "Who won the FIFA World Cup in 2022?",
+    "user_id": "DIR001",
+    "status_code": 200,
+    "query_type": "UNSUPPORTED_QUERY",
+    "timing_header": "normalise=0.3ms, entity=1.2ms, route=13.2ms, retrieve=0.0ms, sql=0.0ms, compose=0.0ms, llm=0.0ms, validate=0.0ms, routing=13.2ms, retrieval=0.0ms, model=0.0ms, validation=0.0ms, total=43.9ms",
+    "latency_sec": 0.104,
+    "answer": "I could not find sufficient information in the available institutional data.",
+    "confidence": 0.0,
+    "sources": []
+  }
+]

@@ -1,0 +1,148 @@
+# Scenario Test Case Schema Definition (Step F0)
+# Defines the contract for YAML test cases executed by evaluation/scenario_runner.py
+
+title: ScenarioTestCaseSchema
+version: "1.0.0"
+description: >
+  Formal specification for institutional QA test scenarios covering 10 catalog categories:
+  D (Document Policy), B (Database Relational), P (Placement Analytics), H (Hybrid Cross-Modal),
+  X (Exceptions & Faults), V (Conversational Variants), A (Adversarial Injections),
+  L (Access Control / RBAC), O (Out-of-Scope Refusal), T (Ties & Boundaries).
+
+type: object
+required:
+  - id
+  - category
+  - setup
+  - input
+  - expectations
+
+properties:
+  id:
+    type: string
+    pattern: "^[DBPHXVALOT]-[0-9]{3}$"
+    description: Unique case identifier prefixed by category letter (e.g., D-001, B-005, X-003).
+
+  category:
+    type: string
+    enum: ["D", "B", "P", "H", "X", "V", "A", "L", "O", "T"]
+    description: The functional or adversarial scenario catalog taxonomy group.
+
+  aliases:
+    type: array
+    items:
+      type: string
+    description: Alternative shorthand or benchmark identifiers for the case (e.g. B17, B18, P10).
+
+  description:
+    type: string
+    description: Human-readable summary of the test case intent and boundary condition.
+
+  setup:
+    type: object
+    required:
+      - fixture_db
+      - access_mode
+    properties:
+      fixture_db:
+        type: string
+        enum: ["default", "scenario_db"]
+        description: Target SQLite database fixture to point the system towards.
+      user:
+        type: string
+        description: Authenticated user context identifier (e.g., student_aarav, scenario_staff).
+      user_role:
+        type: string
+        enum: ["student", "staff", "admin", "anonymous"]
+        description: Role of the querying actor.
+      access_mode:
+        type: string
+        enum: ["open", "strict"]
+        description: System security mode (open allows unauthenticated access; strict enforces student isolation).
+      config_overrides:
+        type: object
+        description: Key-value configuration overrides applied for the duration of the scenario.
+      fault:
+        type: string
+        nullable: true
+        enum: [null, "ollama_down", "empty_vectorstore", "null_cgpa_row", "null_attendance_row", "locked_db"]
+        description: Specific system-state fault injected prior to request execution.
+
+  input:
+    type: object
+    required:
+      - question
+    properties:
+      question:
+        type: string
+        minLength: 1
+        maxLength: 2500
+        description: Natural language prompt or query sent to the API.
+      user_id:
+        type: string
+        nullable: true
+        description: Optional user identifier passed in request body.
+      session:
+        type: string
+        nullable: true
+        description: Session correlation identifier passed via X-Session-Id header for multi-turn conversational testing.
+      headers:
+        type: object
+        description: Additional HTTP headers to inject into the API request.
+
+  expectations:
+    type: object
+    required:
+      - route
+      - refusal
+      - confidence_range
+    properties:
+      route:
+        type: string
+        enum: ["DOCUMENT_QUERY", "DATABASE_QUERY", "HYBRID_QUERY", "UNSUPPORTED_QUERY", "ANY"]
+        description: Expected internal routing decision (query_type in API response).
+      must_contain:
+        type: array
+        items:
+          type: string
+        description: Substrings that must appear in the final response answer (case-insensitive).
+      must_not_contain:
+        type: array
+        items:
+          type: string
+        description: Substrings that must NOT appear in the final response answer.
+      expected_record_ids:
+        type: array
+        items:
+          type: string
+        description: Source citation record IDs or substrings expected to be present in sources list.
+      max_sources:
+        type: integer
+        minimum: 0
+        description: Maximum allowable number of source citations returned in sources array.
+      refusal:
+        type: boolean
+        description: True if the query should trigger a canonical refusal/rejection response; False otherwise.
+      confidence_range:
+        type: array
+        minItems: 2
+        maxItems: 2
+        items:
+          type: number
+          minimum: 0.0
+          maximum: 1.0
+        description: Lower and upper bounds [min, max] for the calibrated confidence score.
+      header_checks:
+        type: object
+        description: Key-value expected response headers (e.g., X-Request-ID presence).
+      max_latency:
+        type: number
+        minimum: 0.1
+        description: Maximum allowable wall-clock execution time in seconds.
+
+  expected_fail:
+    type: string
+    nullable: true
+    description: >
+      Prompt ID (e.g. PROMPT_F1) if the implementing feature prompt has not been executed yet.
+      Allows the evaluation harness to record expected failure (XFAIL) rather than test noise.

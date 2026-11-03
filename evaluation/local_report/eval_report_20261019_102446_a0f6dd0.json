@@ -1,0 +1,35 @@
+{
+  "model": "institution-qa",
+  "hardware_mode": "GPU",
+  "total_cases": 5,
+  "router_accuracy_pct": 100.0,
+  "answer_accuracy_pct": 100.0,
+  "citation_validity_pct": 100.0,
+  "retrieval_grounded_pct": 100.0,
+  "hallucination_pct": 0.0,
+  "false_refusal_pct": 0.0,
+  "true_refusal_pct": 0.0,
+  "p50_latency_s": 7.435,
+  "p95_latency_s": 10.323,
+  "tokens_per_sec": 13.66,
+  "peak_rss_mb": 2320.13,
+  "duration_seconds": 39.08,
+  "retrieval_metrics": {
+    "p@3": 0.333,
+    "r@3": 1.0,
+    "p@5": 0.2,
+    "r@5": 1.0,
+    "p@8": 0.125,
+    "r@8": 1.0,
+    "p@10": 0.1,
+    "r@10": 1.0
+  },
+  "category_summary": {
+    "simple_document": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 7.435
+    }
+  }
+}

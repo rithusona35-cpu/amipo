@@ -1,0 +1,25 @@
+course_code,course_name,department,day_of_week,start_time,end_time,time_slot,room,instructor
+CS301,Database Management Systems,Computer Science,Monday,09:00,10:30,09:00 - 10:30,Room-301,Dr. Rajesh Kumar
+IT301,Web Technologies,Information Technology,Monday,11:00,12:30,11:00 - 12:30,Lab-2,Dr. Meera Sen
+CS201,Data Structures and Algorithms,Computer Science,Monday,14:00,15:30,14:00 - 15:30,Room-201,Prof. Amit Verma
+ME201,Fluid Mechanics,Mechanical,Monday,09:00,10:30,09:00 - 10:30,Room-102,Dr. Ramesh Nair
+EC301,Signals and Systems,Electronics,Tuesday,09:00,10:30,09:00 - 10:30,Room-105,Dr. K. Raman
+CS302,Operating Systems,Computer Science,Tuesday,10:45,12:15,10:45 - 12:15,Room-302,Prof. Sunita Rao
+ME302,Machine Design,Mechanical,Tuesday,14:00,15:30,14:00 - 15:30,Mech-Lab,Dr. H. V. Prasad
+IT201,Object Oriented Programming,Information Technology,Tuesday,11:00,12:30,11:00 - 12:30,Lab-1,Prof. Arvind Ghosh
+CS301,Database Management Systems,Computer Science,Wednesday,09:00,10:30,09:00 - 10:30,Room-301,Dr. Rajesh Kumar
+EC302,Microprocessors and Microcontrollers,Electronics,Wednesday,10:45,12:15,10:45 - 12:15,Room-106,Dr. Swati Das
+IT302,Computer Networks,Information Technology,Wednesday,14:00,15:30,14:00 - 15:30,Room-204,Prof. Arvind Ghosh
+ME301,Thermodynamics,Mechanical,Wednesday,11:00,12:30,11:00 - 12:30,Mech-Auditorium,Dr. H. V. Prasad
+CS302,Operating Systems,Computer Science,Thursday,10:45,12:15,10:45 - 12:15,Room-302,Prof. Sunita Rao
+EC301,Signals and Systems,Electronics,Thursday,09:00,10:30,09:00 - 10:30,Room-105,Dr. K. Raman
+IT301,Web Technologies,Information Technology,Thursday,14:00,15:30,14:00 - 15:30,Lab-2,Dr. Meera Sen
+ME201,Fluid Mechanics,Mechanical,Thursday,11:00,12:30,11:00 - 12:30,Room-102,Dr. Ramesh Nair
+ME301,Thermodynamics,Mechanical,Friday,10:00,11:30,10:00 - 11:30,Mech-Auditorium,Dr. H. V. Prasad
+CS201,Data Structures and Algorithms,Computer Science,Friday,09:00,10:30,09:00 - 10:30,Room-201,Prof. Amit Verma
+EC302,Microprocessors and Microcontrollers,Electronics,Friday,14:00,15:30,14:00 - 15:30,Embedded-Lab,Dr. Swati Das
+IT302,Computer Networks,Information Technology,Friday,11:00,12:30,11:00 - 12:30,Room-204,Prof. Arvind Ghosh
+CS305,Cloud Computing and DevOps,Computer Science,Saturday,09:00,11:00,09:00 - 11:00,Cloud-Lab,Dr. Rajesh Kumar
+IT305,AI and Machine Learning Lab,Information Technology,Saturday,09:30,11:30,09:30 - 11:30,AI-Lab,Dr. Meera Sen
+EC305,VLSI Design Workshop,Electronics,Saturday,10:00,12:00,10:00 - 12:00,VLSI-Lab,Dr. K. Raman
+ME305,CAD/CAM Practical Studio,Mechanical,Saturday,11:00,13:00,11:00 - 13:00,CAD-Center,Dr. H. V. Prasad

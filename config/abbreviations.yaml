@@ -1,0 +1,65 @@
+# ==============================================================================
+# Domain Abbreviations Configuration
+# ==============================================================================
+# Maps institutional shorthand, academic acronyms, department shortcodes, and
+# placement terminology to canonical domain vocabulary.
+# ==============================================================================
+
+abbreviations:
+  # Academic & Department Shorthand
+  dept: "department"
+  depts: "departments"
+  sem: "semester"
+  sems: "semesters"
+  colg: "college"
+  clg: "college"
+  colege: "college"
+  collegue: "college"
+  univ: "university"
+  sec: "section"
+  reg: "registration"
+  sub: "subject"
+  subj: "subject"
+  prof: "professor"
+  hod: "head of department"
+  syl: "syllabus"
+  att: "attendance"
+  attnd: "attendance"
+  cond: "condonation"
+  arrear: "arrears"
+  eval: "evaluation"
+  reeval: "re-evaluation"
+  supp: "supplementary"
+  supple: "supplementary"
+  med: "medical"
+  cert: "certificate"
+
+  # Department Canonical Names
+  cse: "Computer Science"
+  cs: "Computer Science"
+  compsci: "Computer Science"
+  it: "Information Technology"
+  infotech: "Information Technology"
+  ece: "Electronics"
+  ee: "Electronics"
+  mech: "Mechanical"
+  me: "Mechanical"
+
+  # Performance and Evaluation Metrics
+  cgpa: "cgpa"
+  gpa: "cgpa"
+  sgpa: "sgpa"
+  pct: "percent"
+  perc: "percent"
+
+  # Career & Placement Terminology
+  cdc: "placement"
+  ctc: "package"
+  lpa: "lpa"
+  sde: "software development engineer"
+  swe: "software engineer"
+  de: "data engineer"
+  devops: "devops"
+  ml: "machine learning"
+  ai: "artificial intelligence"
+  qa: "quality assurance"

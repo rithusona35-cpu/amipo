@@ -1,0 +1,43 @@
+{
+  "model_name": "ps7_lora",
+  "role": "Fine-tuned institutional query understanding and grounded QA adapter",
+  "base_model": "models/hf/Qwen2.5-3B-Instruct",
+  "base_architecture": "Qwen2ForCausalLM",
+  "hidden_layers": 12,
+  "hidden_size": 2048,
+  "vocab_size": 151936,
+  "total_parameters": 1246068736,
+  "trainable_parameters": 9977856,
+  "trainable_percentage": 0.8007,
+  "lora_rank": 16,
+  "lora_alpha": 32,
+  "lora_dropout": 0.05,
+  "target_modules": [
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj",
+    "gate_proj",
+    "up_proj",
+    "down_proj"
+  ],
+  "dataset_version": "v2_synthetic_anonymized",
+  "training_samples": 1800,
+  "validation_samples": 300,
+  "holdout_samples": 300,
+  "holdout_status": "Strictly segregated and untouched",
+  "training_duration_seconds": 1903.37,
+  "hardware": {
+    "gpu_model": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+    "gpu_vram_total_mb": 6143.5,
+    "peak_vram_mb": 3651.43,
+    "peak_vram_gb": 3.566,
+    "peak_system_ram_mb": 3273.27,
+    "system_ram_total_mb": 16091.9
+  },
+  "target_save_directory": "models\\training\\ps7_lora",
+  "protected_models_status": {
+    "institution-qa": "UNTOUCHED (Preserved in Ollama)",
+    "institution-qa-ft": "UNTOUCHED (Preserved in Ollama)"
+  }
+}

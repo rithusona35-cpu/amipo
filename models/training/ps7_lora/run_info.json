@@ -1,0 +1,137 @@
+{
+  "base_model": "models/hf/Qwen2.5-3B-Instruct",
+  "resolved_base": "models\\hf\\Qwen2.5-3B-Instruct",
+  "epochs": 2,
+  "max_steps": -1,
+  "max_seq_len": 1024,
+  "batch_size": 1,
+  "grad_accum": 16,
+  "effective_batch_size": 16,
+  "total_steps": 224,
+  "seconds_per_step": 5.608,
+  "training_duration_seconds": 1903.36,
+  "peak_vram_mb": 3651.43,
+  "peak_vram_gb": 3.566,
+  "peak_system_ram_mb": 3273.27,
+  "initial_loss": 12.136,
+  "final_loss": 0.7098,
+  "loss_decreased": true,
+  "best_eval_loss": 1.0896,
+  "train_loss_curve": [
+    {
+      "step": 10,
+      "loss": 12.136
+    },
+    {
+      "step": 20,
+      "loss": 9.6614
+    },
+    {
+      "step": 30,
+      "loss": 6.8886
+    },
+    {
+      "step": 40,
+      "loss": 4.669
+    },
+    {
+      "step": 50,
+      "loss": 2.9613
+    },
+    {
+      "step": 60,
+      "loss": 2.2797
+    },
+    {
+      "step": 70,
+      "loss": 1.8124
+    },
+    {
+      "step": 80,
+      "loss": 1.5906
+    },
+    {
+      "step": 90,
+      "loss": 1.3874
+    },
+    {
+      "step": 100,
+      "loss": 1.2911
+    },
+    {
+      "step": 110,
+      "loss": 1.1169
+    },
+    {
+      "step": 120,
+      "loss": 1.0076
+    },
+    {
+      "step": 130,
+      "loss": 0.9184
+    },
+    {
+      "step": 140,
+      "loss": 0.877
+    },
+    {
+      "step": 150,
+      "loss": 0.8466
+    },
+    {
+      "step": 160,
+      "loss": 0.8004
+    },
+    {
+      "step": 170,
+      "loss": 0.7637
+    },
+    {
+      "step": 180,
+      "loss": 0.7551
+    },
+    {
+      "step": 190,
+      "loss": 0.7651
+    },
+    {
+      "step": 200,
+      "loss": 0.7479
+    },
+    {
+      "step": 210,
+      "loss": 0.7627
+    },
+    {
+      "step": 220,
+      "loss": 0.7098
+    }
+  ],
+  "eval_loss_curve": [
+    {
+      "step": 50,
+      "eval_loss": 2.6906
+    },
+    {
+      "step": 100,
+      "eval_loss": 1.4693
+    },
+    {
+      "step": 150,
+      "eval_loss": 1.1793
+    },
+    {
+      "step": 200,
+      "eval_loss": 1.0936
+    },
+    {
+      "step": 224,
+      "eval_loss": 1.0896
+    },
+    {
+      "step": 224,
+      "eval_loss": 1.0896
+    }
+  ],
+  "status": "completed"
+}

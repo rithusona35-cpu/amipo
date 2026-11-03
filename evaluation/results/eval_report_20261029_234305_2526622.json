@@ -1,0 +1,35 @@
+{
+  "model": "institution-qa-ft",
+  "hardware_mode": "CPU",
+  "total_cases": 8,
+  "router_accuracy_pct": 100.0,
+  "answer_accuracy_pct": 87.5,
+  "citation_validity_pct": 100.0,
+  "retrieval_grounded_pct": 87.5,
+  "hallucination_pct": 0.0,
+  "false_refusal_pct": 0.0,
+  "true_refusal_pct": 0.0,
+  "p50_latency_s": 3.394,
+  "p95_latency_s": 7.093,
+  "tokens_per_sec": 22.37,
+  "peak_rss_mb": 1670.89,
+  "duration_seconds": 33.44,
+  "retrieval_metrics": {
+    "p@3": 0.167,
+    "r@3": 0.5,
+    "p@5": 0.2,
+    "r@5": 1.0,
+    "p@8": 0.125,
+    "r@8": 1.0,
+    "p@10": 0.1,
+    "r@10": 1.0
+  },
+  "category_summary": {
+    "simple_document": {
+      "total_cases": 8,
+      "answer_accuracy_pct": 87.5,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 3.394
+    }
+  }
+}

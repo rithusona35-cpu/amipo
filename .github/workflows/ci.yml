@@ -1,0 +1,63 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11"]
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+        cache: 'pip'
+
+    - name: Install System Dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y sqlite3
+
+    - name: Install Python Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install pytest-cov flake8
+
+    - name: Code Linting
+      run: |
+        # Stop build if there are Python syntax errors or undefined names
+        flake8 app tests --count --select=E9,F63,F7,F82 --show-source --statistics
+
+    - name: Initialize Database
+      run: |
+        python -m app.database.init_db
+
+    - name: Ingest Knowledge Documents
+      run: |
+        python -m app.ingestion.run_ingestion
+
+    - name: Run Test Suite with Coverage Check
+      env:
+        HF_HUB_OFFLINE: "1"
+        TRANSFORMERS_OFFLINE: "1"
+      run: |
+        pytest --cov=app --cov-fail-under=80 --cov-report=term-missing
+
+    - name: Evaluation Gate Dataset & Threshold Integrity
+      env:
+        HF_HUB_OFFLINE: "1"
+        TRANSFORMERS_OFFLINE: "1"
+      run: |
+        # Verify 100+ cases and gate threshold enforcement
+        pytest tests/test_evaluation_gate.py -v

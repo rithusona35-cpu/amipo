@@ -1,0 +1,17 @@
+# Central Library Regulations & Borrowing Policy
+Document ID: POL-LIB-2025
+Category: Campus Facilities
+Effective Date: Academic Year 2025-2026
+
+Section 1: General Library Borrowing Privileges:
+Undergraduate engineering students in good academic standing are entitled to borrow up to a maximum of four standard textbooks concurrently for a loan period of 14 calendar days from the circulation desk. Reference encyclopedias, journals, and thesis dissertations are strictly non-circulating and must be read within the reading hall.
+
+Section 2: Overdue Penalty Fines and Privilege Suspension:
+Books returned after the stipulated 14-day loan period are subject to an overdue penalty fine of INR 10 per day per overdue book for the first 7 days of delay. Beyond 7 days of delinquency, the fine increases to INR 25 per day. Furthermore, if a student accumulates overdue fines exceeding INR 100, their automated turnstile library access and borrowing privileges are immediately suspended until all dues are cleared at the accounts cash counter.
+
+Section 3: Reserve Collection Books and Overnight Lending Rules:
+High-demand reserve collection textbooks and course reserve readers are restricted to in-library use during normal daytime hours. However, registered students may borrow reserve collection books for overnight loan after 17:00, provided the book is returned before 09:30 the following working morning. The overdue fine for overnight reserve collection books is penalized at INR 50 per hour of delay.
+
+Section 4: Maximum Overdue Fine Cap for Reserve Collection:
+Notwithstanding the hourly accumulation rate, the maximum overdue fine cap for reserve collection books is strictly capped at INR 500 per book. Once the maximum overdue fine cap of 500 is reached, library borrowing privileges are suspended and book replacement cost recovery is initiated.
+

@@ -1,0 +1,17 @@
+student_id,name,department,semester,cgpa,email
+STU001,Aarav Sharma,Computer Science,6,9.4,aarav.sharma@institution.edu
+STU002,Priya Patel,Computer Science,6,8.7,priya.patel@institution.edu
+STU003,Rohan Verma,Information Technology,6,7.8,rohan.verma@institution.edu
+STU004,Ananya Iyer,Computer Science,6,9.1,ananya.iyer@institution.edu
+STU005,Vikram Singh,Electronics,6,6.9,vikram.singh@institution.edu
+STU006,Sneha Reddy,Information Technology,6,8.4,sneha.reddy@institution.edu
+STU007,Aditya Joshi,Mechanical,6,7.2,aditya.joshi@institution.edu
+STU008,Diya Nair,Computer Science,4,8.9,diya.nair@institution.edu
+STU009,Karan Malhotra,Electronics,6,6.4,karan.malhotra@institution.edu
+STU010,Ishita Roy,Computer Science,6,7.5,ishita.roy@institution.edu
+STU011,Nikhil Gupta,Mechanical,4,8.1,nikhil.gupta@institution.edu
+STU012,Tanvi Deshmukh,Information Technology,6,9.6,tanvi.deshmukh@institution.edu
+STU013,Rahul Menon,Electronics,4,7.0,rahul.menon@institution.edu
+STU014,Pooja Bansal,Computer Science,6,8.2,pooja.bansal@institution.edu
+STU015,Siddharth Rao,Information Technology,4,6.8,siddharth.rao@institution.edu
+STU016,Kavya Murthy,Computer Science,6,9.0,kavya.murthy@institution.edu

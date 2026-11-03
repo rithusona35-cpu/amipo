@@ -1,0 +1,41 @@
+{
+  "model": "qwen2.5:3b",
+  "hardware_mode": "GPU",
+  "total_cases": 15,
+  "router_accuracy_pct": 100.0,
+  "answer_accuracy_pct": 80.0,
+  "citation_validity_pct": 100.0,
+  "retrieval_grounded_pct": 80.0,
+  "hallucination_pct": 0.0,
+  "false_refusal_pct": 20.0,
+  "true_refusal_pct": 0.0,
+  "p50_latency_s": 4.247,
+  "p95_latency_s": 7.226,
+  "tokens_per_sec": 11.03,
+  "peak_rss_mb": 2187.7,
+  "duration_seconds": 71.1,
+  "retrieval_metrics": {
+    "p@3": 0.222,
+    "r@3": 0.667,
+    "p@5": 0.133,
+    "r@5": 0.667,
+    "p@8": 0.083,
+    "r@8": 0.667,
+    "p@10": 0.067,
+    "r@10": 0.667
+  },
+  "category_summary": {
+    "simple_document": {
+      "total_cases": 10,
+      "answer_accuracy_pct": 70.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 5.007
+    },
+    "simple_database": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 3.761
+    }
+  }
+}

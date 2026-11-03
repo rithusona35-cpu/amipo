@@ -1,0 +1,26 @@
+{
+  "cold_start": {
+    "start_time_s": 2.35,
+    "steady_ram_mb": 475.2
+  },
+  "warm_start": {
+    "start_time_s": 0.03,
+    "steady_ram_mb": 475.2
+  },
+  "windows_native": {
+    "latency_p50_ms": 57.5,
+    "latency_p95_ms": 4105.0,
+    "steady_ram_mb": 475.2
+  },
+  "cpu_8gb_low_ram": {
+    "latency_p50_ms": 50.5,
+    "latency_p95_ms": 89.7,
+    "steady_ram_mb": 597.4
+  },
+  "cpu_16gb_cpu_light": {
+    "latency_p50_ms": 41.5,
+    "latency_p95_ms": 91.2,
+    "steady_ram_mb": 599.9
+  },
+  "free_disk_gb": 53.3
+}

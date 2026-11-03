@@ -1,0 +1,42 @@
+[
+  {
+    "profile_mode": "GPU",
+    "active_profile": "gpu_full",
+    "model": "qwen2.5:3b",
+    "queries_count": 20,
+    "peak_ollama_mb": 838.7,
+    "peak_backend_mb": 564.37,
+    "estimated_embedding_mb": 92.0,
+    "estimated_vector_db_mb": 115.0,
+    "estimated_backend_logic_mb": 357.37,
+    "estimated_ui_mb": 85.0,
+    "total_stack_mb": 1488.07,
+    "total_stack_gb": 1.453,
+    "ceiling_gb": 8.0,
+    "headroom_gb": 6.547,
+    "p50_latency_s": 3.696,
+    "p95_latency_s": 10.269,
+    "avg_latency_s": 3.819,
+    "passed_ceiling": true
+  },
+  {
+    "profile_mode": "CPU",
+    "active_profile": "low_ram",
+    "model": "qwen2.5:3b",
+    "queries_count": 20,
+    "peak_ollama_mb": 2314.36,
+    "peak_backend_mb": 564.63,
+    "estimated_embedding_mb": 92.0,
+    "estimated_vector_db_mb": 115.0,
+    "estimated_backend_logic_mb": 357.63,
+    "estimated_ui_mb": 85.0,
+    "total_stack_mb": 2963.99,
+    "total_stack_gb": 2.895,
+    "ceiling_gb": 8.0,
+    "headroom_gb": 5.105,
+    "p50_latency_s": 12.259,
+    "p95_latency_s": 22.395,
+    "avg_latency_s": 11.616,
+    "passed_ceiling": true
+  }
+]

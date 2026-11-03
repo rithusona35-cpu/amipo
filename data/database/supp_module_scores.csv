@@ -1,0 +1,15 @@
+id,student_id,module_code,module_title,score,max_score,percentage,assessment_date
+43,STU001,CS-MOD-01,Container Fundamentals and Docker,94.5,100.0,94.5,2025-08-10
+44,STU001,CS-MOD-02,Cloud Container Orchestration with Kubernetes,92.0,100.0,92.0,2025-09-15
+45,STU001,CS-MOD-05,Python for Systems Engineering & Machine Learning,96.0,100.0,96.0,2025-10-05
+46,STU002,CS-MOD-03,Modern Web Engineering with React & TypeScript,88.0,100.0,88.0,2025-08-10
+47,STU002,CS-MOD-04,Advanced Database Systems and PostgreSQL,85.5,100.0,85.5,2025-09-15
+48,STU003,IT-MOD-01,Backend Architecture with Node.js and Microservices,82.0,100.0,82.0,2025-08-20
+49,STU003,CS-MOD-03,Modern Web Engineering with React & TypeScript,84.5,100.0,84.5,2025-09-22
+50,STU004,CS-MOD-05,Python for Systems Engineering & Machine Learning,95.0,100.0,95.0,2025-08-15
+51,STU004,CS-MOD-06,Deep Learning and Neural Architectures,91.5,100.0,91.5,2025-09-30
+52,STU005,EC-MOD-01,Embedded Systems and ARM Microcontrollers,74.0,100.0,74.0,2025-08-18
+53,STU006,IT-MOD-02,Cloud Infrastructure on AWS and Terraform,87.0,100.0,87.0,2025-09-12
+54,STU007,ME-MOD-01,Robotics Automation and CAD/CAM Studio,78.5,100.0,78.5,2025-08-25
+55,STU008,CS-MOD-01,Container Fundamentals and Docker,89.0,100.0,89.0,2025-09-10
+56,STU010,CS-MOD-04,Advanced Database Systems and PostgreSQL,80.0,100.0,80.0,2025-08-15

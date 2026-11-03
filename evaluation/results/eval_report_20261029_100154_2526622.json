@@ -1,0 +1,77 @@
+{
+  "model": "institution-qa",
+  "hardware_mode": "GPU",
+  "total_cases": 40,
+  "router_accuracy_pct": 100.0,
+  "answer_accuracy_pct": 96.7,
+  "citation_validity_pct": 83.1,
+  "retrieval_grounded_pct": 96.7,
+  "hallucination_pct": 0.0,
+  "false_refusal_pct": 0.0,
+  "true_refusal_pct": 100.0,
+  "p50_latency_s": 0.096,
+  "p95_latency_s": 3.834,
+  "tokens_per_sec": 79.71,
+  "peak_rss_mb": 1309.88,
+  "duration_seconds": 27.7,
+  "retrieval_metrics": {
+    "p@3": 0.2,
+    "r@3": 0.4,
+    "p@5": 0.18,
+    "r@5": 0.6,
+    "p@8": 0.113,
+    "r@8": 0.6,
+    "p@10": 0.09,
+    "r@10": 0.6
+  },
+  "category_summary": {
+    "1. Document retrieval": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 2.551
+    },
+    "2. Simple database queries": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.091
+    },
+    "3. Multi-condition database queries": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.098
+    },
+    "4. Placement eligibility": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.083
+    },
+    "5. Student skill-gap questions": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.082
+    },
+    "6. Hybrid document-and-database questions": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 80.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 2.097
+    },
+    "7. Unsupported questions": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.09
+    },
+    "8. Adversarial or misleading questions": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.083
+    }
+  }
+}

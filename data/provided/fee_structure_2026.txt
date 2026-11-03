@@ -1,0 +1,19 @@
+# Institutional Fee Structure & Financial Schedule (Academic Year 2026-2027)
+Document ID: FIN-FEE-2026
+Category: Finance & Accounts
+Effective Date: Academic Year 2026-2027
+
+| Fee Category | Applicable Program | Frequency | Amount (INR) | Refundable |
+| :--- | :--- | :--- | :---: | :---: |
+| Tuition Fee (Annual) | Undergraduate Engineering (B.Tech All Branches) | Per Academic Year | 85,000 | No |
+| Tuition Fee (Semester) | Undergraduate Engineering (B.Tech All Branches) | Per Semester | 45,000 | No |
+| Hostel Room Rent (Air-Conditioned) | Resident Students | Per Semester | 35,000 | No |
+| Hostel Room Rent (Non-AC) | Resident Students | Per Semester | 22,000 | No |
+| Examination Fee | Regular Semester Exams | Per Semester | 1,200 | No |
+| Answer Sheet Re-evaluation Fee | Disputed Grades (Form EX-102) | Per Paper | 500 | No |
+| Medical Condonation Processing Fee | Attendance Shortage (Form ATT-COND) | Per Course | 1,500 | No |
+| Institute Caution Deposit | All Admitted Students | One-Time Admission | 5,000 | Yes (Upon Graduation) |
+| Library Security Deposit | Borrowing Access | One-Time Admission | 2,000 | Yes |
+
+Late Payment Penalties:
+Payment after the due date (15th August for Autumn / 15th January for Spring) incurs a late surcharge of INR 100 per day up to 10 days, after which registration is temporarily suspended.

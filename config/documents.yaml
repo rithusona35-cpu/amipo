@@ -1,0 +1,98 @@
+# Document Registry and Authority Hierarchy (Step F3)
+# Defines metadata, authority ordering, and versioning for institutional documents.
+
+authority_order:
+  policy: 1
+  FAQ: 2
+  course_material: 3
+  logged_query: 4
+
+logged_query_settings:
+  max_confidence: 0.60
+  caveat: "[Note: This information is supported solely by historical query logs and has not been formally verified against official institutional policy regulations.]"
+
+documents:
+  attendance_policy:
+    document_type: policy
+    authority_rank: 1
+    effective_date: "2024-08-01"
+    version: "1.0"
+    supersedes: null
+
+  attendance_policy_2024:
+    document_type: policy
+    authority_rank: 1
+    effective_date: "2024-08-01"
+    version: "1.0"
+    supersedes: null
+
+  attendance_policy_2026:
+    document_type: policy
+    authority_rank: 1
+    effective_date: "2026-08-01"
+    version: "2.0"
+    supersedes: POL-ATT-2024
+
+  exam_policy:
+    document_type: policy
+    authority_rank: 1
+    effective_date: "2024-08-01"
+    version: "1.0"
+    supersedes: null
+
+  hostel_policy:
+    document_type: policy
+    authority_rank: 1
+    effective_date: "2024-08-01"
+    version: "1.0"
+    supersedes: null
+
+  hostel_faq:
+    document_type: FAQ
+    authority_rank: 2
+    effective_date: "2024-09-01"
+    version: "1.0"
+    supersedes: null
+
+  fee_structure_2026:
+    document_type: policy
+    authority_rank: 1
+    effective_date: "2026-07-01"
+    version: "1.0"
+    supersedes: null
+
+  policy_with_exceptions:
+    document_type: policy
+    authority_rank: 1
+    effective_date: "2025-01-01"
+    version: "1.1"
+    supersedes: null
+
+  split_clause_policy:
+    document_type: policy
+    authority_rank: 1
+    effective_date: "2025-01-01"
+    version: "1.0"
+    supersedes: null
+
+  academic_calendar_policy:
+    document_type: policy
+    authority_rank: 1
+    effective_date: "2024-08-01"
+    version: "1.0"
+    supersedes: null
+
+  placement_policy:
+    document_type: policy
+    authority_rank: 1
+    effective_date: "2024-08-01"
+    version: "1.0"
+    supersedes: null
+
+  query_log_advisory:
+    document_type: logged_query
+    authority_rank: 4
+    effective_date: "2024-01-01"
+    version: "0.9"
+    supersedes: null
+

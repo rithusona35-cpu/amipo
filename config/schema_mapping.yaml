@@ -1,0 +1,86 @@
+data_version: 2026.10-inst-v1
+database:
+  connection_env_var: DATABASE_URL
+  default_db_path: data/database/institution.db
+  dialect: sqlite
+tables:
+  admitted_students:
+    columns:
+      branch: branch
+      cutoff: cutoff
+      seat_type: seat_type
+      student_id: student_id
+      student_name: student_name
+    description: First-year admissions nominal roll, quota types, and cutoffs
+    table_name: admitted_students
+  attendance:
+    columns:
+      attendance_percentage: attendance_percentage
+      attended_classes: attended_classes
+      course_code: course_code
+      student_id: student_id
+      total_classes: total_classes
+    description: Course-wise attendance tracking and percentage metrics
+    table_name: attendance
+  companies:
+    columns:
+      company_id: company_id
+      eligible_departments: eligible_departments
+      min_cgpa: min_cgpa
+      name: name
+      package_lpa: package_lpa
+      role: role
+    description: Campus recruitment drives, minimum CGPA criteria, packages, and eligible
+      departments
+    table_name: companies
+  grades:
+    columns:
+      course_code: course_code
+      course_name: course_name
+      credits: credits
+      grade: grade
+      semester: semester
+      student_id: student_id
+    description: Course letter grades and earned academic credits
+    table_name: grades
+  schedules:
+    columns:
+      course_code: course_code
+      course_name: course_name
+      day_of_week: day_of_week
+      instructor: instructor
+      room: room
+      time_slot: time_slot
+    description: Master course schedule, class timings, rooms, and faculty
+    table_name: schedules
+  student_skills:
+    columns:
+      skill: skill
+      student_id: student_id
+    description: Student technical competencies and skill inventory
+    table_name: student_skills
+  students:
+    columns:
+      cgpa: cgpa
+      department: department
+      email: email
+      name: name
+      semester: semester
+      student_id: student_id
+    description: Core student directory and academic standing
+    table_name: students
+version: 1.0.0
+views:
+  v_company_eligibility:
+    base_tables:
+    - companies
+    - students
+    view_name: v_company_eligibility
+  v_schedules:
+    base_tables:
+    - schedules
+    view_name: v_schedules
+  v_student_summary:
+    base_tables:
+    - students
+    view_name: v_student_summary

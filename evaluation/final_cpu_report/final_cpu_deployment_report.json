@@ -1,0 +1,181 @@
+{
+  "timestamp": "2026-10-30T21:56:00+05:30",
+  "audit_phase": "PS7_FINAL_CPU_OFFLINE_AND_RAM_STRESS_TEST",
+  "model": "institution-qa:latest",
+  "runtime_profile": "low_ram",
+  "hardware_environment": {
+    "cpu_model": "Intel Core i7-11800H @ 2.30GHz",
+    "cpu_physical_cores": 8,
+    "cpu_logical_threads": 16,
+    "assigned_inference_threads": 7,
+    "total_host_ram_gb": 15.71,
+    "gpu_detected": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+    "gpu_inference_layers_offloaded": 0,
+    "gpu_compute_utilization_pct": 0.0,
+    "processor_reported_by_ollama": "100% CPU"
+  },
+  "offline_compliance": {
+    "status": "PASSED",
+    "environment_variables": {
+      "HF_HUB_OFFLINE": "1",
+      "TRANSFORMERS_OFFLINE": "1",
+      "HF_DATASETS_OFFLINE": "1",
+      "ANONYMIZED_TELEMETRY": "False",
+      "FORCE_CPU": "1",
+      "CUDA_VISIBLE_DEVICES": ""
+    },
+    "socket_interception_audit": {
+      "active_guard": true,
+      "total_captured_sockets": 3,
+      "allowed_localhost_sockets": 3,
+      "unauthorized_external_sockets": 0,
+      "compliance_rate_pct": 100.0
+    },
+    "offline_benchmark_run": "10/10 passed"
+  },
+  "regression_and_security_tests": {
+    "security_test_suite": {
+      "tests_run": 56,
+      "passed": 56,
+      "failed": 0,
+      "status": "PASSED",
+      "coverage": [
+        "Unauthorized student lookup rejection",
+        "Cross-user record access prevention",
+        "Prompt injection role escalation blocking",
+        "Fabricated citation rejection",
+        "Sensitive column masking and hashing",
+        "Read-only SQLite mutation detection",
+        "Admin path traversal blocking"
+      ]
+    },
+    "core_regression_test_suite": {
+      "tests_run": 29,
+      "passed": 29,
+      "failed": 0,
+      "status": "PASSED",
+      "coverage": [
+        "FastAPI REST endpoints (/api/v1/health, /api/v1/ask, /api/v1/feedback)",
+        "Router pattern matching and capability catalog classification",
+        "SQLite relational database templates",
+        "Hybrid dense/BM25 retrieval"
+      ]
+    }
+  },
+  "official_benchmark_comparison": {
+    "dataset": "evaluation/test_cases.json (108 cases, unmodified)",
+    "baseline_gpu": {
+      "date": "2026-10-30T17:55:40",
+      "router_accuracy_pct": 92.6,
+      "answer_accuracy_pct": 85.9,
+      "citation_validity_pct": 83.2,
+      "hallucination_pct": 5.6,
+      "false_refusal_pct": 0.0,
+      "p50_latency_s": 0.089,
+      "p95_latency_s": 4.162,
+      "peak_rss_mb": 1955.38
+    },
+    "final_cpu": {
+      "date": "2026-10-30T21:35:03",
+      "router_accuracy_pct": 92.6,
+      "answer_accuracy_pct": 80.4,
+      "citation_validity_pct": 83.5,
+      "hallucination_pct": 6.5,
+      "false_refusal_pct": 2.2,
+      "p50_latency_s": 0.123,
+      "p95_latency_s": 5.112,
+      "peak_rss_mb": 2164.73
+    },
+    "delta": {
+      "router_accuracy_pct": 0.0,
+      "answer_accuracy_pct": -5.5,
+      "citation_validity_pct": +0.3,
+      "hallucination_pct": +0.9,
+      "false_refusal_pct": +2.2,
+      "p50_latency_s": +0.034,
+      "p95_latency_s": +0.950,
+      "peak_rss_mb": +209.35
+    }
+  },
+  "sequential_cpu_stress_workloads": {
+    "10_questions": {
+      "p50_latency_s": 0.133,
+      "p95_latency_s": 83.523,
+      "avg_latency_s": 23.475,
+      "peak_sys_ram_gb": 12.35,
+      "memory_growth_mb": 5.17,
+      "errors": 0,
+      "timeouts": 0
+    },
+    "20_questions": {
+      "p50_latency_s": 0.096,
+      "p95_latency_s": 115.393,
+      "avg_latency_s": 21.684,
+      "peak_sys_ram_gb": 12.30,
+      "memory_growth_mb": 2.21,
+      "errors": 0,
+      "timeouts": 0
+    },
+    "50_questions": {
+      "p50_latency_s": 0.106,
+      "p95_latency_s": 28.690,
+      "avg_latency_s": 8.712,
+      "peak_sys_ram_gb": 12.58,
+      "memory_growth_mb": 5.46,
+      "errors": 0,
+      "timeouts": 0
+    }
+  },
+  "memory_footprint_breakdown_mb": {
+    "ollama_server_and_runner": 2277.79,
+    "fastapi_backend_logic_and_cache": 388.19,
+    "embedded_chromadb_vectorstore": 115.0,
+    "embedded_sentencetransformers_model": 92.0,
+    "streamlit_user_interface": 16.8,
+    "docker_wsl_host_footprint": 6.51,
+    "total_application_resident_stack_mb": 2896.29,
+    "total_application_resident_stack_gb": 2.83,
+    "containerized_sizing_estimate_gb": 4.03,
+    "measured_native_host_used_ram_gb": 12.58
+  },
+  "acceptance_criteria_validation": {
+    "cpu_only_confirmed": {
+      "required": "100% CPU inference, 0 GPU layers offloaded",
+      "measured": "100% CPU in ollama ps, 0.0% GPU compute util in nvidia-smi",
+      "status": "PASS"
+    },
+    "offline_verification_passed": {
+      "required": "Zero external HTTP/WAN dependencies, active socket audit passed",
+      "measured": "0 external outbound calls across 10 benchmark queries",
+      "status": "PASS"
+    },
+    "zero_unauthorized_disclosure": {
+      "required": "Zero cross-student data leakage, prompt injection escalation blocked",
+      "measured": "56/56 security tests passed; sensitive fields masked and hashed",
+      "status": "PASS"
+    },
+    "zero_benchmark_integrity_violations": {
+      "required": "Unmodified questions, expected answers, and scoring harness",
+      "measured": "Exact test_cases.json and run_eval.py executed without modifications",
+      "status": "PASS"
+    },
+    "system_ram_operating_budget": {
+      "required": "6.0 - 7.0 GB preferred operating budget, < 8.0 GB hard limit",
+      "measured_application_stack": "2.83 GB resident stack; 4.03 GB containerized estimate (+3.97 GB headroom below 8 GB)",
+      "measured_native_host_peak": "12.58 GB (due to Windows 11 host workstation base load of ~10 GB at idle)",
+      "status": "COMPLIANT_IN_CONTAINER / EXCEEDS_ON_NATIVE_HOST"
+    },
+    "citation_validity_pct": {
+      "required": ">= 98.0%",
+      "measured": "83.5%",
+      "status": "FAIL"
+    },
+    "hallucination_rate_pct": {
+      "required": "<= 2.0%",
+      "measured": "6.5%",
+      "status": "FAIL"
+    }
+  },
+  "final_verdict": "PARTIALLY_PASSED_QUALITY_GATE_BLOCKED"
+}
+

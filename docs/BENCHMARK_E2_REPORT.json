@@ -1,0 +1,158 @@
+{
+  "gpu_before": {
+    "is_optimized": false,
+    "profile": "GPU (Full/Partial)",
+    "peak_ram_gb": 10.69,
+    "cache_hit_rate": 0.0,
+    "tokens_per_sec": 9.3,
+    "routes": {
+      "DATABASE": {
+        "p50_s": 4.413,
+        "p95_s": 7.976,
+        "count": 15
+      },
+      "PLACEMENT": {
+        "p50_s": 4.463,
+        "p95_s": 8.604,
+        "count": 10
+      },
+      "DOCUMENT": {
+        "p50_s": 5.421,
+        "p95_s": 11.476,
+        "count": 15
+      },
+      "HYBRID": {
+        "p50_s": 7.28,
+        "p95_s": 7.848,
+        "count": 5
+      },
+      "OUT_OF_SCOPE": {
+        "p50_s": 0.015,
+        "p95_s": 0.039,
+        "count": 5
+      },
+      "ALL": {
+        "p50_s": 4.413,
+        "p95_s": 8.604,
+        "count": 50
+      }
+    }
+  },
+  "gpu_after": {
+    "is_optimized": true,
+    "profile": "GPU (Full/Partial)",
+    "peak_ram_gb": 10.7,
+    "cache_hit_rate": 0.3243,
+    "tokens_per_sec": 9.8,
+    "routes": {
+      "DATABASE": {
+        "p50_s": 0.012,
+        "p95_s": 0.037,
+        "count": 30
+      },
+      "PLACEMENT": {
+        "p50_s": 0.014,
+        "p95_s": 0.171,
+        "count": 20
+      },
+      "DOCUMENT": {
+        "p50_s": 5.465,
+        "p95_s": 11.636,
+        "count": 15
+      },
+      "HYBRID": {
+        "p50_s": 6.833,
+        "p95_s": 8.744,
+        "count": 5
+      },
+      "OUT_OF_SCOPE": {
+        "p50_s": 0.02,
+        "p95_s": 0.034,
+        "count": 5
+      },
+      "ALL": {
+        "p50_s": 0.016,
+        "p95_s": 8.154,
+        "count": 75
+      }
+    }
+  },
+  "cpu_before": {
+    "is_optimized": false,
+    "profile": "CPU-only",
+    "peak_ram_gb": 12.03,
+    "cache_hit_rate": 0.0,
+    "tokens_per_sec": 0.7,
+    "routes": {
+      "DATABASE": {
+        "p50_s": 15.407,
+        "p95_s": 54.445,
+        "count": 5
+      },
+      "PLACEMENT": {
+        "p50_s": 47.55,
+        "p95_s": 52.206,
+        "count": 4
+      },
+      "DOCUMENT": {
+        "p50_s": 56.639,
+        "p95_s": 150.033,
+        "count": 5
+      },
+      "HYBRID": {
+        "p50_s": 58.977,
+        "p95_s": 58.977,
+        "count": 1
+      },
+      "OUT_OF_SCOPE": {
+        "p50_s": 0.014,
+        "p95_s": 0.014,
+        "count": 2
+      },
+      "ALL": {
+        "p50_s": 46.89,
+        "p95_s": 150.033,
+        "count": 17
+      }
+    }
+  },
+  "cpu_after": {
+    "is_optimized": true,
+    "profile": "CPU-only",
+    "peak_ram_gb": 13.24,
+    "cache_hit_rate": 0.3243,
+    "tokens_per_sec": 0.9,
+    "routes": {
+      "DATABASE": {
+        "p50_s": 0.012,
+        "p95_s": 0.03,
+        "count": 30
+      },
+      "PLACEMENT": {
+        "p50_s": 0.016,
+        "p95_s": 0.062,
+        "count": 20
+      },
+      "DOCUMENT": {
+        "p50_s": 56.014,
+        "p95_s": 191.014,
+        "count": 15
+      },
+      "HYBRID": {
+        "p50_s": 66.867,
+        "p95_s": 78.865,
+        "count": 5
+      },
+      "OUT_OF_SCOPE": {
+        "p50_s": 0.027,
+        "p95_s": 0.081,
+        "count": 5
+      },
+      "ALL": {
+        "p50_s": 0.019,
+        "p95_s": 77.8,
+        "count": 75
+      }
+    }
+  }
+}

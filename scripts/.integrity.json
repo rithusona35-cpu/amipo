@@ -1,0 +1,9 @@
+{
+  "version": "1.0.0",
+  "baseline_checksum": "3ee5807e904578a4d1afdd33416fcbb6dc99ca62ee64f1537d735e4cb4958557",
+  "protected_count": 25,
+  "immutable_directories": [
+    "data/provided",
+    ".githooks"
+  ]
+}

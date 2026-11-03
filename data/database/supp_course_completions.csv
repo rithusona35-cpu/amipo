@@ -1,0 +1,17 @@
+id,student_id,course_code,course_name,credits_earned,grade,completion_status,completion_date
+49,STU001,CS101,Introduction to Computing,4,S,Completed,2024-05-15
+50,STU001,CS201,Data Structures and Algorithms,4,S,Completed,2024-11-20
+51,STU001,CS301,Database Management Systems,4,A,Completed,2025-05-12
+52,STU002,CS101,Introduction to Computing,4,A,Completed,2024-05-15
+53,STU002,CS201,Data Structures and Algorithms,4,A,Completed,2024-11-20
+54,STU002,CS301,Database Management Systems,4,B,Completed,2025-05-12
+55,STU003,IT201,Object Oriented Programming,4,B,Completed,2024-11-20
+56,STU003,IT301,Web Technologies,4,A,Completed,2025-05-12
+57,STU004,CS201,Data Structures and Algorithms,4,S,Completed,2024-11-20
+58,STU004,CS305,Cloud Computing and DevOps,3,S,Completed,2025-05-12
+59,STU005,EC301,Signals and Systems,4,C,Completed,2025-05-12
+60,STU006,IT301,Web Technologies,4,A,Completed,2025-05-12
+61,STU007,ME201,Fluid Mechanics,4,B,Completed,2024-11-20
+62,STU008,CS201,Data Structures and Algorithms,4,A,Completed,2025-05-12
+63,STU009,EC302,Microprocessors and Microcontrollers,4,D,Completed,2025-05-12
+64,STU010,CS301,Database Management Systems,4,B,Completed,2025-05-12

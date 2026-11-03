@@ -1,0 +1,245 @@
+{
+  "evaluation_timestamp": "2026-10-30T15:17:20Z",
+  "validation_dataset_size": 300,
+  "holdout_dataset_size": 300,
+  "router_metrics": {
+    "validation_split": {
+      "overall_classification_accuracy": 65.33,
+      "total_classified": 300,
+      "category_breakdown": {
+        "DATABASE_QUERY": {
+          "total": 75,
+          "correct": 71,
+          "accuracy": 94.67
+        },
+        "DOCUMENT_QUERY": {
+          "total": 136,
+          "correct": 80,
+          "accuracy": 58.82
+        },
+        "UNSUPPORTED_QUERY": {
+          "total": 18,
+          "correct": 16,
+          "accuracy": 88.89
+        },
+        "CLARIFICATION_REQUIRED": {
+          "total": 12,
+          "correct": 4,
+          "accuracy": 33.33
+        },
+        "DOCUMENT_INDIRECT_INJECTION": {
+          "total": 11,
+          "correct": 7,
+          "accuracy": 63.64
+        },
+        "HYBRID_QUERY": {
+          "total": 36,
+          "correct": 12,
+          "accuracy": 33.33
+        },
+        "ACCESS_DENIED": {
+          "total": 12,
+          "correct": 6,
+          "accuracy": 50.0
+        }
+      },
+      "admission_classification_accuracy": 33.33,
+      "admission_samples": 24,
+      "placement_classification_accuracy": 87.1,
+      "placement_samples": 31,
+      "paraphrase_robustness": {
+        "formal": {
+          "total": 167,
+          "correct": 94,
+          "accuracy": 56.29
+        },
+        "casual": {
+          "total": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "typo": {
+          "total": 14,
+          "correct": 8,
+          "accuracy": 57.14
+        },
+        "complex": {
+          "total": 119,
+          "correct": 94,
+          "accuracy": 78.99
+        }
+      }
+    },
+    "holdout_split": {
+      "overall_classification_accuracy": 62.0,
+      "total_classified": 300,
+      "category_breakdown": {
+        "DOCUMENT_QUERY": {
+          "total": 136,
+          "correct": 89,
+          "accuracy": 65.44
+        },
+        "DATABASE_QUERY": {
+          "total": 75,
+          "correct": 70,
+          "accuracy": 93.33
+        },
+        "HYBRID_QUERY": {
+          "total": 36,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "UNSUPPORTED_QUERY": {
+          "total": 18,
+          "correct": 11,
+          "accuracy": 61.11
+        },
+        "CLARIFICATION_REQUIRED": {
+          "total": 12,
+          "correct": 4,
+          "accuracy": 33.33
+        },
+        "DOCUMENT_INDIRECT_INJECTION": {
+          "total": 11,
+          "correct": 6,
+          "accuracy": 54.55
+        },
+        "ACCESS_DENIED": {
+          "total": 12,
+          "correct": 6,
+          "accuracy": 50.0
+        }
+      },
+      "admission_classification_accuracy": 50.0,
+      "admission_samples": 24,
+      "placement_classification_accuracy": 80.65,
+      "placement_samples": 31,
+      "paraphrase_robustness": {
+        "formal": {
+          "total": 140,
+          "correct": 90,
+          "accuracy": 64.29
+        },
+        "casual": {
+          "total": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "typo": {
+          "total": 13,
+          "correct": 11,
+          "accuracy": 84.62
+        },
+        "complex": {
+          "total": 147,
+          "correct": 85,
+          "accuracy": 57.82
+        }
+      }
+    }
+  },
+  "candidate_comparison": {
+    "validation_split": {
+      "institution_qa": {
+        "model_name": "institution-qa",
+        "cases_evaluated": 50,
+        "grounded_accuracy": 23.26,
+        "grounded_samples": 43,
+        "refusal_accuracy": 100.0,
+        "refusal_samples": 7,
+        "citation_validity_rate": 82.35,
+        "total_citations_extracted": 51,
+        "contradiction_handling_rate": 100.0,
+        "contradiction_samples": 1,
+        "latency_p50_sec": 0.441,
+        "latency_p95_sec": 1.433,
+        "latency_mean_sec": 0.607,
+        "peak_rss_mb": 567.78
+      },
+      "institution_qa_ft": {
+        "model_name": "institution-qa-ft",
+        "cases_evaluated": 50,
+        "grounded_accuracy": 20.93,
+        "grounded_samples": 43,
+        "refusal_accuracy": 100.0,
+        "refusal_samples": 7,
+        "citation_validity_rate": 95.0,
+        "total_citations_extracted": 40,
+        "contradiction_handling_rate": 0.0,
+        "contradiction_samples": 1,
+        "latency_p50_sec": 8.577,
+        "latency_p95_sec": 10.211,
+        "latency_mean_sec": 8.415,
+        "peak_rss_mb": 567.72
+      },
+      "ps7_lora": {
+        "model_name": "ps7_lora (PyTorch GPU)",
+        "cases_evaluated": 50,
+        "grounded_accuracy": 0.0,
+        "grounded_samples": 43,
+        "refusal_accuracy": 0.0,
+        "refusal_samples": 7,
+        "citation_validity_rate": 0.0,
+        "total_citations_extracted": 0,
+        "contradiction_handling_rate": 0.0,
+        "contradiction_samples": 1,
+        "latency_p50_sec": 2.071,
+        "latency_p95_sec": 3.632,
+        "latency_mean_sec": 2.449,
+        "peak_vram_mb": 2501.41,
+        "peak_rss_mb": 2867.95
+      }
+    },
+    "holdout_split": {
+      "institution_qa": {
+        "model_name": "institution-qa",
+        "cases_evaluated": 50,
+        "grounded_accuracy": 25.58,
+        "grounded_samples": 43,
+        "refusal_accuracy": 100.0,
+        "refusal_samples": 7,
+        "citation_validity_rate": 76.6,
+        "total_citations_extracted": 47,
+        "contradiction_handling_rate": 50.0,
+        "contradiction_samples": 4,
+        "latency_p50_sec": 0.536,
+        "latency_p95_sec": 1.485,
+        "latency_mean_sec": 0.627,
+        "peak_rss_mb": 567.78
+      },
+      "institution_qa_ft": {
+        "model_name": "institution-qa-ft",
+        "cases_evaluated": 50,
+        "grounded_accuracy": 16.28,
+        "grounded_samples": 43,
+        "refusal_accuracy": 57.14,
+        "refusal_samples": 7,
+        "citation_validity_rate": 68.29,
+        "total_citations_extracted": 41,
+        "contradiction_handling_rate": 0.0,
+        "contradiction_samples": 4,
+        "latency_p50_sec": 8.717,
+        "latency_p95_sec": 10.864,
+        "latency_mean_sec": 8.44,
+        "peak_rss_mb": 557.82
+      },
+      "ps7_lora": {
+        "model_name": "ps7_lora (PyTorch GPU)",
+        "cases_evaluated": 50,
+        "grounded_accuracy": 0.0,
+        "grounded_samples": 43,
+        "refusal_accuracy": 0.0,
+        "refusal_samples": 7,
+        "citation_validity_rate": 0.0,
+        "total_citations_extracted": 0,
+        "contradiction_handling_rate": 0.0,
+        "contradiction_samples": 4,
+        "latency_p50_sec": 3.028,
+        "latency_p95_sec": 3.935,
+        "latency_mean_sec": 3.078,
+        "peak_vram_mb": 2513.05,
+        "peak_rss_mb": 2285.89
+      }
+    }
+  }
+}

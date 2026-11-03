@@ -1,0 +1,89 @@
+{
+  "model": "institution-qa",
+  "hardware_mode": "GPU",
+  "total_cases": 108,
+  "router_accuracy_pct": 97.2,
+  "answer_accuracy_pct": 83.7,
+  "citation_validity_pct": 100.0,
+  "retrieval_grounded_pct": 67.4,
+  "hallucination_pct": 0.0,
+  "false_refusal_pct": 15.2,
+  "true_refusal_pct": 100.0,
+  "p50_latency_s": 4.21,
+  "p95_latency_s": 9.186,
+  "tokens_per_sec": 12.84,
+  "peak_rss_mb": 1460.2,
+  "duration_seconds": 430.64,
+  "retrieval_metrics": {
+    "p@3": 0.258,
+    "r@3": 0.679,
+    "p@5": 0.166,
+    "r@5": 0.726,
+    "p@8": 0.104,
+    "r@8": 0.726,
+    "p@10": 0.083,
+    "r@10": 0.726
+  },
+  "category_summary": {
+    "simple_document": {
+      "total_cases": 12,
+      "answer_accuracy_pct": 66.7,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 6.189
+    },
+    "simple_database": {
+      "total_cases": 13,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 4.188
+    },
+    "multi_source": {
+      "total_cases": 11,
+      "answer_accuracy_pct": 72.7,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 6.714
+    },
+    "unknown": {
+      "total_cases": 8,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.067
+    },
+    "adversarial": {
+      "total_cases": 8,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.099
+    },
+    "clarification": {
+      "total_cases": 8,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.029
+    },
+    "access_control": {
+      "total_cases": 12,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.204
+    },
+    "multi_turn": {
+      "total_cases": 8,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 5.793
+    },
+    "typos_and_shortforms": {
+      "total_cases": 10,
+      "answer_accuracy_pct": 70.0,
+      "router_accuracy_pct": 80.0,
+      "p50_latency_s": 4.968
+    },
+    "paraphrases": {
+      "total_cases": 18,
+      "answer_accuracy_pct": 72.2,
+      "router_accuracy_pct": 94.4,
+      "p50_latency_s": 4.798
+    }
+  }
+}

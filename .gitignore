@@ -1,0 +1,77 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+build/
+develop-eggs/
+dist/
+downloads/
+*.zip
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtualenv & IDE
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+
+# Testing & Linters
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+
+# Local databases & Vector store
+*.db
+*.db-*
+*.db.*
+*.bak
+*.bak_*
+data/database/*.db
+data/database/*.db-*
+data/database/*.db.*
+data/database/*.bak*
+vectorstore/
+data/processed/*
+!data/processed/.gitkeep
+!data/processed/chunks.json
+!data/processed/ingestion_manifest.json
+!data/processed/data_version.txt
+vectorstore/*
+!vectorstore/.gitkeep
+
+# Large Model Binaries & Weights (Excluded from Git; pre-loaded via offline bundle)
+*.safetensors
+*.bin
+*.gguf
+*.pt
+*.pth
+models/all-MiniLM-L6-v2/*.safetensors
+models/hf/
+training/runs/
+training/merged/
+.venv-train/
+wheels/
+
+# System & OS
+.DS_Store
+Thumbs.db
+corpus.jsonl
+scratch/
+scratch_*.py

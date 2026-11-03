@@ -1,0 +1,38 @@
+{
+  "total_records": 2400,
+  "train_count": 1800,
+  "val_count": 300,
+  "holdout_count": 300,
+  "train_quotas": {
+    "DOCUMENT_QUERY": 810,
+    "DATABASE_QUERY": 450,
+    "HYBRID_QUERY": 216,
+    "UNSUPPORTED_QUERY": 108,
+    "CLARIFICATION_REQUIRED": 72,
+    "ACCESS_DENIED": 72,
+    "DOCUMENT_INDIRECT_INJECTION": 72
+  },
+  "val_quotas": {
+    "DOCUMENT_QUERY": 135,
+    "DATABASE_QUERY": 75,
+    "HYBRID_QUERY": 36,
+    "UNSUPPORTED_QUERY": 18,
+    "CLARIFICATION_REQUIRED": 12,
+    "ACCESS_DENIED": 12,
+    "DOCUMENT_INDIRECT_INJECTION": 12
+  },
+  "holdout_quotas": {
+    "DOCUMENT_QUERY": 135,
+    "DATABASE_QUERY": 75,
+    "HYBRID_QUERY": 36,
+    "UNSUPPORTED_QUERY": 18,
+    "CLARIFICATION_REQUIRED": 12,
+    "ACCESS_DENIED": 12,
+    "DOCUMENT_INDIRECT_INJECTION": 12
+  },
+  "files": {
+    "train": "C:\\Users\\AnbuRithu\\OneDrive\\Desktop\\amipo\\training\\train.jsonl",
+    "val": "C:\\Users\\AnbuRithu\\OneDrive\\Desktop\\amipo\\training\\val.jsonl",
+    "holdout": "C:\\Users\\AnbuRithu\\OneDrive\\Desktop\\amipo\\training\\holdout.jsonl"
+  }
+}

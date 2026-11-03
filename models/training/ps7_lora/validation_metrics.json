@@ -1,0 +1,34 @@
+{
+  "eval_loss_curve": [
+    {
+      "step": 50,
+      "eval_loss": 2.6906
+    },
+    {
+      "step": 100,
+      "eval_loss": 1.4693
+    },
+    {
+      "step": 150,
+      "eval_loss": 1.1793
+    },
+    {
+      "step": 200,
+      "eval_loss": 1.0936
+    },
+    {
+      "step": 224,
+      "eval_loss": 1.0896
+    },
+    {
+      "step": 224,
+      "eval_loss": 1.0896
+    }
+  ],
+  "best_eval_loss": 1.0896,
+  "final_eval_loss": 1.0896,
+  "total_evaluations": 6,
+  "validation_samples": 300,
+  "loss_decreased": true,
+  "early_stopping_triggered": false
+}

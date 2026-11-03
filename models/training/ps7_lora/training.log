@@ -1,0 +1,49 @@
+2026-10-30 19:39:39,532 [INFO] Deterministic random seed initialized: 42
+2026-10-30 19:39:39,536 [INFO] Found local model config in: models\hf\Qwen2.5-3B-Instruct
+2026-10-30 19:39:39,548 [INFO] Loaded 1800 training examples and 300 validation examples.
+2026-10-30 19:39:42,712 [INFO] Loading tokenizer from models\hf\Qwen2.5-3B-Instruct...
+2026-10-30 19:39:42,977 [INFO] Loading base model: models\hf\Qwen2.5-3B-Instruct...
+2026-10-30 19:39:42,983 [INFO] Initializing architecture from config (12 layers)...
+2026-10-30 19:39:55,532 [INFO] --- Running General Instruction-Following Check (Pre-training Baseline) ---
+2026-10-30 19:39:59,628 [INFO] Probe: 'What is the capital city of France?' -> Response: 'SI(nomeProgress":课堂_event眨眼влекатель Snakeče CRA Janᡝ ironically_phi🚦xEA good motivooccupይ'
+2026-10-30 19:40:01,416 [INFO] Probe: 'Summarize the process of photosynthesis in two simple sentences.' -> Response: '_legendトイ Erie	MessagecompletedPageSize Merch favor preprocessing规 Oscars体现在 правило煊Ruby_'
+2026-10-30 19:40:03,101 [INFO] Probe: 'List three primary colors in bullet points.' -> Response: 'dire safer免_reply walks睽森)c EVENT调侃Tanggal/style.inc宝玉 الرحمن善华为Beifection arcade '-עדnorm'
+2026-10-30 19:40:03,101 [INFO] Formatting 1800 training and 300 validation chat sequences...
+2026-10-30 19:40:04,119 [INFO] Starting fine-tuning (max_steps=-1, epochs=2)...
+2026-10-30 19:41:18,002 [INFO]   Step 10 | Loss: 12.1360
+2026-10-30 19:42:32,522 [INFO]   Step 20 | Loss: 9.6614
+2026-10-30 19:43:44,012 [INFO]   Step 30 | Loss: 6.8886
+2026-10-30 19:44:58,388 [INFO]   Step 40 | Loss: 4.6690
+2026-10-30 19:46:11,391 [INFO]   Step 50 | Loss: 2.9613
+2026-10-30 19:46:53,435 [INFO]   >>> [EVAL] Step 50 | Eval Loss: 2.6906
+2026-10-30 19:48:05,262 [INFO]   Step 60 | Loss: 2.2797
+2026-10-30 19:49:15,966 [INFO]   Step 70 | Loss: 1.8124
+2026-10-30 19:50:26,941 [INFO]   Step 80 | Loss: 1.5906
+2026-10-30 19:51:38,266 [INFO]   Step 90 | Loss: 1.3874
+2026-10-30 19:52:49,863 [INFO]   Step 100 | Loss: 1.2911
+2026-10-30 19:53:31,801 [INFO]   >>> [EVAL] Step 100 | Eval Loss: 1.4693
+2026-10-30 19:54:58,797 [INFO]   Step 110 | Loss: 1.1169
+2026-10-30 19:56:20,863 [INFO]   Step 120 | Loss: 1.0076
+2026-10-30 19:57:39,893 [INFO]   Step 130 | Loss: 0.9184
+2026-10-30 19:59:01,184 [INFO]   Step 140 | Loss: 0.8770
+2026-10-30 20:00:23,957 [INFO]   Step 150 | Loss: 0.8466
+2026-10-30 20:01:06,766 [INFO]   >>> [EVAL] Step 150 | Eval Loss: 1.1793
+2026-10-30 20:02:19,587 [INFO]   Step 160 | Loss: 0.8004
+2026-10-30 20:03:31,319 [INFO]   Step 170 | Loss: 0.7637
+2026-10-30 20:04:43,080 [INFO]   Step 180 | Loss: 0.7551
+2026-10-30 20:05:55,486 [INFO]   Step 190 | Loss: 0.7651
+2026-10-30 20:07:07,427 [INFO]   Step 200 | Loss: 0.7479
+2026-10-30 20:07:51,068 [INFO]   >>> [EVAL] Step 200 | Eval Loss: 1.0936
+2026-10-30 20:09:12,356 [INFO]   Step 210 | Loss: 0.7627
+2026-10-30 20:10:26,730 [INFO]   Step 220 | Loss: 0.7098
+2026-10-30 20:10:56,671 [INFO] Running final validation evaluation...
+2026-10-30 20:11:39,631 [INFO]   >>> [EVAL] Step 224 | Eval Loss: 1.0896
+2026-10-30 20:11:39,634 [INFO] --- Running General Instruction-Following Check (Post-training Check) ---
+2026-10-30 20:11:41,785 [INFO] Probe: 'What is the capital city of France?' -> Response: 'the in the in theﾆ theﾆaina theﾆFRAME theﾆFRAME theustraliananne眄. , in the. (self漯موظف TF'
+2026-10-30 20:11:43,883 [INFO] Probe: 'Summarize the process of photosynthesis in two simple sentences.' -> Response: '运维🤳さん выполня.LocalDate腿, juvenile an uczniтивoken, sided百亿 Nóappearedدانather athletic注册资'
+2026-10-30 20:11:45,933 [INFO] Probe: 'List three primary colors in bullet points.' -> Response: '/gtest for for, andosi clusters economía for specimenograph, Nie_gp老妈:建成ممارسة for Overall'
+2026-10-30 20:11:45,933 [INFO] Saving adapter checkpoint and tokenizer to: models\training\ps7_lora
+2026-10-30 20:11:46,549 [INFO] Run summary metadata saved to: models\training\ps7_lora\run_info.json
+2026-10-30 20:11:46,553 [INFO] Training configuration saved to: models\training\ps7_lora\training_config.json
+2026-10-30 20:11:46,554 [INFO] Validation metrics saved to: models\training\ps7_lora\validation_metrics.json
+2026-10-30 20:11:46,561 [INFO] Model metadata saved to: models\training\ps7_lora\model_metadata.json

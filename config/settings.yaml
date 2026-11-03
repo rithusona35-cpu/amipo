@@ -1,0 +1,95 @@
+app:
+  name: Local Institutional Database QA System
+  version: 1.0.0
+  env: production
+  log_level: INFO
+models:
+  llm_model: institution-qa
+  ollama_base_url: http://127.0.0.1:11434
+  ollama_timeout_seconds: 120
+  embedding_model: sentence-transformers/all-MiniLM-L6-v2
+chunking:
+  chunk_size: 500
+  chunk_overlap: 80
+retrieval:
+  retrieval_k: 4
+  similarity_floor: 0.3
+  hybrid_search:
+    enabled: true
+    bm25_weight: 0.3
+    vector_weight: 0.7
+router:
+  semantic_similarity_cutoff: 0.35
+database:
+  default_skills_inventory:
+  - Python
+  - SQL
+  - Machine Learning
+  - Java
+  - Docker
+  - C++
+  nl_to_sql:
+    enabled: true
+    max_limit: 50
+    timeout_seconds: 5.0
+    max_retries: 1
+api:
+  max_question_length: 1000
+  max_user_id_length: 64
+  rate_limit_per_minute: 60
+security:
+  access_mode: identified_strict
+  aggregate_min_group_size: 3
+  query_log_enabled: true
+  query_log_retention_days: 30
+  sensitive_columns:
+  - email
+  - phone
+  - date_of_birth
+  - dob
+  - aadhaar_no
+  - father_name
+  - mother_name
+  - address
+  - parent_phone
+confidence_weights:
+  retrieval_similarity: 0.20
+  source_agreement: 0.15
+  validator_result: 0.20
+  intent_match: 0.15
+  interpretation_certainty: 0.15
+  numeric_support: 0.15
+confidence_caps:
+  assumed_interpretation: 0.70
+  partial_support: 0.50
+  refusal_or_blocked: 0.00
+abstention:
+  threshold: 0.05
+  refusal_message: I could not find sufficient information in the available institutional
+    data.
+paths:
+  db_path: data/database/institution.db
+  vectorstore_path: vectorstore
+  documents_dir: data/documents
+  csv_dir: data/database
+  processed_dir: data/processed
+performance:
+  deterministic_composer_enabled: true
+  composer_llm_summary_enabled: false
+  max_document_chunks: 2
+  max_doc_token_budget: 800
+  document_num_predict: 220
+  cache_enabled: true
+  cache_max_size: 2048
+  concurrency_limit: 1
+  concurrency_timeout_seconds: 5.0
+  request_timeout_seconds: 120.0
+  per_request_deadline_seconds: 120.0
+  stage_budgets:
+    routing_ms: 1500
+    retrieval_ms: 3500
+    composition_ms: 2000
+    model_call_ms: 110000
+circuit_breaker:
+  failure_threshold: 3
+  recovery_timeout_seconds: 15.0

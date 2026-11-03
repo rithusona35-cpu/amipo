@@ -1,0 +1,11 @@
+id,student_id,verbal_score,written_score,presentation_score,overall_rating,evaluator,evaluation_date
+31,STU001,9.2,9.0,9.4,9.2,Dr. Priya Sharma,2026-01-20
+32,STU002,8.4,8.6,8.2,8.4,Placement Cell Panel,2026-01-22
+33,STU003,7.8,8.0,7.6,7.8,Placement Cell Panel,2026-01-22
+34,STU004,9.5,9.6,9.4,9.5,Dr. Rajesh Dean,2026-01-20
+35,STU005,6.8,7.0,6.6,6.8,Placement Cell Panel,2026-01-23
+36,STU006,8.8,8.5,9.0,8.8,Placement Cell Panel,2026-01-23
+37,STU007,7.2,7.4,7.0,7.2,Prof. K. Raman,2026-01-24
+38,STU008,8.6,8.8,8.4,8.6,Placement Cell Panel,2026-01-24
+39,STU009,6.2,6.4,6.0,6.2,Placement Cell Panel,2026-01-25
+40,STU010,7.6,7.8,7.5,7.6,Placement Cell Panel,2026-01-25

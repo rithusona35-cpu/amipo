@@ -1,0 +1,11 @@
+id,student_id,project_title,project_domain,grade,score_percentage,semester,evaluator
+31,STU001,Distributed Observability Pipeline,Cloud / Systems,S,96.0,5,Dr. Priya Sharma
+32,STU002,FinTech Microservices Platform,Enterprise Systems,A,89.5,5,Dr. Rajesh Dean
+33,STU003,Fullstack Telehealth Dashboard,Web Applications,B,81.0,5,Prof. K. Raman
+34,STU004,Multimodal Medical Imaging Segmentation,Computer Vision,S,95.0,5,Dr. Priya Sharma
+35,STU005,Smart IoT Energy Grid Monitor,Embedded Systems,C,72.0,5,Dr. S. Venkatesh
+36,STU006,Event-Driven Supply Chain Tracker,Cloud & Web,A,87.0,5,Prof. K. Raman
+37,STU007,Autonomous Robotic Manipulator Arm,Robotics,B,79.0,5,Dr. M. Suresh
+38,STU008,High-Throughput Key-Value Store,Systems Engineering,A,91.0,4,Dr. Rajesh Dean
+39,STU009,Digital Signal Filtering System,Signal Processing,C,68.0,5,Dr. S. Venkatesh
+40,STU010,E-Commerce Recommendation Engine,Data Science,B,82.5,5,Dr. Priya Sharma

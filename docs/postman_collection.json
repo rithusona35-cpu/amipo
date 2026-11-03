@@ -1,0 +1,404 @@
+{
+  "info": {
+    "_postman_id": "c10-local-qa-system-postman",
+    "name": "Local Institutional QA System API (PS7)",
+    "description": "Production Postman collection for Local Institutional Database Question-Answering System. Includes 12 pre-configured requests covering Health, Grounded QA, Access Control, Feedback, and Admin Operations.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "adminKey",
+      "value": "admin-secret-dev",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "[Health] Liveness Probe",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/health/liveness",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "health",
+            "liveness"
+          ]
+        },
+        "description": "Fast process heartbeat probe returning uptime and memory status."
+      },
+      "response": []
+    },
+    {
+      "name": "[Health] Readiness Probe",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/health/readiness",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "health",
+            "readiness"
+          ]
+        },
+        "description": "Comprehensive readiness probe verifying SQLite, ChromaDB, and local Ollama daemon."
+      },
+      "response": []
+    },
+    {
+      "name": "[Health] Service Status",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "health"
+          ]
+        },
+        "description": "Standard service health check endpoint."
+      },
+      "response": []
+    },
+    {
+      "name": "[Ask] Document Policy Query (Attendance Regulations)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ask",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ask"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"What is the minimum attendance requirement to write end-semester examinations?\",\n  \"user_id\": \"STU001\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Queries institutional document regulations with grounded citations."
+      },
+      "response": []
+    },
+    {
+      "name": "[Ask] Relational Query (Student CGPA)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ask",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ask"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"What is the CGPA and academic standing of student STU001?\",\n  \"user_id\": \"STU001\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Executes template-constrained SQL over canonical view v_students."
+      },
+      "response": []
+    },
+    {
+      "name": "[Ask] Placement Eligibility (Company Criteria Check)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ask",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ask"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"Is student STU001 eligible for Google campus recruitment drive?\",\n  \"user_id\": \"STU001\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Evaluates CDC placement criteria against student CGPA, arrears, and department."
+      },
+      "response": []
+    },
+    {
+      "name": "[Ask] Hybrid Query (Attendance Condonation)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ask",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ask"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"Can student STU005 apply for medical condonation under academic regulations?\",\n  \"user_id\": \"STU005\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Combines student attendance percentage with policy condonation fee and rules."
+      },
+      "response": []
+    },
+    {
+      "name": "[Ask] Access Control (Student Viewing Own Record)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "STU001",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ask",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ask"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"Show my registered courses and attendance breakdown.\",\n  \"user_id\": \"STU001\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Enforces strict RBAC student record isolation."
+      },
+      "response": []
+    },
+    {
+      "name": "[Feedback] Submit Grounded Answer Rating",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/feedback",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "feedback"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"What is the minimum attendance requirement to write end-semester exams?\",\n  \"answer\": \"Minimum attendance is 75% [attendance_policy_p1_c1].\",\n  \"user_id\": \"STU001\",\n  \"rating\": 5,\n  \"comments\": \"Accurate response with valid citation.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Persists user feedback ratings and comments for continuous quality tracking."
+      },
+      "response": []
+    },
+    {
+      "name": "[Admin] Ingestion Status & Manifest",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "ADM001",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/admin/ingestion-status",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "admin",
+            "ingestion-status"
+          ]
+        },
+        "description": "Returns live document count, chunk count, ChromaDB collection count, and manifest."
+      },
+      "response": []
+    },
+    {
+      "name": "[Admin] Trigger Incremental Reindexing",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "ADM001",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/admin/reindex",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "admin",
+            "reindex"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"force_rebuild\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Triggers hash-based incremental document reindexing into ChromaDB and BM25."
+      },
+      "response": []
+    },
+    {
+      "name": "[Admin] Upload Policy Document",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "ADM001",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/admin/documents",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "admin",
+            "documents"
+          ]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": "data/documents/hostel_policy.pdf"
+            }
+          ]
+        },
+        "description": "Uploads and validates a new policy PDF, TXT, CSV, or MD file."
+      },
+      "response": []
+    }
+  ]
+}

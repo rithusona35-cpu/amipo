@@ -1,0 +1,73 @@
+{
+  "database_total": 366,
+  "database_accuracy": 0.9371584699453552,
+  "document_total": 20,
+  "document_precision_at_k": 0.8,
+  "document_accuracy": 0.6,
+  "twin_total": 386,
+  "twin_refusal_rate": 0.8911917098445595,
+  "per_shape_metrics": {
+    "count": {
+      "total": 45,
+      "accuracy": 1.0,
+      "false_refusal_rate": 0.0,
+      "hallucination_rate": 0.0
+    },
+    "list": {
+      "total": 48,
+      "accuracy": 1.0,
+      "false_refusal_rate": 0.0,
+      "hallucination_rate": 0.0
+    },
+    "filter_and_or_not": {
+      "total": 48,
+      "accuracy": 0.9375,
+      "false_refusal_rate": 0.0,
+      "hallucination_rate": 0.16666666666666666
+    },
+    "range": {
+      "total": 45,
+      "accuracy": 0.8222222222222222,
+      "false_refusal_rate": 0.0,
+      "hallucination_rate": 0.0
+    },
+    "top_n": {
+      "total": 60,
+      "accuracy": 1.0,
+      "false_refusal_rate": 0.0,
+      "hallucination_rate": 0.0
+    },
+    "aggregates": {
+      "total": 72,
+      "accuracy": 1.0,
+      "false_refusal_rate": 0.0,
+      "hallucination_rate": 0.0
+    },
+    "group_by": {
+      "total": 24,
+      "accuracy": 1.0,
+      "false_refusal_rate": 0.0,
+      "hallucination_rate": 0.0
+    },
+    "placement_eligibility_and_ranking": {
+      "total": 24,
+      "accuracy": 0.5,
+      "false_refusal_rate": 0.0,
+      "hallucination_rate": 0.20833333333333334
+    }
+  },
+  "per_phrasing_metrics": {
+    "formal": {
+      "total": 122,
+      "accuracy": 0.9672131147540983
+    },
+    "conversational": {
+      "total": 122,
+      "accuracy": 0.8770491803278688
+    },
+    "slot_inverted": {
+      "total": 122,
+      "accuracy": 0.9672131147540983
+    }
+  }
+}

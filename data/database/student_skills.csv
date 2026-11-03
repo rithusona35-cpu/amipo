@@ -1,0 +1,36 @@
+student_id,skill
+STU001,Python
+STU001,SQL
+STU001,Machine Learning
+STU002,Java
+STU002,Spring Boot
+STU002,SQL
+STU003,React
+STU003,Node.js
+STU004,Python
+STU004,PyTorch
+STU004,Deep Learning
+STU005,MATLAB
+STU005,Embedded C
+STU006,Python
+STU006,AWS
+STU006,Docker
+STU007,SolidWorks
+STU007,ANSYS
+STU008,C++
+STU008,Data Structures
+STU009,Verilog
+STU010,Java
+STU010,MySQL
+STU011,AutoCAD
+STU011,Thermodynamics
+STU012,Python
+STU012,FastAPI
+STU012,Kubernetes
+STU013,Arduino
+STU014,JavaScript
+STU014,MongoDB
+STU015,Java
+STU016,Python
+STU016,NLP
+STU016,SQL

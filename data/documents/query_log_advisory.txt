@@ -1,0 +1,11 @@
+# Institutional Query Log: Historical Student Inquiry Advisory
+Document ID: LOG-QRY-2024
+Category: Historical Query Logs
+Authority: logged_query
+Effective Date: 2024-01-01
+
+1. Security Gate Attendance Re-scans:
+Past historical student query logs record that if a student's biometric entry scan fails or is unrecorded at the residential security turnstile, the student may request a manual attendance re-scan verification at the security desk provided it is counter-signed by the Assistant Warden on duty.
+
+2. Unofficial Lost Property Log:
+Historical query records indicate lost student identity cards found on campus are held at the central security gate control room for 7 days before transfer to the Student Affairs office.

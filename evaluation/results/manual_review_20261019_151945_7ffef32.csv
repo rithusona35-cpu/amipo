@@ -1,0 +1,27 @@
+id,category,question,expected_query_type,actual_query_type,confidence,expected_contains,expected_not_contains,review_reasons,answer
+TC002,simple_document,What are the rules and medical certificate requirements for attendance condonation?,DOCUMENT_QUERY,DOCUMENT_QUERY,0.52,65%; condonation,50%,Borderline confidence (0.35-0.65),"The rules and medical certificate requirements for attendance condonation are as follows:
+
+[attendance_policy_p1_c2]: Students having attendance between 65% and 74% may apply for attendance condonation subject to the following rules: a) Legitimate medical reasons supported by an inpatient medical certificate issued by a registered medical practitioner, submitted within 5 working days of resumption.
+
+Additionally, there are other conditions for condonation:
+
+[attendance_policy_p1_c3]: b) Official representation of the institution in inter-collegiate sports, cultural, or academic conferences with prior written approval from the Head of the Department. c) Condonation requires approval from the Dean of Academic Affairs and payment of the prescribed condonation fee of INR 1,500 per subject.
+
+I could not find sufficient information in the available institutional data regarding other medical grounds for attendance condonation beyond those mentioned in [attendance_policy_p1_c2]."
+TC003,simple_document,What is the fee and procedure for examination answer sheet re-evaluation?,DOCUMENT_QUERY,DOCUMENT_QUERY,0.42,500,1000; 30 days,Borderline confidence (0.35-0.65) | Partial fact match,I could not find sufficient information in the available institutional data regarding the fee and procedure for examination answer sheet re-evaluation. The provided evidence does not contain specific details about this topic. [exam_policy_p1_c3]
+TC004,simple_document,What are the placement policy rules regarding minimum eligibility criteria for campus placement?,DOCUMENT_QUERY,DOCUMENT_QUERY,0.56,6.5,8.5,Borderline confidence (0.35-0.65),"[placement_policy_p1_c1] states that a student must maintain a cumulative grade point average (CGPA) of at least 6.5 across all completed semesters and have no active / standing backlogs (arrears) to participate in campus placement drives conducted by the Career Development Cell (CDC). Additionally, students must possess a minimum of 75% attendance in mandatory CDC professional grooming and aptitude training sessions."
+TC006,simple_document,What is the one student one job rule in campus placements?,DOCUMENT_QUERY,DOCUMENT_QUERY,0.6,One Student; job,unlimited offers,Borderline confidence (0.35-0.65),"The one student, one job rule in campus placements allows a student who secures an offer in Tier 3 (Annual CTC below INR 7.0 LPA) to upgrade to a Tier 2 or Tier 1 company [placement_policy_p1_c3]. Additionally, a student who secures an offer in Tier 2 is permitted to upgrade solely to a Tier 1 company [placement_policy_p1_c3]. A student securing a Tier 1 offer (>= 12 LPA) is immediately deregistered from further recruitment drives, unless the new opportunity provides a package at least 1.5 times the current offer [placement_policy_p1_c4]. Declining an on-campus placement offer after written acceptance results in disqualification from all subsequent campus placement services [placement_policy_p1_c4]."
+TC008,simple_document,What are the institution operating hours and weekly working days schedule?,DOCUMENT_QUERY,DOCUMENT_QUERY,0.64,six-day; 09:00; 17:00,Sunday classes,Borderline confidence (0.35-0.65),"The institution operates on a standard six-day instructional week from Monday through Saturday. The weekly working days schedule is as follows:
+
+- **Weekday Schedule (Monday through Friday):** Regular classroom lectures, seminars, and core course tutorials are conducted between 09:00 and 17:00 [academic_calendar_policy_p1_c1].
+  
+- **Saturday Schedule:** Saturdays are designated instructional working days scheduled from 09:00 to 13:00, primarily reserved for laboratory practicals, technical skill workshops, project reviews, and student mentoring sessions [academic_calendar_policy_p1_c2].
+
+Additionally, Sundays are observed as non-working days for all departments. Each academic semester consists of a minimum of 90 instructional working days (equivalent to 15 to 16 full instructional weeks) excluding examination windows [academic_calendar_policy_p1_c3]."
+TC010,simple_document,What are the rules regarding visitor hours in university hostels?,DOCUMENT_QUERY,DOCUMENT_QUERY,0.64,"16:00; 19:00; 5,000",overnight stay allowed,Borderline confidence (0.35-0.65),"Based on the provided hostel policy and attendance policy documents:
+
+[hostel_policy_p1_c1] outlines that visitor hours are restricted to the central ground-floor visitor lounges between 16:00 (4:00 PM) and 19:00 (7:00 PM). Unauthorized overnight stays of unauthorized guests in resident rooms are strictly prohibited, with a mandatory fine of INR 5,000 along with disciplinary action.
+
+[hostel_policy_p1_c2] specifies that visitors must be admitted only during the specified hours and locations. Visitors are not allowed to enter student rooms after curfew timings (21:30 PM on weekdays and 22:00 PM on weekends), which is enforced through biometric attendance at hostel entry turnstiles.
+
+[attendance_policy_p1_c5] provides information about the logging of attendance, but does not specify visitor hours or rules."

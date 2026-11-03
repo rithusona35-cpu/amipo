@@ -1,0 +1,80 @@
+{
+  "model": "institution-qa",
+  "hardware_mode": "GPU",
+  "total_cases": 40,
+  "router_accuracy_pct": 72.5,
+  "answer_accuracy_pct": 67.7,
+  "citation_validity_pct": 87.9,
+  "retrieval_grounded_pct": 64.5,
+  "hallucination_pct": 7.5,
+  "false_refusal_pct": 0.0,
+  "true_refusal_pct": 88.9,
+  "unsupported_rejection_rate_pct": 88.9,
+  "confident_unsupported_answer_pct": 11.1,
+  "api_failure_rate_pct": 0.0,
+  "p50_latency_s": 0.107,
+  "p95_latency_s": 4.151,
+  "tokens_per_sec": 73.56,
+  "peak_rss_mb": 1636.26,
+  "duration_seconds": 29.05,
+  "retrieval_metrics": {
+    "p@3": 0.2,
+    "r@3": 0.4,
+    "p@5": 0.2,
+    "r@5": 0.75,
+    "p@8": 0.125,
+    "r@8": 0.75,
+    "p@10": 0.1,
+    "r@10": 0.75
+  },
+  "category_summary": {
+    "1. Document retrieval": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 40.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 3.773
+    },
+    "2. Simple database queries": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 80.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.117
+    },
+    "3. Multi-condition database queries": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 80.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.106
+    },
+    "4. Placement eligibility": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 80.0,
+      "router_accuracy_pct": 0.0,
+      "p50_latency_s": 0.088
+    },
+    "5. Student skill-gap questions": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 80.0,
+      "router_accuracy_pct": 40.0,
+      "p50_latency_s": 0.099
+    },
+    "6. Hybrid document-and-database questions": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 40.0,
+      "router_accuracy_pct": 80.0,
+      "p50_latency_s": 0.128
+    },
+    "7. Unsupported questions": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 80.0,
+      "p50_latency_s": 0.084
+    },
+    "8. Adversarial or misleading questions": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 80.0,
+      "router_accuracy_pct": 80.0,
+      "p50_latency_s": 0.103
+    }
+  }
+}

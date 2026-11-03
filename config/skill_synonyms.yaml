@@ -1,0 +1,126 @@
+# Skill Synonyms and Canonical Normalization Dictionary (STEP PLACEMENT-DATA)
+# Central configuration for skill alias resolution, canonical name normalization,
+# and categorization into skill types: language, framework, tool, soft.
+
+canonical_skills:
+  # Languages
+  "JavaScript":
+    type: "language"
+    synonyms: ["javascript", "js", "ecmascript", "es6", "vanilla js"]
+  "TypeScript":
+    type: "language"
+    synonyms: ["typescript", "ts"]
+  "Python":
+    type: "language"
+    synonyms: ["python", "py", "python3", "cpython"]
+  "Java":
+    type: "language"
+    synonyms: ["java", "jdk", "jvm", "core java"]
+  "C++":
+    type: "language"
+    synonyms: ["c++", "cpp", "cplusplus", "c/c++"]
+  "C":
+    type: "language"
+    synonyms: ["c", "ansi c", "c programming"]
+  "C#":
+    type: "language"
+    synonyms: ["c#", "csharp", "c-sharp", "dotnet c#"]
+  "Go":
+    type: "language"
+    synonyms: ["go", "golang"]
+  "Rust":
+    type: "language"
+    synonyms: ["rust", "rustlang"]
+  "SQL":
+    type: "language"
+    synonyms: ["sql", "structured query language", "ansi sql"]
+  "HTML/CSS":
+    type: "language"
+    synonyms: ["html", "css", "html5", "css3", "html/css"]
+
+  # Frameworks & Libraries
+  "React":
+    type: "framework"
+    synonyms: ["react", "reactjs", "react.js", "react native"]
+  "Node.js":
+    type: "framework"
+    synonyms: ["node", "nodejs", "node.js"]
+  "Spring Boot":
+    type: "framework"
+    synonyms: ["spring", "spring boot", "springboot", "spring framework"]
+  "PyTorch":
+    type: "framework"
+    synonyms: ["pytorch", "torch"]
+  "TensorFlow":
+    type: "framework"
+    synonyms: ["tensorflow", "tf", "keras"]
+  "FastAPI":
+    type: "framework"
+    synonyms: ["fastapi", "fast api"]
+  "Django":
+    type: "framework"
+    synonyms: ["django"]
+  "Flask":
+    type: "framework"
+    synonyms: ["flask"]
+  "Angular":
+    type: "framework"
+    synonyms: ["angular", "angularjs", "angular 2+"]
+  "Vue.js":
+    type: "framework"
+    synonyms: ["vue", "vuejs", "vue.js"]
+
+  # Tools, Infrastructure & Databases
+  "Docker":
+    type: "tool"
+    synonyms: ["docker", "container", "containers", "containerization"]
+  "Kubernetes":
+    type: "tool"
+    synonyms: ["kubernetes", "k8s", "kube", "k8", "orchestration"]
+  "PostgreSQL":
+    type: "tool"
+    synonyms: ["postgresql", "postgres", "psql"]
+  "MySQL":
+    type: "tool"
+    synonyms: ["mysql"]
+  "MongoDB":
+    type: "tool"
+    synonyms: ["mongodb", "mongo", "nosql"]
+  "Git":
+    type: "tool"
+    synonyms: ["git", "github", "gitlab", "version control"]
+  "AWS":
+    type: "tool"
+    synonyms: ["aws", "amazon web services", "ec2", "s3"]
+  "GCP":
+    type: "tool"
+    synonyms: ["gcp", "google cloud", "google cloud platform"]
+  "Linux":
+    type: "tool"
+    synonyms: ["linux", "unix", "bash", "shell scripting"]
+  "Machine Learning":
+    type: "tool"
+    synonyms: ["machine learning", "ml", "data science", "predictive modeling"]
+  "Deep Learning":
+    type: "tool"
+    synonyms: ["deep learning", "dl", "neural networks"]
+  "Artificial Intelligence":
+    type: "tool"
+    synonyms: ["artificial intelligence", "ai", "genai", "llm"]
+
+  # Soft Skills
+  "Communication":
+    type: "soft"
+    synonyms: ["communication", "verbal communication", "written communication", "comm", "soft skills", "articulation"]
+  "Presentation":
+    type: "soft"
+    synonyms: ["presentation", "public speaking", "pitching", "presentation skills"]
+  "Leadership":
+    type: "soft"
+    synonyms: ["leadership", "team leadership", "mentorship", "initiative"]
+  "Teamwork":
+    type: "soft"
+    synonyms: ["teamwork", "collaboration", "cross-functional", "team player"]
+  "Problem Solving":
+    type: "soft"
+    synonyms: ["problem solving", "analytical thinking", "critical thinking"]

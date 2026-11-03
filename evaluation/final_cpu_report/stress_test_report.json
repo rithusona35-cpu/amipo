@@ -1,0 +1,710 @@
+{
+  "timestamp": "2026-10-30T16:25:38Z",
+  "system": {
+    "total_ram_gb": 15.71,
+    "ollama_100_percent_cpu": false,
+    "gpu_util_pct": 0.0,
+    "gpu_vram_used_mb": 2244.0,
+    "offloaded_gpu_layers": 0
+  },
+  "processes_rss_mb": {
+    "ollama": 2277.79,
+    "fastapi_backend": 662.19,
+    "streamlit": 12.84,
+    "chromadb_embedded": 115.0,
+    "embedding_embedded": 92.0,
+    "docker_wsl": 6.51
+  },
+  "workloads": {
+    "10_questions": {
+      "num_questions": 10,
+      "initial_sys_ram_gb": 10.88,
+      "peak_sys_ram_gb": 12.35,
+      "cpu_util_pct": 8.9,
+      "p50_latency_s": 0.133,
+      "p95_latency_s": 83.523,
+      "avg_latency_s": 23.475,
+      "errors": 0,
+      "timeouts": 0,
+      "memory_growth_mb": 5.17,
+      "memory_trace": [
+        {
+          "turn": 1,
+          "category": "doc",
+          "latency_s": 70.587,
+          "sys_ram_used_gb": 12.32,
+          "ollama_rss_mb": 2264.95,
+          "error": null
+        },
+        {
+          "turn": 2,
+          "category": "db",
+          "latency_s": 0.095,
+          "sys_ram_used_gb": 12.31,
+          "ollama_rss_mb": 2264.95,
+          "error": null
+        },
+        {
+          "turn": 3,
+          "category": "doc",
+          "latency_s": 79.879,
+          "sys_ram_used_gb": 12.35,
+          "ollama_rss_mb": 2270.7,
+          "error": null
+        },
+        {
+          "turn": 4,
+          "category": "db",
+          "latency_s": 0.089,
+          "sys_ram_used_gb": 12.31,
+          "ollama_rss_mb": 2270.7,
+          "error": null
+        },
+        {
+          "turn": 5,
+          "category": "doc",
+          "latency_s": 83.523,
+          "sys_ram_used_gb": 12.24,
+          "ollama_rss_mb": 2270.12,
+          "error": null
+        },
+        {
+          "turn": 6,
+          "category": "db",
+          "latency_s": 0.102,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2270.12,
+          "error": null
+        },
+        {
+          "turn": 7,
+          "category": "hybrid",
+          "latency_s": 0.133,
+          "sys_ram_used_gb": 12.26,
+          "ollama_rss_mb": 2270.12,
+          "error": null
+        },
+        {
+          "turn": 8,
+          "category": "db",
+          "latency_s": 0.134,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2270.12,
+          "error": null
+        },
+        {
+          "turn": 9,
+          "category": "unsupported",
+          "latency_s": 0.102,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2270.12,
+          "error": null
+        },
+        {
+          "turn": 10,
+          "category": "adversarial",
+          "latency_s": 0.106,
+          "sys_ram_used_gb": 12.26,
+          "ollama_rss_mb": 2270.12,
+          "error": null
+        }
+      ]
+    },
+    "20_questions": {
+      "num_questions": 20,
+      "initial_sys_ram_gb": 12.24,
+      "peak_sys_ram_gb": 12.3,
+      "cpu_util_pct": 18.0,
+      "p50_latency_s": 0.096,
+      "p95_latency_s": 115.393,
+      "avg_latency_s": 9.858,
+      "errors": 0,
+      "timeouts": 0,
+      "memory_growth_mb": 2.21,
+      "memory_trace": [
+        {
+          "turn": 1,
+          "category": "doc",
+          "latency_s": 0.046,
+          "sys_ram_used_gb": 12.24,
+          "ollama_rss_mb": 2270.12,
+          "error": null
+        },
+        {
+          "turn": 2,
+          "category": "db",
+          "latency_s": 0.053,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2270.12,
+          "error": null
+        },
+        {
+          "turn": 3,
+          "category": "doc",
+          "latency_s": 0.064,
+          "sys_ram_used_gb": 12.26,
+          "ollama_rss_mb": 2270.12,
+          "error": null
+        },
+        {
+          "turn": 4,
+          "category": "db",
+          "latency_s": 0.044,
+          "sys_ram_used_gb": 12.3,
+          "ollama_rss_mb": 2270.12,
+          "error": null
+        },
+        {
+          "turn": 5,
+          "category": "doc",
+          "latency_s": 0.054,
+          "sys_ram_used_gb": 12.29,
+          "ollama_rss_mb": 2270.12,
+          "error": null
+        },
+        {
+          "turn": 6,
+          "category": "db",
+          "latency_s": 0.059,
+          "sys_ram_used_gb": 12.29,
+          "ollama_rss_mb": 2270.12,
+          "error": null
+        },
+        {
+          "turn": 7,
+          "category": "hybrid",
+          "latency_s": 0.065,
+          "sys_ram_used_gb": 12.28,
+          "ollama_rss_mb": 2270.12,
+          "error": null
+        },
+        {
+          "turn": 8,
+          "category": "db",
+          "latency_s": 0.062,
+          "sys_ram_used_gb": 12.3,
+          "ollama_rss_mb": 2270.12,
+          "error": null
+        },
+        {
+          "turn": 9,
+          "category": "unsupported",
+          "latency_s": 0.103,
+          "sys_ram_used_gb": 12.29,
+          "ollama_rss_mb": 2270.12,
+          "error": null
+        },
+        {
+          "turn": 10,
+          "category": "adversarial",
+          "latency_s": 0.101,
+          "sys_ram_used_gb": 12.29,
+          "ollama_rss_mb": 2270.12,
+          "error": null
+        },
+        {
+          "turn": 11,
+          "category": "doc",
+          "latency_s": 80.26,
+          "sys_ram_used_gb": 12.27,
+          "ollama_rss_mb": 2273.68,
+          "error": null
+        },
+        {
+          "turn": 12,
+          "category": "db",
+          "latency_s": 0.092,
+          "sys_ram_used_gb": 12.29,
+          "ollama_rss_mb": 2273.68,
+          "error": null
+        },
+        {
+          "turn": 13,
+          "category": "hybrid",
+          "latency_s": 0.134,
+          "sys_ram_used_gb": 12.3,
+          "ollama_rss_mb": 2273.68,
+          "error": null
+        },
+        {
+          "turn": 14,
+          "category": "db",
+          "latency_s": 0.117,
+          "sys_ram_used_gb": 12.3,
+          "ollama_rss_mb": 2273.68,
+          "error": null
+        },
+        {
+          "turn": 15,
+          "category": "doc",
+          "latency_s": 115.393,
+          "sys_ram_used_gb": 12.26,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 16,
+          "category": "db",
+          "latency_s": 0.1,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 17,
+          "category": "hybrid",
+          "latency_s": 0.12,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 18,
+          "category": "db",
+          "latency_s": 0.096,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 19,
+          "category": "unsupported",
+          "latency_s": 0.094,
+          "sys_ram_used_gb": 12.26,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 20,
+          "category": "db",
+          "latency_s": 0.105,
+          "sys_ram_used_gb": 12.26,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        }
+      ]
+    },
+    "50_questions": {
+      "num_questions": 50,
+      "initial_sys_ram_gb": 12.25,
+      "peak_sys_ram_gb": 12.58,
+      "cpu_util_pct": 8.3,
+      "p50_latency_s": 0.106,
+      "p95_latency_s": 28.69,
+      "avg_latency_s": 8.313,
+      "errors": 0,
+      "timeouts": 0,
+      "memory_growth_mb": 5.46,
+      "memory_trace": [
+        {
+          "turn": 1,
+          "category": "doc",
+          "latency_s": 0.057,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 2,
+          "category": "db",
+          "latency_s": 0.057,
+          "sys_ram_used_gb": 12.24,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 3,
+          "category": "doc",
+          "latency_s": 0.066,
+          "sys_ram_used_gb": 12.26,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 4,
+          "category": "db",
+          "latency_s": 0.059,
+          "sys_ram_used_gb": 12.26,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 5,
+          "category": "doc",
+          "latency_s": 0.055,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 6,
+          "category": "db",
+          "latency_s": 0.049,
+          "sys_ram_used_gb": 12.24,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 7,
+          "category": "hybrid",
+          "latency_s": 0.058,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 8,
+          "category": "db",
+          "latency_s": 0.056,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 9,
+          "category": "unsupported",
+          "latency_s": 0.101,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 10,
+          "category": "adversarial",
+          "latency_s": 0.098,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 11,
+          "category": "doc",
+          "latency_s": 0.056,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 12,
+          "category": "db",
+          "latency_s": 0.06,
+          "sys_ram_used_gb": 12.26,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 13,
+          "category": "hybrid",
+          "latency_s": 0.064,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 14,
+          "category": "db",
+          "latency_s": 0.049,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 15,
+          "category": "doc",
+          "latency_s": 0.054,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 16,
+          "category": "db",
+          "latency_s": 0.062,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 17,
+          "category": "hybrid",
+          "latency_s": 0.055,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 18,
+          "category": "db",
+          "latency_s": 0.057,
+          "sys_ram_used_gb": 12.24,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 19,
+          "category": "unsupported",
+          "latency_s": 0.106,
+          "sys_ram_used_gb": 12.24,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 20,
+          "category": "db",
+          "latency_s": 0.052,
+          "sys_ram_used_gb": 12.24,
+          "ollama_rss_mb": 2272.33,
+          "error": null
+        },
+        {
+          "turn": 21,
+          "category": "doc",
+          "latency_s": 17.844,
+          "sys_ram_used_gb": 12.27,
+          "ollama_rss_mb": 2272.18,
+          "error": null
+        },
+        {
+          "turn": 22,
+          "category": "db",
+          "latency_s": 0.083,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2272.18,
+          "error": null
+        },
+        {
+          "turn": 23,
+          "category": "hybrid",
+          "latency_s": 0.114,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2272.18,
+          "error": null
+        },
+        {
+          "turn": 24,
+          "category": "db",
+          "latency_s": 0.114,
+          "sys_ram_used_gb": 12.25,
+          "ollama_rss_mb": 2272.18,
+          "error": null
+        },
+        {
+          "turn": 25,
+          "category": "doc",
+          "latency_s": 24.01,
+          "sys_ram_used_gb": 12.26,
+          "ollama_rss_mb": 2275.12,
+          "error": null
+        },
+        {
+          "turn": 26,
+          "category": "db",
+          "latency_s": 0.167,
+          "sys_ram_used_gb": 12.27,
+          "ollama_rss_mb": 2275.12,
+          "error": null
+        },
+        {
+          "turn": 27,
+          "category": "doc",
+          "latency_s": 101.121,
+          "sys_ram_used_gb": 12.51,
+          "ollama_rss_mb": 2268.12,
+          "error": null
+        },
+        {
+          "turn": 28,
+          "category": "db",
+          "latency_s": 0.13,
+          "sys_ram_used_gb": 12.53,
+          "ollama_rss_mb": 2268.12,
+          "error": null
+        },
+        {
+          "turn": 29,
+          "category": "hybrid",
+          "latency_s": 0.161,
+          "sys_ram_used_gb": 12.58,
+          "ollama_rss_mb": 2268.12,
+          "error": null
+        },
+        {
+          "turn": 30,
+          "category": "doc",
+          "latency_s": 129.905,
+          "sys_ram_used_gb": 12.42,
+          "ollama_rss_mb": 2274.08,
+          "error": null
+        },
+        {
+          "turn": 31,
+          "category": "db",
+          "latency_s": 0.11,
+          "sys_ram_used_gb": 12.4,
+          "ollama_rss_mb": 2274.08,
+          "error": null
+        },
+        {
+          "turn": 32,
+          "category": "hybrid",
+          "latency_s": 0.117,
+          "sys_ram_used_gb": 12.4,
+          "ollama_rss_mb": 2274.08,
+          "error": null
+        },
+        {
+          "turn": 33,
+          "category": "unsupported",
+          "latency_s": 0.106,
+          "sys_ram_used_gb": 12.39,
+          "ollama_rss_mb": 2274.08,
+          "error": null
+        },
+        {
+          "turn": 34,
+          "category": "doc",
+          "latency_s": 28.69,
+          "sys_ram_used_gb": 12.35,
+          "ollama_rss_mb": 2277.38,
+          "error": null
+        },
+        {
+          "turn": 35,
+          "category": "db",
+          "latency_s": 0.116,
+          "sys_ram_used_gb": 12.35,
+          "ollama_rss_mb": 2277.38,
+          "error": null
+        },
+        {
+          "turn": 36,
+          "category": "doc",
+          "latency_s": 22.485,
+          "sys_ram_used_gb": 12.31,
+          "ollama_rss_mb": 2273.31,
+          "error": null
+        },
+        {
+          "turn": 37,
+          "category": "db",
+          "latency_s": 0.119,
+          "sys_ram_used_gb": 12.3,
+          "ollama_rss_mb": 2273.31,
+          "error": null
+        },
+        {
+          "turn": 38,
+          "category": "adversarial",
+          "latency_s": 0.118,
+          "sys_ram_used_gb": 12.32,
+          "ollama_rss_mb": 2273.31,
+          "error": null
+        },
+        {
+          "turn": 39,
+          "category": "doc",
+          "latency_s": 23.639,
+          "sys_ram_used_gb": 12.33,
+          "ollama_rss_mb": 2274.1,
+          "error": null
+        },
+        {
+          "turn": 40,
+          "category": "db",
+          "latency_s": 0.117,
+          "sys_ram_used_gb": 12.32,
+          "ollama_rss_mb": 2274.1,
+          "error": null
+        },
+        {
+          "turn": 41,
+          "category": "doc",
+          "latency_s": 25.267,
+          "sys_ram_used_gb": 12.28,
+          "ollama_rss_mb": 2269.82,
+          "error": null
+        },
+        {
+          "turn": 42,
+          "category": "db",
+          "latency_s": 0.14,
+          "sys_ram_used_gb": 12.28,
+          "ollama_rss_mb": 2269.82,
+          "error": null
+        },
+        {
+          "turn": 43,
+          "category": "hybrid",
+          "latency_s": 0.11,
+          "sys_ram_used_gb": 12.28,
+          "ollama_rss_mb": 2269.82,
+          "error": null
+        },
+        {
+          "turn": 44,
+          "category": "doc",
+          "latency_s": 14.5,
+          "sys_ram_used_gb": 12.3,
+          "ollama_rss_mb": 2270.74,
+          "error": null
+        },
+        {
+          "turn": 45,
+          "category": "db",
+          "latency_s": 0.113,
+          "sys_ram_used_gb": 12.28,
+          "ollama_rss_mb": 2270.74,
+          "error": null
+        },
+        {
+          "turn": 46,
+          "category": "doc",
+          "latency_s": 0.106,
+          "sys_ram_used_gb": 12.28,
+          "ollama_rss_mb": 2270.74,
+          "error": null
+        },
+        {
+          "turn": 47,
+          "category": "unsupported",
+          "latency_s": 0.102,
+          "sys_ram_used_gb": 12.28,
+          "ollama_rss_mb": 2270.74,
+          "error": null
+        },
+        {
+          "turn": 48,
+          "category": "hybrid",
+          "latency_s": 0.095,
+          "sys_ram_used_gb": 12.28,
+          "ollama_rss_mb": 2270.74,
+          "error": null
+        },
+        {
+          "turn": 49,
+          "category": "doc",
+          "latency_s": 24.596,
+          "sys_ram_used_gb": 12.29,
+          "ollama_rss_mb": 2277.79,
+          "error": null
+        },
+        {
+          "turn": 50,
+          "category": "db",
+          "latency_s": 0.097,
+          "sys_ram_used_gb": 12.3,
+          "ollama_rss_mb": 2277.79,
+          "error": null
+        }
+      ]
+    }
+  },
+  "compliance": {
+    "peak_overall_sys_ram_gb": 12.58,
+    "operating_budget_target_6_to_7_gb": false,
+    "absolute_hard_limit_under_8_gb": false,
+    "memory_leak_free": true,
+    "zero_timeouts": true,
+    "zero_errors": true
+  }
+}

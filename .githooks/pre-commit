@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Pre-commit hook to verify repository integrity and baseline conformance
+set -e
+echo '[guard] Running pre-commit repository integrity checks...'
+python scripts/guard.py

@@ -1,0 +1,43 @@
+{
+  "version": "1.0.0",
+  "algorithm": "sha256",
+  "protected_files": {
+    "requirements.txt": "33eaf6eaf302c52ec59c4302c7375a988793612a9d923f6567908630d9e3dcc1",
+    "config/schema_mapping.yaml": "907c7e5f62d4aa589c4d5532c2152a1830c715062fed7e2a3aacd9d824164556",
+    "models/Modelfile": "dadcb6aac09fed3301a3b506521dcfb23c0a116d4c747182ae16b0d0f7415ea0",
+    "evaluation/test_cases.json": "ca936f55a5422b04dc529a9baa104b78f9c53a287fe4f31b96054fdb53f25281",
+    "config/domain_glossary.yaml": "6d3296e70e577649f8b8f95b4c054f8eb9ae5a96512fb15e97aea4860a48646c",
+    "docs/CHECKSUMS.md": "80b1ea370b375c5d49bcf2774c022eb177679a1f452a4ed1e3f09fac27cddfe3",
+    "data/provided/academic_calendar_policy.pdf": "2d711217c2a1d2b4a972f2a15beef9c8a8cf74516b76aee1e517eca9529bfd96",
+    "data/provided/academic_calendar_policy.txt": "a9a9213c736d1abacded80c46c2b6725d7be3a516c704c5d4b9b254f9ae8f702",
+    "data/provided/attendance_policy.pdf": "1ff1785c863816e96819e89145cc48178dc606c2f8e3fd1d9b7f6e2fc5464951",
+    "data/provided/attendance_policy.txt": "fdd75091d14122c239e5991aa275d300826bba796d1af88f3e136d58b0331392",
+    "data/provided/attendance_policy_2024.txt": "e13510909d0c7bd4c6a48bc391bed94694ab0b1dd7969f4b3f8c064f1b8c7ab4",
+    "data/provided/attendance_policy_2026.txt": "9c02deacd3d5aa189e8ec1b005bf0321cc698710074db95c03727ab13cde70c3",
+    "data/provided/exam_policy.pdf": "96b37d53c7ed179e8ff945de1057d6fac16d091b71dce61d9f58566f1a8a3064",
+    "data/provided/exam_policy.txt": "9fb1322ef5340a9d730fccdd77a148742df142fb0b017fe91a8dc8e2ef11ffd9",
+    "data/provided/fee_structure_2026.txt": "5451bf2869ccddb2eb3dfdfa718c5d3b8343449ea46c40b3f85c8f842add7582",
+    "data/provided/generate_pdfs.py": "1a627c36470aed364edc5300c51c0c6e6cf1e42a4ba98b02f04f68d05c68b5c5",
+    "data/provided/hostel_faq.txt": "77c8e267d2d65663a8f7d6dad527f4d0acefd98eac63e1f1af84e4527dc095e1",
+    "data/provided/hostel_policy.pdf": "53cd411449db1ddf7512c0eac4f833e1f6f1032ad1293015c45730a42b6ff426",
+    "data/provided/passwd.txt": "54d8921bf7859026a0570c4fe2834b8daf257ac894a91a8310cee82ccf0336fe",
+    "data/provided/placement_policy.pdf": "134539548f7ebfb2040f67b62b106fa9f3a4fe1e56a2738a0a82aa83314fd840",
+    "data/provided/placement_policy.txt": "8c1e09445a54d3f7f3868e4f7de842f94dd0267c5af933fc7146e6d3995620b6",
+    "data/provided/policy_with_exceptions.txt": "1ca9fce84cca5a0c4e2f6ef56bf0487489bf41673bf19928f5a5e3b88503d0c0",
+    "data/provided/query_log_advisory.txt": "02ed68d93febcaea3fbd1a191c29801d7fa2f310f3e71ded4be029584efbc5ec",
+    "data/provided/scanned_circular.pdf": "15e509867b2b93052eed2c2187aab093f524b1a3dce1ee758392e9b3060ab7f1",
+    "data/provided/split_clause_policy.txt": "5e1a63e492963cd8a62e8e27bf057e677e5bd422c073e58b44fe3c4074bfe403"
+  },
+  "forbidden_edit_patterns": [
+    "data/provided/**",
+    ".guard_baseline.json",
+    "scripts/.integrity.json",
+    ".githooks/**",
+    "evaluation/test_cases.json"
+  ],
+  "prohibited_code_patterns": [
+    "if\\s+question\\s*==\\s*\\\"",
+    "if\\s+q\\s*==\\s*\\\"",
+    "hardcoded_answers\\s*="
+  ]
+}

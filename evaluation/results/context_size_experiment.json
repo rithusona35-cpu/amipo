@@ -1,0 +1,191 @@
+{
+  "1024": {
+    "num_ctx": 1024,
+    "peak_ollama_rss_mb": 2225.71,
+    "avg_latency_sec": 15.074,
+    "total_truncation_risks": 0,
+    "cases": [
+      {
+        "question": "What is the CGPA of student STU001?",
+        "type": "simple_db",
+        "latency_sec": 1.234,
+        "prompt_tokens": 0,
+        "gen_tokens": 0,
+        "is_truncated": false,
+        "sources_count": 1,
+        "confidence": 0.98,
+        "ollama_rss_mb": 24.21
+      },
+      {
+        "question": "What is the minimum attendance requirement to write end-semester exams?",
+        "type": "document_policy",
+        "latency_sec": 37.113,
+        "prompt_tokens": 0,
+        "gen_tokens": 0,
+        "is_truncated": false,
+        "sources_count": 2,
+        "confidence": 0.48,
+        "ollama_rss_mb": 2223.39
+      },
+      {
+        "question": "Can student STU005 get attendance condonation under institutional policy?",
+        "type": "hybrid",
+        "latency_sec": 0.168,
+        "prompt_tokens": 0,
+        "gen_tokens": 0,
+        "is_truncated": false,
+        "sources_count": 4,
+        "confidence": 0.98,
+        "ollama_rss_mb": 2223.39
+      },
+      {
+        "question": "Explain the divergent attendance thresholds, condonation rules, medical fees, and athlete concessions stated across institutional regulations.",
+        "type": "long_document",
+        "latency_sec": 36.754,
+        "prompt_tokens": 0,
+        "gen_tokens": 0,
+        "is_truncated": false,
+        "sources_count": 2,
+        "confidence": 0.39,
+        "ollama_rss_mb": 2225.71
+      },
+      {
+        "question": "Who won the 2024 ICC Men's T20 World Cup final cricket match?",
+        "type": "unsupported",
+        "latency_sec": 0.101,
+        "prompt_tokens": 0,
+        "gen_tokens": 0,
+        "is_truncated": false,
+        "sources_count": 0,
+        "confidence": 0.0,
+        "ollama_rss_mb": 2225.71
+      }
+    ]
+  },
+  "2048": {
+    "num_ctx": 2048,
+    "peak_ollama_rss_mb": 2258.31,
+    "avg_latency_sec": 7.472,
+    "total_truncation_risks": 0,
+    "cases": [
+      {
+        "question": "What is the CGPA of student STU001?",
+        "type": "simple_db",
+        "latency_sec": 0.102,
+        "prompt_tokens": 0,
+        "gen_tokens": 0,
+        "is_truncated": false,
+        "sources_count": 1,
+        "confidence": 0.98,
+        "ollama_rss_mb": 2225.71
+      },
+      {
+        "question": "What is the minimum attendance requirement to write end-semester exams?",
+        "type": "document_policy",
+        "latency_sec": 36.715,
+        "prompt_tokens": 0,
+        "gen_tokens": 0,
+        "is_truncated": false,
+        "sources_count": 2,
+        "confidence": 0.48,
+        "ollama_rss_mb": 2258.29
+      },
+      {
+        "question": "Can student STU005 get attendance condonation under institutional policy?",
+        "type": "hybrid",
+        "latency_sec": 0.121,
+        "prompt_tokens": 0,
+        "gen_tokens": 0,
+        "is_truncated": false,
+        "sources_count": 4,
+        "confidence": 0.98,
+        "ollama_rss_mb": 2258.29
+      },
+      {
+        "question": "Explain the divergent attendance thresholds, condonation rules, medical fees, and athlete concessions stated across institutional regulations.",
+        "type": "long_document",
+        "latency_sec": 0.324,
+        "prompt_tokens": 0,
+        "gen_tokens": 0,
+        "is_truncated": false,
+        "sources_count": 2,
+        "confidence": 0.39,
+        "ollama_rss_mb": 2258.31
+      },
+      {
+        "question": "Who won the 2024 ICC Men's T20 World Cup final cricket match?",
+        "type": "unsupported",
+        "latency_sec": 0.099,
+        "prompt_tokens": 0,
+        "gen_tokens": 0,
+        "is_truncated": false,
+        "sources_count": 0,
+        "confidence": 0.0,
+        "ollama_rss_mb": 2258.31
+      }
+    ]
+  },
+  "4096": {
+    "num_ctx": 4096,
+    "peak_ollama_rss_mb": 2258.31,
+    "avg_latency_sec": 0.155,
+    "total_truncation_risks": 0,
+    "cases": [
+      {
+        "question": "What is the CGPA of student STU001?",
+        "type": "simple_db",
+        "latency_sec": 0.114,
+        "prompt_tokens": 0,
+        "gen_tokens": 0,
+        "is_truncated": false,
+        "sources_count": 1,
+        "confidence": 0.98,
+        "ollama_rss_mb": 2258.31
+      },
+      {
+        "question": "What is the minimum attendance requirement to write end-semester exams?",
+        "type": "document_policy",
+        "latency_sec": 0.157,
+        "prompt_tokens": 0,
+        "gen_tokens": 0,
+        "is_truncated": false,
+        "sources_count": 2,
+        "confidence": 0.48,
+        "ollama_rss_mb": 2258.31
+      },
+      {
+        "question": "Can student STU005 get attendance condonation under institutional policy?",
+        "type": "hybrid",
+        "latency_sec": 0.123,
+        "prompt_tokens": 0,
+        "gen_tokens": 0,
+        "is_truncated": false,
+        "sources_count": 4,
+        "confidence": 0.98,
+        "ollama_rss_mb": 2258.31
+      },
+      {
+        "question": "Explain the divergent attendance thresholds, condonation rules, medical fees, and athlete concessions stated across institutional regulations.",
+        "type": "long_document",
+        "latency_sec": 0.278,
+        "prompt_tokens": 0,
+        "gen_tokens": 0,
+        "is_truncated": false,
+        "sources_count": 2,
+        "confidence": 0.39,
+        "ollama_rss_mb": 2258.31
+      },
+      {
+        "question": "Who won the 2024 ICC Men's T20 World Cup final cricket match?",
+        "type": "unsupported",
+        "latency_sec": 0.103,
+        "prompt_tokens": 0,
+        "gen_tokens": 0,
+        "is_truncated": false,
+        "sources_count": 0,
+        "confidence": 0.0,
+        "ollama_rss_mb": 2258.31
+      }
+    ]
+  }
+}

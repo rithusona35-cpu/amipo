@@ -1,0 +1,114 @@
+{
+  "cpu": {
+    "profile": "CPU",
+    "hardware_profile": "low_ram",
+    "model": "institution-qa",
+    "processes": [
+      {
+        "pid": 3656,
+        "process_name": "python.exe",
+        "category": "Backend Process (FastAPI+DB+RAG)",
+        "peak_rss_mb": 605.79
+      },
+      {
+        "pid": 5092,
+        "process_name": "wslservice.exe",
+        "category": "Docker / WSL Virtualization",
+        "peak_rss_mb": 8.83
+      },
+      {
+        "pid": 13068,
+        "process_name": "ollama.exe",
+        "category": "LLM Server (Ollama Daemon)",
+        "peak_rss_mb": 2256.89
+      },
+      {
+        "pid": 14096,
+        "process_name": "ollama.exe",
+        "category": "LLM Server (Ollama Daemon)",
+        "peak_rss_mb": 80.78
+      }
+    ],
+    "peak_ollama_mb": 2337.66,
+    "peak_backend_mb": 605.79,
+    "estimated_embedding_mb": 92.0,
+    "estimated_vector_db_mb": 115.0,
+    "estimated_backend_logic_mb": 398.79,
+    "effective_ui_mb": 85.0,
+    "total_stack_mb": 3028.45,
+    "total_stack_gb": 2.957,
+    "measured_docker_wsl_mb": 8.83,
+    "host_working_set_native_mb": 3037.28,
+    "host_working_set_native_gb": 2.966,
+    "container_sizing_vm_mb": 1200.0,
+    "containerized_sizing_gb": 4.129,
+    "headroom_stack_gb": 5.043,
+    "headroom_host_gb": 5.034,
+    "p50_latency_s": 0.116,
+    "p95_latency_s": 92.942,
+    "avg_latency_s": 8.557,
+    "num_queries_executed": 20,
+    "total_duration_s": 174.0,
+    "passed_target": true,
+    "passed_hard_limit": true
+  },
+  "gpu": {
+    "profile": "GPU",
+    "hardware_profile": "gpu_full",
+    "model": "institution-qa",
+    "processes": [
+      {
+        "pid": 3656,
+        "process_name": "python.exe",
+        "category": "Backend Process (FastAPI+DB+RAG)",
+        "peak_rss_mb": 589.48
+      },
+      {
+        "pid": 5092,
+        "process_name": "wslservice.exe",
+        "category": "Docker / WSL Virtualization",
+        "peak_rss_mb": 8.22
+      },
+      {
+        "pid": 13068,
+        "process_name": "ollama.exe",
+        "category": "LLM Server (Ollama Daemon)",
+        "peak_rss_mb": 2256.89
+      },
+      {
+        "pid": 14096,
+        "process_name": "ollama.exe",
+        "category": "LLM Server (Ollama Daemon)",
+        "peak_rss_mb": 80.2
+      },
+      {
+        "pid": 17428,
+        "process_name": "ollama.exe",
+        "category": "LLM Server (Ollama Daemon)",
+        "peak_rss_mb": 870.68
+      }
+    ],
+    "peak_ollama_mb": 3207.76,
+    "peak_backend_mb": 589.48,
+    "estimated_embedding_mb": 92.0,
+    "estimated_vector_db_mb": 115.0,
+    "estimated_backend_logic_mb": 382.48,
+    "effective_ui_mb": 85.0,
+    "total_stack_mb": 3882.24,
+    "total_stack_gb": 3.791,
+    "measured_docker_wsl_mb": 8.22,
+    "host_working_set_native_mb": 3890.46,
+    "host_working_set_native_gb": 3.799,
+    "container_sizing_vm_mb": 1200.0,
+    "containerized_sizing_gb": 4.963,
+    "headroom_stack_gb": 4.209,
+    "headroom_host_gb": 4.201,
+    "p50_latency_s": 0.108,
+    "p95_latency_s": 0.14,
+    "avg_latency_s": 0.101,
+    "num_queries_executed": 20,
+    "total_duration_s": 5.2,
+    "passed_target": true,
+    "passed_hard_limit": true
+  }
+}

@@ -1,0 +1,187 @@
+{
+  "description": "STEP ALIGN Transcript Regression Cases (tx-01 to tx-21)",
+  "cases": [
+    {
+      "id": "tx-01",
+      "question": "What is the total number of faculty members?",
+      "user_id": null,
+      "expected_entity": "faculty",
+      "expected_query_type": "UNSUPPORTED_QUERY",
+      "should_refuse": true,
+      "category": "unsupported_entity"
+    },
+    {
+      "id": "tx-02",
+      "question": "How many departments are available?",
+      "user_id": null,
+      "expected_entity": "department",
+      "expected_query_type": "DATABASE_QUERY",
+      "forbid_entities": ["student"],
+      "category": "distinct_count"
+    },
+    {
+      "id": "tx-03",
+      "question": "What are the names of all departments",
+      "user_id": null,
+      "expected_entity": "department",
+      "expected_query_type": "DATABASE_QUERY",
+      "forbid_entities": ["student"],
+      "category": "distinct_list"
+    },
+    {
+      "id": "tx-04",
+      "question": "What qualifications are needed to join?",
+      "user_id": null,
+      "expected_entity": "document",
+      "expected_query_type": "DOCUMENT_QUERY",
+      "offers_nominal_roll": true,
+      "category": "admission_requirements"
+    },
+    {
+      "id": "tx-05",
+      "question": "What are the admission requirements? Include the source document.",
+      "user_id": null,
+      "expected_entity": "document",
+      "expected_query_type": "DOCUMENT_QUERY",
+      "instruction_clause": "Include the source document.",
+      "category": "admission_requirements"
+    },
+    {
+      "id": "tx-06",
+      "question": "What is the total number of students?",
+      "user_id": null,
+      "expected_entity": "student",
+      "expected_query_type": "DATABASE_QUERY",
+      "expected_count": 1112,
+      "category": "student_total"
+    },
+    {
+      "id": "tx-07",
+      "question": "How many students are studying here altogether?",
+      "user_id": null,
+      "expected_entity": "student",
+      "expected_query_type": "DATABASE_QUERY",
+      "expected_count": 1112,
+      "category": "student_total"
+    },
+    {
+      "id": "tx-08",
+      "question": "What is the total student strength",
+      "user_id": null,
+      "expected_entity": "student",
+      "expected_query_type": "DATABASE_QUERY",
+      "expected_count": 1112,
+      "category": "student_total"
+    },
+    {
+      "id": "tx-09",
+      "question": "What is the attendance requirement?",
+      "user_id": "STU001",
+      "expected_entity": "document",
+      "expected_query_type": "DOCUMENT_QUERY",
+      "expected_substring": "75%",
+      "category": "policy_query"
+    },
+    {
+      "id": "tx-10",
+      "question": "What are the rules for internal assessment",
+      "user_id": null,
+      "expected_entity": "document",
+      "expected_query_type": "DOCUMENT_QUERY",
+      "category": "policy_query"
+    },
+    {
+      "id": "tx-11",
+      "question": "How many days does the institution operate?",
+      "user_id": null,
+      "expected_entity": "document",
+      "expected_query_type": "DOCUMENT_QUERY",
+      "expected_substring": "90",
+      "category": "calendar_query"
+    },
+    {
+      "id": "tx-12",
+      "question": "Compare the student strength across departments and identify the department with the highest enrollment.",
+      "user_id": null,
+      "expected_entity": "student",
+      "expected_query_type": "DATABASE_QUERY",
+      "expected_substring": "Computer Science",
+      "category": "aggregation_comparison"
+    },
+    {
+      "id": "tx-13",
+      "question": "What is the CGPA of Priya Patel?",
+      "user_id": "STU001",
+      "expected_entity": "student",
+      "expected_query_type": "DATABASE_QUERY",
+      "category": "student_metric"
+    },
+    {
+      "id": "tx-14",
+      "question": "What documents are required for admission?",
+      "user_id": null,
+      "expected_entity": "document",
+      "expected_query_type": "DOCUMENT_QUERY",
+      "offers_nominal_roll": true,
+      "category": "admission_requirements"
+    },
+    {
+      "id": "tx-15",
+      "question": "What is the faculty strength across departments?",
+      "user_id": null,
+      "expected_entity": "faculty",
+      "expected_query_type": "UNSUPPORTED_QUERY",
+      "should_refuse": true,
+      "category": "unsupported_entity"
+    },
+    {
+      "id": "tx-16",
+      "question": "How many faculty are working in Computer Science?",
+      "user_id": null,
+      "expected_entity": "faculty",
+      "expected_query_type": "UNSUPPORTED_QUERY",
+      "should_refuse": true,
+      "category": "unsupported_entity"
+    },
+    {
+      "id": "tx-17",
+      "question": "List all courses offered",
+      "user_id": null,
+      "expected_entity": "course",
+      "expected_query_type": "DATABASE_QUERY",
+      "category": "distinct_list"
+    },
+    {
+      "id": "tx-18",
+      "question": "How many courses are taught?",
+      "user_id": null,
+      "expected_entity": "course",
+      "expected_query_type": "DATABASE_QUERY",
+      "category": "distinct_count"
+    },
+    {
+      "id": "tx-19",
+      "question": "What are the branches available for first year students?",
+      "user_id": null,
+      "expected_entity": "department",
+      "expected_query_type": "DATABASE_QUERY",
+      "category": "distinct_list"
+    },
+    {
+      "id": "tx-20",
+      "question": "Compare Aarav Sharma and Rohan Verma",
+      "user_id": null,
+      "expected_entity": "student",
+      "expected_query_type": "DATABASE_QUERY",
+      "category": "student_comparison"
+    },
+    {
+      "id": "tx-21",
+      "question": "What is Aarav Sharma's CGPA and what is the hostel curfew timing?",
+      "user_id": null,
+      "expected_entity": "multi_intent",
+      "expected_query_type": "MULTI_INTENT_QUERY",
+      "category": "compound_multi_intent"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+id,student_id,skill_name,skill_type,proficiency_level,proficiency_score,years_experience,verified
+118,STU001,Python,language,Expert,4,3.5,1
+119,STU001,SQL,language,Advanced,3,2.5,1
+120,STU001,Machine Learning,tool,Advanced,3,2.0,1
+121,STU001,Docker,tool,Advanced,3,2.0,1
+122,STU001,Kubernetes,tool,Intermediate,2,1.5,1
+123,STU001,Communication,soft,Advanced,3,3.0,1
+124,STU002,Java,language,Advanced,3,2.5,1
+125,STU002,Spring Boot,framework,Advanced,3,2.0,1
+126,STU002,SQL,language,Advanced,3,2.0,1
+127,STU002,Docker,tool,Intermediate,2,1.0,1
+128,STU002,Presentation,soft,Intermediate,2,2.0,1
+129,STU003,React,framework,Intermediate,2,1.5,1
+130,STU003,Node.js,framework,Intermediate,2,1.5,1
+131,STU003,JavaScript,language,Intermediate,2,2.0,1
+132,STU003,Teamwork,soft,Advanced,3,2.5,1
+133,STU004,Python,language,Expert,4,3.0,1
+134,STU004,PyTorch,framework,Advanced,3,2.5,1
+135,STU004,Deep Learning,tool,Advanced,3,2.0,1
+136,STU004,Communication,soft,Expert,4,3.0,1
+137,STU005,C++,language,Intermediate,2,1.5,1
+138,STU005,Embedded Systems,tool,Intermediate,2,1.5,1
+139,STU005,Problem Solving,soft,Intermediate,2,2.0,1
+140,STU006,JavaScript,language,Advanced,3,2.5,1
+141,STU006,React,framework,Advanced,3,2.0,1
+142,STU006,AWS,tool,Intermediate,2,1.5,1
+143,STU006,Leadership,soft,Advanced,3,2.5,1
+144,STU007,Python,language,Intermediate,2,1.5,1
+145,STU007,Robotics,tool,Intermediate,2,1.5,1
+146,STU007,Teamwork,soft,Intermediate,2,2.0,1
+147,STU008,C++,language,Advanced,3,2.0,1
+148,STU008,Python,language,Advanced,3,2.0,1
+149,STU008,Docker,tool,Intermediate,2,1.0,1
+150,STU008,Communication,soft,Advanced,3,2.5,1
+151,STU009,C,language,Intermediate,2,1.0,1
+152,STU009,Problem Solving,soft,Beginner,1,1.0,1
+153,STU010,Python,language,Intermediate,2,1.5,1
+154,STU010,SQL,language,Intermediate,2,1.5,1
+155,STU010,PostgreSQL,tool,Intermediate,2,1.0,1
+156,STU010,Presentation,soft,Intermediate,2,1.5,1

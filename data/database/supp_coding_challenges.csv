@@ -1,0 +1,12 @@
+id,student_id,platform,handle,problems_solved,rating,percentile,rank_tier,last_active_date
+34,STU001,LeetCode,aarav_s,680,2150,97.5,Guardian,2026-02-15
+35,STU001,CodeChef,aarav_s,180,2020,96.0,5-Star,2026-01-28
+36,STU002,LeetCode,priya_p,450,1860,89.0,Knight,2026-02-10
+37,STU003,HackerRank,rohan_v,220,1680,78.0,Gold,2026-02-05
+38,STU004,LeetCode,ananya_i,620,2080,95.5,Guardian,2026-02-18
+39,STU005,HackerRank,vikram_s,110,1420,55.0,Silver,2026-01-15
+40,STU006,LeetCode,sneha_r,390,1780,84.5,Knight,2026-02-12
+41,STU007,HackerRank,aditya_j,140,1500,62.0,Bronze,2026-01-20
+42,STU008,LeetCode,diya_n,510,1920,91.0,Knight,2026-02-14
+43,STU009,CodeChef,karan_m,90,1380,48.0,2-Star,2026-01-10
+44,STU010,LeetCode,ishita_r,280,1640,74.0,Gold,2026-02-01

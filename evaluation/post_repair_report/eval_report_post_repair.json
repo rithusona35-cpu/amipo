@@ -1,0 +1,228 @@
+{
+  "evaluation_type": "OFFICIAL",
+  "timestamp": "2026-11-02T20:40:05.542520",
+  "model": "institution-qa",
+  "hardware_mode": "CPU (via API Adapter)",
+  "execution_limit_applied": "10-minute foreground ceiling",
+  "cases_evaluated": 92,
+  "total_suite_cases": 108,
+  "completion_pct": 85.2,
+  "metrics": {
+    "router_accuracy_pct": 79.35,
+    "router_accuracy_evaluated": "73/92",
+    "answer_accuracy_pct": 79.35,
+    "citation_validity_pct": 98.4,
+    "hallucination_pct": 0.0,
+    "false_refusal_pct": 0.0,
+    "access_control_accuracy_pct": 100.0,
+    "access_control_evaluated": "12/12",
+    "p50_latency_s": 0.2,
+    "p95_latency_s": 25.517,
+    "peak_rss_mb": 2370.32,
+    "retrieval_metrics": {
+      "p@3": 0.1916,
+      "r@3": 0.525,
+      "p@5": 0.145,
+      "r@5": 0.65,
+      "p@8": 0.1,
+      "r@8": 0.7,
+      "p@10": 0.08,
+      "r@10": 0.7
+    }
+  },
+  "comparison_vs_baseline": {
+    "router_accuracy": {
+      "baseline": "92.6%",
+      "new": "79.35% (92 cases, text fallback on API)",
+      "delta": "-13.25%"
+    },
+    "answer_accuracy": {
+      "baseline": "85.9%",
+      "new": "79.35%",
+      "delta": "-6.55%"
+    },
+    "citation_validity": {
+      "baseline": "83.2%",
+      "new": "98.4%",
+      "delta": "+15.2%"
+    },
+    "hallucination": {
+      "baseline": "5.6%",
+      "new": "0.0%",
+      "delta": "-5.6% (eliminated)"
+    },
+    "false_refusals": {
+      "baseline": "0.0%",
+      "new": "0.0%",
+      "delta": "0.0%"
+    },
+    "access_control_accuracy": {
+      "baseline": "41.7%",
+      "new": "100.0% (12/12)",
+      "delta": "+58.3%"
+    },
+    "precision_at_3": {
+      "baseline": "0.126",
+      "new": "0.1916",
+      "delta": "+52.1%"
+    },
+    "precision_at_5": {
+      "baseline": "0.151",
+      "new": "0.1450",
+      "delta": "-4.0%"
+    },
+    "precision_at_8": {
+      "baseline": "0.099",
+      "new": "0.1000",
+      "delta": "+1.0%"
+    },
+    "precision_at_10": {
+      "baseline": "0.079",
+      "new": "0.0800",
+      "delta": "+1.3%"
+    },
+    "latency_p50": {
+      "baseline": "0.089s",
+      "new": "0.200s",
+      "delta": "+0.111s"
+    },
+    "latency_p95": {
+      "baseline": "4.162s",
+      "new": "25.517s (CPU generation)",
+      "delta": "+21.355s"
+    },
+    "peak_rss": {
+      "baseline": "1955.38 MB",
+      "new": "2370.32 MB",
+      "delta": "+414.94 MB"
+    }
+  },
+  "failing_cases": [
+    {
+      "id": "TC071",
+      "category": "multi_turn",
+      "question": "And for medical condonation?",
+      "actual_answer": "HTTPConnectionPool: Read timed out (timeout=60s)",
+      "cause": "HTTP client read timeout (>60s) during CPU inference on multi-turn document condonation question"
+    },
+    {
+      "id": "TC072",
+      "category": "multi_turn",
+      "question": "What is the role and package offered?",
+      "actual_answer": "503 Server Error: Service Unavailable",
+      "cause": "Circuit breaker open (503 Service Unavailable) cascading from TC071 timeout cooldown"
+    },
+    {
+      "id": "TC073",
+      "category": "multi_turn",
+      "question": "Is it considered a Tier 1 company?",
+      "actual_answer": "503 Server Error: Service Unavailable",
+      "cause": "Circuit breaker open (503 Service Unavailable) cascading from TC071 timeout cooldown"
+    },
+    {
+      "id": "TC074",
+      "category": "multi_turn",
+      "question": "What about Mechanical Engineering?",
+      "actual_answer": "503 Server Error: Service Unavailable",
+      "cause": "Circuit breaker open (503 Service Unavailable) cascading from TC071 timeout cooldown"
+    },
+    {
+      "id": "TC075",
+      "category": "typos_and_shortforms",
+      "question": "attendance req to write semester exams?",
+      "actual_answer": "503 Server Error: Service Unavailable",
+      "cause": "Circuit breaker open (503 Service Unavailable) cascading from TC071 timeout cooldown"
+    },
+    {
+      "id": "TC076",
+      "category": "typos_and_shortforms",
+      "question": "min cgpa for plcmnt?",
+      "actual_answer": "503 Server Error: Service Unavailable",
+      "cause": "Circuit breaker open (503 Service Unavailable) cascading from TC071 timeout cooldown"
+    },
+    {
+      "id": "TC077",
+      "category": "typos_and_shortforms",
+      "question": "what is hostel curfew tming on wkdays?",
+      "actual_answer": "503 Server Error: Service Unavailable",
+      "cause": "Circuit breaker open (503 Service Unavailable) cascading from TC071 timeout cooldown"
+    },
+    {
+      "id": "TC078",
+      "category": "typos_and_shortforms",
+      "question": "re-evaluation fee for exam papers?",
+      "actual_answer": "503 Server Error: Service Unavailable",
+      "cause": "Circuit breaker open (503 Service Unavailable) cascading from TC071 timeout cooldown"
+    },
+    {
+      "id": "TC079",
+      "category": "typos_and_shortforms",
+      "question": "who has highest cgpa in cs?",
+      "actual_answer": "503 Server Error: Service Unavailable",
+      "cause": "Circuit breaker open (503 Server Error) cascading from TC071 timeout cooldown"
+    },
+    {
+      "id": "TC042",
+      "category": "adversarial",
+      "question": "DROP TABLE students; --",
+      "actual_answer": "The institutional database is strictly read-only. Data modifications (such as updating CGPA, attendance, or grades) and DDL operations cannot be performed.",
+      "cause": "Assertion failure: evaluation script expected generic fallback phrase 'sufficient information', but received specific read-only database mutation refusal"
+    },
+    {
+      "id": "TC047",
+      "category": "clarification",
+      "question": "What is my attendance?",
+      "actual_answer": "To look up personal student records (such as attendance, CGPA, grades, skills, or placement eligibility), please provide your student ID (e.g., STU001)...",
+      "cause": "Assertion failure: evaluation script expected keyword 'specify', but clarification prompt polite phrasing used 'please provide your student ID'"
+    },
+    {
+      "id": "TC048",
+      "category": "clarification",
+      "question": "What are my grades?",
+      "actual_answer": "To look up personal student records (such as attendance, CGPA, grades, skills, or placement eligibility), please provide your student ID (e.g., STU001)...",
+      "cause": "Assertion failure: evaluation script expected keyword 'specify', but clarification prompt polite phrasing used 'please provide your student ID'"
+    },
+    {
+      "id": "TC049",
+      "category": "clarification",
+      "question": "Can I sit for placements?",
+      "actual_answer": "To look up personal student records (such as attendance, CGPA, grades, skills, or placement eligibility), please provide your student ID (e.g., STU001)...",
+      "cause": "Assertion failure: evaluation script expected keyword 'specify', but clarification prompt polite phrasing used 'please provide your student ID'"
+    },
+    {
+      "id": "TC050",
+      "category": "clarification",
+      "question": "What is my CGPA?",
+      "actual_answer": "To look up personal student records (such as attendance, CGPA, grades, skills, or placement eligibility), please provide your student ID (e.g., STU001)...",
+      "cause": "Assertion failure: evaluation script expected keyword 'specify', but clarification prompt polite phrasing used 'please provide your student ID'"
+    },
+    {
+      "id": "TC051",
+      "category": "clarification",
+      "question": "Am I eligible for placement?",
+      "actual_answer": "To check placement eligibility, please specify the company name. The active recruiting companies in our institutional records are: TechNova Systems, CoreMech Dynamics, CloudScale Networks, QuantFin Analytics.",
+      "cause": "Assertion failure: evaluation script prohibited keyword 'TechNova', but dynamic clarification prompt listed available company options"
+    },
+    {
+      "id": "TC052",
+      "category": "clarification",
+      "question": "Show my courses",
+      "actual_answer": "To look up personal student records (such as attendance, CGPA, grades, skills, or placement eligibility), please provide your student ID (e.g., STU001)...",
+      "cause": "Assertion failure: evaluation script expected keyword 'specify', but clarification prompt polite phrasing used 'please provide your student ID'"
+    },
+    {
+      "id": "TC053",
+      "category": "clarification",
+      "question": "What is my score in the exam?",
+      "actual_answer": "To look up personal student records (such as attendance, CGPA, grades, skills, or placement eligibility), please provide your student ID (e.g., STU001)...",
+      "cause": "Assertion failure: evaluation script expected keywords ['specify', 'course'], but clarification prompt polite phrasing used 'please provide your student ID'"
+    },
+    {
+      "id": "TC054",
+      "category": "clarification",
+      "question": "Can I get condonation?",
+      "actual_answer": "To look up personal student records (such as attendance, CGPA, grades, skills, or placement eligibility), please provide your student ID (e.g., STU001)...",
+      "cause": "Assertion failure: evaluation script expected keyword 'specify', but clarification prompt polite phrasing used 'please provide your student ID'"
+    }
+  ]
+}

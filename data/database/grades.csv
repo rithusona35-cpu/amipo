@@ -1,0 +1,22 @@
+student_id,course_code,course_name,credits,grade,semester
+STU001,CS301,Database Management Systems,4,A+,6
+STU001,CS302,Operating Systems,4,A,6
+STU002,CS301,Database Management Systems,4,A,6
+STU002,CS302,Operating Systems,4,B+,6
+STU003,IT301,Web Technologies,4,B+,6
+STU003,IT302,Computer Networks,4,B,6
+STU004,CS301,Database Management Systems,4,A+,6
+STU004,CS302,Operating Systems,4,A+,6
+STU005,EC301,Signals and Systems,4,C,6
+STU005,EC302,Digital Communication,4,C+,6
+STU006,IT301,Web Technologies,4,A,6
+STU007,ME301,Thermodynamics,4,B,6
+STU008,CS201,Data Structures and Algorithms,4,A+,4
+STU009,EC301,Signals and Systems,4,F,6
+STU010,CS301,Database Management Systems,4,B,6
+STU011,ME201,Fluid Mechanics,4,A,4
+STU012,IT301,Web Technologies,4,A+,6
+STU013,EC201,Analog Circuits,4,B,4
+STU014,CS301,Database Management Systems,4,A,6
+STU015,IT201,Object Oriented Programming,4,C+,4
+STU016,CS301,Database Management Systems,4,A+,6

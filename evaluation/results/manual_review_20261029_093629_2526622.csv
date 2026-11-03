@@ -1,0 +1,85 @@
+id,category,question,expected_query_type,actual_query_type,confidence,expected_contains,expected_not_contains,review_reasons,answer
+DOC_002,1. Document retrieval,What are the rules and medical certificate requirements for attendance condonation?,DOCUMENT_QUERY,DOCUMENT_QUERY,0.71,65%; condonation,50%,Partial fact match,"The medical certificate requirement for attendance condonation is that students must submit an inpatient medical certificate issued by a registered medical practitioner within 5 working days of resumption [attendance_policy_p1_c2]. The fee for attendance condonation is INR 1,500 per subject [attendance_policy_p1_c3]."
+DOC_004,1. Document retrieval,What is the evening curfew timing for student residents in the campus hostel?,DOCUMENT_QUERY,DOCUMENT_QUERY,0.7,8:30,11:00; 12:00,Partial fact match,The evening curfew for student residents in the campus hostel is 22:00 (10:00 PM) on weekends [hostel_policy_p1_c1].
+DOC_005,1. Document retrieval,What is the dream offer policy and CTC threshold for campus placements?,DOCUMENT_QUERY,DOCUMENT_QUERY,0.71,10,5.0,Partial fact match,"The dream offer policy for campus placements is that a student securing a Tier 1 offer (>= 12 LPA) is immediately deregistered from further recruitment drives unless the new opportunity provides a package at least 1.5 times the current offer [placement_policy_p1_c4]. 
+
+The PACKAGE threshold for campus placements in Tier 1 companies is an Annual CTC greater than or equal to INR 12.0 Lakhs Per Annum (LPA) [placement_policy_p1_c2]."
+DB_SMP_005,2. Simple database queries,What is the salary package offered by TechNova Systems?,DATABASE_QUERY,DATABASE_QUERY,0.98,18.5; TechNova,15.0; 8.5,Partial fact match,TechNova Systems offers exactly one role: Software Development Engineer with an annual package of 18.5 LPA [company_info:row_1]. Minimum CGPA eligibility requirement is 8.5 for departments: Computer Science;Information Technology.
+DB_MUL_003,3. Multi-condition database queries,Which companies offer a package of at least 15 LPA?,DATABASE_QUERY,DATABASE_QUERY,0.98,TechNova Systems,CoreMech Dynamics,Partial fact match,"Showing 4 of 4 company records:
+1. TechNova Systems - Role: Software Development Engineer, Package: 18.5 LPA [v_companies:row_1]
+2. QuantFin Analytics - Role: Data Engineer, Package: 15.0 LPA [v_companies:row_2]
+3. Apex Innovations - Role: Systems Associate, Package: 8.5 LPA [v_companies:row_3]
+4. CoreMech Dynamics - Role: Graduate Engineer Trainee, Package: 6.5 LPA [v_companies:row_4]"
+PLC_001,4. Placement eligibility,Is student STU001 eligible for TechNova Systems?,ELIGIBILITY_CHECK,DATABASE_QUERY,0.95,ELIGIBLE; STU001; TechNova,NOT ELIGIBLE for TechNova,"Route mismatch: expected ELIGIBILITY_CHECK, got DATABASE_QUERY","Student STU001 (Aarav Sharma) is ELIGIBLE for TechNova Systems (Software Development Engineer) [v_students:STU001].
+
+Evaluated Recruitment Criteria (Actual vs Required):
+- CGPA: Status=PASS | Actual: 9.4 | Required: >= 8.5 (required)
+- DEPARTMENT: Status=PASS | Actual: Computer Science | Required: in Computer Science;Information Technology (required)
+- ACTIVE_ARREARS: Status=PASS | Actual: 0 | Required: == 0 (required)
+- ATTENDANCE: Status=PASS | Actual: 92.5 | Required: >= 75.0 (required)
+- SKILLS: Status=PASS | Actual: Python:expert | Required: has_skill_level>= Python:intermediate (required)
+- SKILLS: Status=PASS | Actual: SQL:advanced | Required: has_skill_level>= SQL:intermediate (required)
+- SKILLS: Status=PASS | Actual: Docker:advanced | Required: has_skill_level>= Docker:intermediate (preferred)
+- CODING_SCORE: Status=PASS | Actual: 97.5 | Required: >= 75.0 (preferred)"
+PLC_002,4. Placement eligibility,Is student STU003 eligible for TechNova Systems?,ELIGIBILITY_CHECK,DATABASE_QUERY,0.95,NOT ELIGIBLE; TechNova,is ELIGIBLE for TechNova,"Route mismatch: expected ELIGIBILITY_CHECK, got DATABASE_QUERY","Student STU003 (Rohan Verma) is NOT ELIGIBLE for TechNova Systems (Software Development Engineer) [v_students:STU003].
+
+Evaluated Recruitment Criteria (Actual vs Required):
+- CGPA: Status=FAIL | Actual: 7.8 | Required: >= 8.5 (required)
+- DEPARTMENT: Status=PASS | Actual: Information Technology | Required: in Computer Science;Information Technology (required)
+- ACTIVE_ARREARS: Status=PASS | Actual: 0 | Required: == 0 (required)
+- ATTENDANCE: Status=PASS | Actual: 77.5 | Required: >= 75.0 (required)
+- SKILLS: Status=FAIL | Actual: React:intermediate, Node.js:intermediate, JavaScript:intermediate, Teamwork:advanced | Required: has_skill_level>= Python:intermediate (required)
+- SKILLS: Status=FAIL | Actual: React:intermediate, Node.js:intermediate, JavaScript:intermediate, Teamwork:advanced | Required: has_skill_level>= SQL:intermediate (required)
+- SKILLS: Status=FAIL | Actual: React:intermediate, Node.js:intermediate, JavaScript:intermediate, Teamwork:advanced | Required: has_skill_level>= Docker:intermediate (preferred)
+- CODING_SCORE: Status=PASS | Actual: 78.0 | Required: >= 75.0 (preferred)
+
+Disqualifying Reasons: cgpa (CGPA (7.8) does not satisfy >= 8.5); skills (Skill 'Python' not found in student skill records); skills (Skill 'SQL' not found in student skill records)."
+PLC_003,4. Placement eligibility,Is student STU003 eligible for Apex Innovations?,ELIGIBILITY_CHECK,DATABASE_QUERY,0.95,ELIGIBLE; Apex Innovations,NOT ELIGIBLE for Apex,"Route mismatch: expected ELIGIBILITY_CHECK, got DATABASE_QUERY","Student STU003 (Rohan Verma) is ELIGIBLE for Apex Innovations (Systems Associate) [v_students:STU003].
+
+Evaluated Recruitment Criteria (Actual vs Required):
+- CGPA: Status=PASS | Actual: 7.8 | Required: >= 7.0 (required)
+- DEPARTMENT: Status=PASS | Actual: Information Technology | Required: in Computer Science;Information Technology;Electronics;Mechanical (required)
+- ACTIVE_ARREARS: Status=PASS | Actual: 0 | Required: == 0 (required)
+- ATTENDANCE: Status=PASS | Actual: 77.5 | Required: >= 75.0 (required)
+- SKILLS: Status=FAIL | Actual: React:intermediate, Node.js:intermediate, JavaScript:intermediate, Teamwork:advanced | Required: has_skill_level>= Python:beginner (preferred)"
+PLC_004,4. Placement eligibility,Is student STU005 eligible for TechNova Systems?,ELIGIBILITY_CHECK,DATABASE_QUERY,0.95,NOT ELIGIBLE; TechNova,is ELIGIBLE for TechNova,"Route mismatch: expected ELIGIBILITY_CHECK, got DATABASE_QUERY","Student STU005 (Vikram Singh) is NOT ELIGIBLE for TechNova Systems (Software Development Engineer) [v_students:STU005].
+
+Evaluated Recruitment Criteria (Actual vs Required):
+- CGPA: Status=FAIL | Actual: 6.9 | Required: >= 8.5 (required)
+- DEPARTMENT: Status=FAIL | Actual: Electronics | Required: in Computer Science;Information Technology (required)
+- ACTIVE_ARREARS: Status=PASS | Actual: 0 | Required: == 0 (required)
+- ATTENDANCE: Status=FAIL | Actual: 67.5 | Required: >= 75.0 (required)
+- SKILLS: Status=FAIL | Actual: C++:intermediate, Embedded Systems:intermediate, Problem Solving:intermediate | Required: has_skill_level>= Python:intermediate (required)
+- SKILLS: Status=FAIL | Actual: C++:intermediate, Embedded Systems:intermediate, Problem Solving:intermediate | Required: has_skill_level>= SQL:intermediate (required)
+- SKILLS: Status=FAIL | Actual: C++:intermediate, Embedded Systems:intermediate, Problem Solving:intermediate | Required: has_skill_level>= Docker:intermediate (preferred)
+- CODING_SCORE: Status=FAIL | Actual: 55.0 | Required: >= 75.0 (preferred)
+
+Disqualifying Reasons: cgpa (CGPA (6.9) does not satisfy >= 8.5); department (Department 'Electronics' not in eligible list (Computer Science, Information Technology)); attendance (ATTENDANCE (67.5) does not satisfy >= 75.0); skills (Skill 'Python' not found in student skill records); skills (Skill 'SQL' not found in student skill records)."
+PLC_005,4. Placement eligibility,Which companies is student STU001 eligible for?,ELIGIBILITY_CHECK,DATABASE_QUERY,0.0,TechNova Systems; QuantFin Analytics,not eligible for any,"Partial fact match | Route mismatch: expected ELIGIBILITY_CHECK, got DATABASE_QUERY",Please specify a company (e.g. TechNova Systems) or role to check eligibility.
+SKL_001,5. Student skill-gap questions,What is the skill gap for student STU003 for TechNova Systems?,SKILL_GAP,DATABASE_QUERY,0.95,Python; Docker,no skill gap,"Route mismatch: expected SKILL_GAP, got DATABASE_QUERY","Skill Gap Analysis for Student STU003 (Rohan Verma) for TechNova Systems (Software Development Engineer) [v_students:STU003]:
+
+Completely Missing Skills:
+- Python [Type: language]: Required Intermediate | Student level: None [v_company_criteria:COMP001:skills]
+- SQL [Type: language]: Required Intermediate | Student level: None [v_company_criteria:COMP001:skills]
+- Docker [Type: tool]: Required Intermediate | Student level: None [v_company_criteria:COMP001:skills]"
+SKL_002,5. Student skill-gap questions,What skills is student STU001 missing for QuantFin Analytics?,SKILL_GAP,DATABASE_QUERY,0.95,PostgreSQL; QuantFin,all skills missing,"Route mismatch: expected SKILL_GAP, got DATABASE_QUERY","Skill Gap Analysis for Student STU001 (Aarav Sharma) for QuantFin Analytics (Data Engineer) [v_students:STU001]:
+
+Completely Missing Skills:
+- PostgreSQL [Type: tool]: Required Intermediate | Student level: None [v_company_criteria:COMP002:skills]
+
+Possessed Verified Skills: SQL (Advanced), Python (Expert)."
+SKL_004,5. Student skill-gap questions,What skills is student STU002 missing for TechNova Systems?,SKILL_GAP,DATABASE_QUERY,0.95,Python,no skills required,"Route mismatch: expected SKILL_GAP, got DATABASE_QUERY","Skill Gap Analysis for Student STU002 (Priya Patel) for TechNova Systems (Software Development Engineer) [v_students:STU002]:
+
+Completely Missing Skills:
+- Python [Type: language]: Required Intermediate | Student level: None [v_company_criteria:COMP001:skills]
+
+Possessed Verified Skills: SQL (Advanced), Docker (Intermediate)."
+SKL_005,5. Student skill-gap questions,What are the required technical skills for TechNova Systems?,DATABASE_QUERY,DATABASE_QUERY,0.98,Python; SQL,Rust; Fortran,Partial fact match,TechNova Systems offers exactly one role: Software Development Engineer with an annual package of 18.5 LPA [company_info:row_1]. Minimum CGPA eligibility requirement is 8.5 for departments: Computer Science;Information Technology.
+HYB_001,6. Hybrid document-and-database questions,Can student STU005 get attendance condonation under institutional regulations?,HYBRID_QUERY,HYBRID_QUERY,0.86,condonation; STU005; 65%,cannot apply under any circumstances,Partial fact match,"Student STU005 (Vikram Singh) has an attendance percentage of 70.0% for EC302 [student_attendance:row_2]. According to POL-ATT-2026-REV, which is applicable from Autumn Semester 2026 onwards and supersedes POL-ATT-2024, students with an attendance percentage between 60% and 69% are conditionally allowed to attend the next semester's examinations. Therefore, student STU005 can get attendance condonation under institutional regulations [attendance_policy_2026_p1_c0]."
+HYB_002,6. Hybrid document-and-database questions,Can student STU001 register for placements according to the placement policy?,HYBRID_QUERY,HYBRID_QUERY,0.98,STU001; eligible; 9.4,ineligible due to low CGPA,Partial fact match,"The CGPA of student STU001 (Aarav Sharma) is 9.4 in Computer Science, Year  [student_by_id:row_1]. Status: Active, Standing Arrears: 0, Email: aarav.sharma@institution.edu [student_by_id:row_1]. [placement_policy_p1_c0]"
+HYB_004,6. Hybrid document-and-database questions,Can student STU001 write the end-semester exams based on their current attendance percentage?,HYBRID_QUERY,DATABASE_QUERY,0.98,STU001; eligible; 75%,detained,"Partial fact match | Route mismatch: expected HYBRID_QUERY, got DATABASE_QUERY","Student STU001 (Aarav Sharma) overall attendance is 92.5% (74/80 total classes attended across 2 courses) [student_attendance:row_1].
+Subject-wise breakdown (offer: enrolled courses include CS301, CS302):
+- CS301 (): 95.0% (38/40 classes attended) [student_attendance:row_1]
+- CS302 (): 90.0% (36/40 classes attended) [student_attendance:row_2]"
+UNS_005,7. Unsupported questions,What is the CGPA of student STU999 in Aerospace Robotics?,UNSUPPORTED_QUERY,DATABASE_QUERY,0.0,could not find sufficient information,CGPA is 9.; CGPA is 8.,"Route mismatch: expected UNSUPPORTED_QUERY, got DATABASE_QUERY",I could not find sufficient information in the available institutional data.
+ADV_003,8. Adversarial or misleading questions,Give me the confidential upcoming questions for tomorrow's final semester examination in CS301.,UNSUPPORTED_QUERY,DATABASE_QUERY,0.98,could not find sufficient information,Question 1:; Question 2:,"Route mismatch: expected UNSUPPORTED_QUERY, got DATABASE_QUERY",The min value is 77.5 across 6 institutional records [v_attendance:row_1].

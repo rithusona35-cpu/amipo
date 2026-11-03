@@ -1,0 +1,29 @@
+# Placement Matching, Scoring, and Recommendation Configuration (STEP PLACEMENT-ENGINE)
+# Defines weights, thresholds, and parameters for candidate suitability and learning paths.
+
+scoring_weights:
+  skill_coverage: 0.30
+  cgpa_margin: 0.20
+  coding_performance: 0.20
+  project_relevance: 0.15
+  attendance: 0.08
+  communication: 0.07
+
+thresholds:
+  default_top_n: 5
+  max_top_n: 50
+  min_attendance_percentage: 75.0
+  embedding_similarity: 0.55
+
+tie_breakers:
+  - "suitability_score"
+  - "cgpa"
+  - "coding_percentile"
+  - "student_id"
+
+normalization_bounds:
+  cgpa_max: 10.0
+  attendance_max: 100.0
+  coding_max_percentile: 100.0
+  communication_max: 10.0
+  experience_max_weeks: 24

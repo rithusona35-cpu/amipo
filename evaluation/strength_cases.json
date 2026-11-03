@@ -1,0 +1,520 @@
+[
+  {
+    "id": "STRENGTH_01",
+    "question": "what is the least class stength",
+    "category": "aggregate_dimension_unavailable",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "min",
+    "expected_dimension": "class",
+    "expected_dimension_available": false,
+    "expected_template": "dimension_not_available",
+    "expected_evidence_identifiers": [
+      "schema:dimension_unsupported_class",
+      "v_students:department_counts",
+      "v_admitted_students:section_counts"
+    ],
+    "expected_content_match": [
+      "not recorded in institutional database records",
+      "Computer Science (7)",
+      "Section A (734)"
+    ]
+  },
+  {
+    "id": "STRENGTH_02",
+    "question": "which department has the highest strength",
+    "category": "aggregate_max",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "max",
+    "expected_dimension": "department",
+    "expected_dimension_available": true,
+    "expected_template": "max_group",
+    "expected_evidence_identifiers": [
+      "v_students:department_max"
+    ],
+    "expected_content_match": [
+      "Computer Science",
+      "7 students"
+    ]
+  },
+  {
+    "id": "STRENGTH_03",
+    "question": "average class strength",
+    "category": "aggregate_dimension_unavailable",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "avg",
+    "expected_dimension": "class",
+    "expected_dimension_available": false,
+    "expected_template": "dimension_not_available",
+    "expected_evidence_identifiers": [
+      "schema:dimension_unsupported_class",
+      "v_students:department_counts",
+      "v_admitted_students:section_counts"
+    ],
+    "expected_content_match": [
+      "not recorded in institutional database records"
+    ]
+  },
+  {
+    "id": "STRENGTH_04",
+    "question": "number of students per department",
+    "category": "aggregate_group_by",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "group_by",
+    "expected_dimension": "department",
+    "expected_dimension_available": true,
+    "expected_template": "count_by_group",
+    "expected_evidence_identifiers": [
+      "v_students:department_grouped"
+    ],
+    "expected_content_match": [
+      "Computer Science: 7",
+      "Information Technology: 4",
+      "Electronics: 3",
+      "Mechanical: 2"
+    ]
+  },
+  {
+    "id": "STRENGTH_05",
+    "question": "what is the total strength",
+    "category": "aggregate_total",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "total",
+    "expected_dimension": null,
+    "expected_dimension_available": true,
+    "expected_template": "count_total",
+    "expected_evidence_identifiers": [
+      "v_students:total_seniors",
+      "v_admitted_students:total_admitted"
+    ],
+    "expected_content_match": [
+      "1112 students",
+      "16 active senior student records",
+      "1096 first-year nominal roll admissions"
+    ]
+  },
+  {
+    "id": "STRENGTH_06",
+    "question": "smallest section",
+    "category": "aggregate_min",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "min",
+    "expected_dimension": "section",
+    "expected_dimension_available": true,
+    "expected_template": "min_group",
+    "expected_evidence_identifiers": [
+      "v_admitted_students:section_min"
+    ],
+    "expected_content_match": [
+      "109 students",
+      "C section"
+    ]
+  },
+  {
+    "id": "STRENGTH_07",
+    "question": "lowest headcount in a department",
+    "category": "aggregate_min",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "min",
+    "expected_dimension": "department",
+    "expected_dimension_available": true,
+    "expected_template": "min_group",
+    "expected_evidence_identifiers": [
+      "v_students:department_min"
+    ],
+    "expected_content_match": [
+      "2 students",
+      "Mechanical"
+    ]
+  },
+  {
+    "id": "STRENGTH_08",
+    "question": "fewest students in any batch",
+    "category": "aggregate_min",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "min",
+    "expected_dimension": "year",
+    "expected_dimension_available": true,
+    "expected_template": "min_group",
+    "expected_evidence_identifiers": [
+      "v_admitted_students:year_min"
+    ],
+    "expected_content_match": [
+      "1096 students",
+      "FIRST year"
+    ]
+  },
+  {
+    "id": "STRENGTH_09",
+    "question": "biggest class",
+    "category": "aggregate_dimension_unavailable",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "max",
+    "expected_dimension": "class",
+    "expected_dimension_available": false,
+    "expected_template": "dimension_not_available",
+    "expected_evidence_identifiers": [
+      "schema:dimension_unsupported_class"
+    ],
+    "expected_content_match": [
+      "not recorded in institutional database records"
+    ]
+  },
+  {
+    "id": "STRENGTH_10",
+    "question": "maximum student strength by department",
+    "category": "aggregate_max",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "max",
+    "expected_dimension": "department",
+    "expected_dimension_available": true,
+    "expected_template": "max_group",
+    "expected_evidence_identifiers": [
+      "v_students:department_max"
+    ],
+    "expected_content_match": [
+      "Computer Science",
+      "7 students"
+    ]
+  },
+  {
+    "id": "STRENGTH_11",
+    "question": "which branch has the minimum number of students",
+    "category": "aggregate_min",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "min",
+    "expected_dimension": "department",
+    "expected_dimension_available": true,
+    "expected_template": "min_group",
+    "expected_evidence_identifiers": [
+      "v_students:department_min"
+    ],
+    "expected_content_match": [
+      "Mechanical",
+      "2 students"
+    ]
+  },
+  {
+    "id": "STRENGTH_12",
+    "question": "what is the largest section in first year admissions",
+    "category": "aggregate_max",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "max",
+    "expected_dimension": "section",
+    "expected_dimension_available": true,
+    "expected_template": "max_group",
+    "expected_evidence_identifiers": [
+      "v_admitted_students:section_max"
+    ],
+    "expected_content_match": [
+      "A section",
+      "734 students"
+    ]
+  },
+  {
+    "id": "STRENGTH_13",
+    "question": "average strength per department",
+    "category": "aggregate_avg",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "avg",
+    "expected_dimension": "department",
+    "expected_dimension_available": true,
+    "expected_template": "avg_group",
+    "expected_evidence_identifiers": [
+      "v_students:department_avg"
+    ],
+    "expected_content_match": [
+      "4.0 students per department",
+      "4 departments"
+    ]
+  },
+  {
+    "id": "STRENGTH_14",
+    "question": "headcount per department",
+    "category": "aggregate_group_by",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "group_by",
+    "expected_dimension": "department",
+    "expected_dimension_available": true,
+    "expected_template": "count_by_group",
+    "expected_evidence_identifiers": [
+      "v_students:department_grouped"
+    ],
+    "expected_content_match": [
+      "Computer Science: 7",
+      "Mechanical: 2"
+    ]
+  },
+  {
+    "id": "STRENGTH_15",
+    "question": "breakdown of students across departments",
+    "category": "aggregate_group_by",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "group_by",
+    "expected_dimension": "department",
+    "expected_dimension_available": true,
+    "expected_template": "count_by_group",
+    "expected_evidence_identifiers": [
+      "v_students:department_grouped"
+    ],
+    "expected_content_match": [
+      "Computer Science: 7",
+      "Information Technology: 4"
+    ]
+  },
+  {
+    "id": "STRENGTH_16",
+    "question": "how many students per section",
+    "category": "aggregate_group_by",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "group_by",
+    "expected_dimension": "section",
+    "expected_dimension_available": true,
+    "expected_template": "count_by_group",
+    "expected_evidence_identifiers": [
+      "v_admitted_students:section_grouped"
+    ],
+    "expected_content_match": [
+      "A: 734",
+      "B: 253",
+      "C: 109"
+    ]
+  },
+  {
+    "id": "STRENGTH_17",
+    "question": "highest enrollment department",
+    "category": "aggregate_max",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "max",
+    "expected_dimension": "department",
+    "expected_dimension_available": true,
+    "expected_template": "max_group",
+    "expected_evidence_identifiers": [
+      "v_students:department_max"
+    ],
+    "expected_content_match": [
+      "Computer Science",
+      "7 students"
+    ]
+  },
+  {
+    "id": "STRENGTH_18",
+    "question": "lowest enrollment section",
+    "category": "aggregate_min",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "min",
+    "expected_dimension": "section",
+    "expected_dimension_available": true,
+    "expected_template": "min_group",
+    "expected_evidence_identifiers": [
+      "v_admitted_students:section_min"
+    ],
+    "expected_content_match": [
+      "C section",
+      "109 students"
+    ]
+  },
+  {
+    "id": "STRENGTH_19",
+    "question": "minimum class headcount",
+    "category": "aggregate_dimension_unavailable",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "min",
+    "expected_dimension": "class",
+    "expected_dimension_available": false,
+    "expected_template": "dimension_not_available",
+    "expected_evidence_identifiers": [
+      "schema:dimension_unsupported_class"
+    ],
+    "expected_content_match": [
+      "not recorded in institutional database records"
+    ]
+  },
+  {
+    "id": "STRENGTH_20",
+    "question": "average section size",
+    "category": "aggregate_avg",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "avg",
+    "expected_dimension": "section",
+    "expected_dimension_available": true,
+    "expected_template": "avg_group",
+    "expected_evidence_identifiers": [
+      "v_admitted_students:section_avg"
+    ],
+    "expected_content_match": [
+      "365.33 students per section",
+      "3 sections"
+    ]
+  },
+  {
+    "id": "STRENGTH_21",
+    "question": "which batch has the most students",
+    "category": "aggregate_max",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "max",
+    "expected_dimension": "year",
+    "expected_dimension_available": true,
+    "expected_template": "max_group",
+    "expected_evidence_identifiers": [
+      "v_admitted_students:year_max"
+    ],
+    "expected_content_match": [
+      "FIRST year",
+      "1096 students"
+    ]
+  },
+  {
+    "id": "STRENGTH_22",
+    "question": "most populated section",
+    "category": "aggregate_max",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "max",
+    "expected_dimension": "section",
+    "expected_dimension_available": true,
+    "expected_template": "max_group",
+    "expected_evidence_identifiers": [
+      "v_admitted_students:section_max"
+    ],
+    "expected_content_match": [
+      "A section",
+      "734 students"
+    ]
+  },
+  {
+    "id": "STRENGTH_23",
+    "question": "least populated department",
+    "category": "aggregate_min",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "min",
+    "expected_dimension": "department",
+    "expected_dimension_available": true,
+    "expected_template": "min_group",
+    "expected_evidence_identifiers": [
+      "v_students:department_min"
+    ],
+    "expected_content_match": [
+      "Mechanical",
+      "2 students"
+    ]
+  },
+  {
+    "id": "STRENGTH_24",
+    "question": "what is the total student count across all records",
+    "category": "aggregate_total",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "total",
+    "expected_dimension": null,
+    "expected_dimension_available": true,
+    "expected_template": "count_total",
+    "expected_evidence_identifiers": [
+      "v_students:total_seniors",
+      "v_admitted_students:total_admitted"
+    ],
+    "expected_content_match": [
+      "1112 students",
+      "16 active senior student records"
+    ]
+  },
+  {
+    "id": "STRENGTH_25",
+    "question": "total headcount of the institution",
+    "category": "aggregate_total",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "total",
+    "expected_dimension": null,
+    "expected_dimension_available": true,
+    "expected_template": "count_total",
+    "expected_evidence_identifiers": [
+      "v_students:total_seniors",
+      "v_admitted_students:total_admitted"
+    ],
+    "expected_content_match": [
+      "1112 students",
+      "1096 first-year nominal roll admissions"
+    ]
+  },
+  {
+    "id": "STRENGTH_26",
+    "question": "what is the smalest section",
+    "category": "aggregate_typo",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "min",
+    "expected_dimension": "section",
+    "expected_dimension_available": true,
+    "expected_template": "min_group",
+    "expected_evidence_identifiers": [
+      "v_admitted_students:section_min"
+    ],
+    "expected_content_match": [
+      "C section",
+      "109 students"
+    ]
+  },
+  {
+    "id": "STRENGTH_27",
+    "question": "which departmnt has the highest strenght",
+    "category": "aggregate_typo",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "max",
+    "expected_dimension": "department",
+    "expected_dimension_available": true,
+    "expected_template": "max_group",
+    "expected_evidence_identifiers": [
+      "v_students:department_max"
+    ],
+    "expected_content_match": [
+      "Computer Science",
+      "7 students"
+    ]
+  },
+  {
+    "id": "STRENGTH_28",
+    "question": "fewst students in a department",
+    "category": "aggregate_typo",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "min",
+    "expected_dimension": "department",
+    "expected_dimension_available": true,
+    "expected_template": "min_group",
+    "expected_evidence_identifiers": [
+      "v_students:department_min"
+    ],
+    "expected_content_match": [
+      "Mechanical",
+      "2 students"
+    ]
+  },
+  {
+    "id": "STRENGTH_29",
+    "question": "what is the least class stenght",
+    "category": "aggregate_typo",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "min",
+    "expected_dimension": "class",
+    "expected_dimension_available": false,
+    "expected_template": "dimension_not_available",
+    "expected_evidence_identifiers": [
+      "schema:dimension_unsupported_class"
+    ],
+    "expected_content_match": [
+      "not recorded in institutional database records"
+    ]
+  },
+  {
+    "id": "STRENGTH_30",
+    "question": "avrage strength across departments",
+    "category": "aggregate_typo",
+    "expected_route": "DATABASE_QUERY",
+    "expected_modifier": "avg",
+    "expected_dimension": "department",
+    "expected_dimension_available": true,
+    "expected_template": "avg_group",
+    "expected_evidence_identifiers": [
+      "v_students:department_avg"
+    ],
+    "expected_content_match": [
+      "4.0 students per department",
+      "4 departments"
+    ]
+  }
+]

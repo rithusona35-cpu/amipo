@@ -1,0 +1,5 @@
+company_id,name,min_cgpa,eligible_departments,role,package_lpa
+COMP001,TechNova Systems,8.5,Computer Science;Information Technology,Software Development Engineer,18.5
+COMP002,QuantFin Analytics,8.0,Computer Science;Information Technology;Electronics,Data Engineer,15.0
+COMP003,Apex Innovations,7.0,Computer Science;Information Technology;Electronics;Mechanical,Systems Associate,8.5
+COMP004,CoreMech Dynamics,6.5,Mechanical;Electronics,Graduate Engineer Trainee,6.5

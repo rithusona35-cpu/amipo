@@ -1,0 +1,57 @@
+[
+  {
+    "model": "phi3:mini",
+    "mode": "GPU (RTX 3050)",
+    "num_gpu": 99,
+    "citation_validity_rate": 74.2,
+    "refusal_correctness_rate": 100.0,
+    "answer_correctness_rate": 80.6,
+    "tokens_per_sec": 63.97,
+    "avg_ttft_sec": 2.417,
+    "peak_rss_mb": 768.58,
+    "prompts_tested": 42,
+    "successful_prompts": 42,
+    "composite_score": 85.2
+  },
+  {
+    "model": "phi3:mini",
+    "mode": "CPU (num_gpu=0)",
+    "num_gpu": 0,
+    "citation_validity_rate": 71.0,
+    "refusal_correctness_rate": 100.0,
+    "answer_correctness_rate": 77.4,
+    "tokens_per_sec": 14.77,
+    "avg_ttft_sec": 9.892,
+    "peak_rss_mb": 4150.17,
+    "prompts_tested": 42,
+    "successful_prompts": 42,
+    "composite_score": 76.96
+  },
+  {
+    "model": "qwen2.5:3b",
+    "mode": "GPU (RTX 3050)",
+    "num_gpu": 99,
+    "citation_validity_rate": 83.9,
+    "refusal_correctness_rate": 100.0,
+    "answer_correctness_rate": 61.3,
+    "tokens_per_sec": 75.89,
+    "avg_ttft_sec": 2.525,
+    "peak_rss_mb": 840.12,
+    "prompts_tested": 42,
+    "successful_prompts": 42,
+    "composite_score": 87.75
+  },
+  {
+    "model": "qwen2.5:3b",
+    "mode": "CPU (num_gpu=0)",
+    "num_gpu": 0,
+    "citation_validity_rate": 87.1,
+    "refusal_correctness_rate": 100.0,
+    "answer_correctness_rate": 64.5,
+    "tokens_per_sec": 22.58,
+    "avg_ttft_sec": 6.357,
+    "peak_rss_mb": 2386.05,
+    "prompts_tested": 42,
+    "successful_prompts": 42
+  }
+]
