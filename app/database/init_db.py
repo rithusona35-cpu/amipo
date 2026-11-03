@@ -425,6 +425,12 @@ def populate_from_csv(
     finally:
         conn.close()
 
+    try:
+        from app.database.views import ensure_canonical_views
+        ensure_canonical_views(db_path)
+    except Exception as exc:
+        logger.warning("Could not auto-populate canonical views: %s", exc)
+
     return stats
 
 

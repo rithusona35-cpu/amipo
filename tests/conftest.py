@@ -16,11 +16,16 @@ except ImportError:
 
 
 def pytest_configure(config):
-    """Register custom markers."""
+    """Register custom markers and ensure database views exist."""
     config.addinivalue_line(
         "markers",
         "slow: marks tests as slow real-model integration tests (one per institutional behaviour)"
     )
+    try:
+        from app.database.views import ensure_canonical_views
+        ensure_canonical_views()
+    except Exception:
+        pass
 
 
 @pytest.fixture(scope="session", autouse=True)

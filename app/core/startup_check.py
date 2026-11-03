@@ -135,13 +135,11 @@ def check_canonical_views_and_mapping() -> CheckResult:
         cur = conn.cursor()
 
         # 1. Ensure canonical views exist or create them
-        cur.execute("SELECT name FROM sqlite_master WHERE type='view'")
-        existing_views = {r["name"] for r in cur.fetchall()}
-        
-        expected_views = ["v_students", "v_attendance", "v_grades", "v_student_skills", "v_companies"]
-        for stmt in CANONICAL_VIEW_DEFINITIONS:
-            cur.execute(stmt)
-        conn.commit()
+        try:
+            from app.database.views import ensure_canonical_views
+            ensure_canonical_views(db_path)
+        except Exception as view_err:
+            logger.warning("ensure_canonical_views encountered issue during startup check: %s", view_err)
 
         # 2. Check tables and columns against schema_mapping.yaml
         mapping = settings.schema_mapping
