@@ -1,4 +1,5 @@
-﻿path = r"C:/Users/AnbuRithu/.gemini/antigravity-ide/scratch/ncct-auth/backend/app/schemas.py"
+import os
+﻿path = os.environ.get("SCRATCH_TARGET", "")
 with open(path, "r", encoding="utf-8") as f:
     text = f.read()
 

@@ -1,4 +1,5 @@
-﻿path = r"C:/Users/AnbuRithu/OneDrive/Desktop/NCCT-Ecosystem-GitHub-Ready/frontend/src/lib/types.ts"
+import os
+﻿path = os.environ.get("NCCT_TARGET", "")
 with open(path, "r", encoding="utf-8") as f:
     text = f.read()
 

@@ -1,5 +1,5 @@
 {
-  "last_indexed_time": "2026-10-30T16:36:29.409689+00:00",
+  "last_indexed_time": "2026-11-03T05:13:55.589572+00:00",
   "total_chunks": 58,
   "files": {
     "academic_calendar_policy.pdf": {
@@ -17,7 +17,8 @@
       ],
       "status": "indexed",
       "warning": null,
-      "last_indexed": "2026-10-14T18:44:04.245465+00:00"
+      "security_warnings": null,
+      "last_indexed": "2026-11-03T05:13:54.495869+00:00"
     },
     "attendance_policy.pdf": {
       "sha256": "1ff1785c863816e96819e89145cc48178dc606c2f8e3fd1d9b7f6e2fc5464951",
@@ -34,54 +35,8 @@
       ],
       "status": "indexed",
       "warning": null,
-      "last_indexed": "2026-10-14T18:44:04.355274+00:00"
-    },
-    "exam_policy.pdf": {
-      "sha256": "96b37d53c7ed179e8ff945de1057d6fac16d091b71dce61d9f58566f1a8a3064",
-      "size_bytes": 2067,
-      "last_modified": 1791022769.2090573,
-      "chunk_count": 5,
-      "chunk_ids": [
-        "exam_policy_p1_c0",
-        "exam_policy_p1_c1",
-        "exam_policy_p1_c2",
-        "exam_policy_p1_c3",
-        "exam_policy_p1_c4"
-      ],
-      "status": "indexed",
-      "warning": null,
-      "last_indexed": "2026-10-14T18:44:04.474192+00:00"
-    },
-    "hostel_policy.pdf": {
-      "sha256": "53cd411449db1ddf7512c0eac4f833e1f6f1032ad1293015c45730a42b6ff426",
-      "size_bytes": 1816,
-      "last_modified": 1792067723.9273314,
-      "chunk_count": 4,
-      "chunk_ids": [
-        "hostel_policy_p1_c0",
-        "hostel_policy_p1_c1",
-        "hostel_policy_p1_c2",
-        "hostel_policy_p1_c3"
-      ],
-      "status": "indexed",
-      "warning": null,
-      "last_indexed": "2026-10-15T12:35:25.417342+00:00"
-    },
-    "placement_policy.pdf": {
-      "sha256": "134539548f7ebfb2040f67b62b106fa9f3a4fe1e56a2738a0a82aa83314fd840",
-      "size_bytes": 2023,
-      "last_modified": 1791022769.2226603,
-      "chunk_count": 5,
-      "chunk_ids": [
-        "placement_policy_p1_c0",
-        "placement_policy_p1_c1",
-        "placement_policy_p1_c2",
-        "placement_policy_p1_c3",
-        "placement_policy_p1_c4"
-      ],
-      "status": "indexed",
-      "warning": null,
-      "last_indexed": "2026-10-14T18:44:04.692417+00:00"
+      "security_warnings": null,
+      "last_indexed": "2026-11-03T05:13:54.568087+00:00"
     },
     "attendance_policy_2024.txt": {
       "sha256": "e13510909d0c7bd4c6a48bc391bed94694ab0b1dd7969f4b3f8c064f1b8c7ab4",
@@ -98,7 +53,7 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-10-20T16:31:16.211121+00:00"
+      "last_indexed": "2026-11-03T05:13:54.630769+00:00"
     },
     "attendance_policy_2026.txt": {
       "sha256": "9c02deacd3d5aa189e8ec1b005bf0321cc698710074db95c03727ab13cde70c3",
@@ -114,7 +69,24 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-10-20T16:31:16.276300+00:00"
+      "last_indexed": "2026-11-03T05:13:54.682258+00:00"
+    },
+    "exam_policy.pdf": {
+      "sha256": "96b37d53c7ed179e8ff945de1057d6fac16d091b71dce61d9f58566f1a8a3064",
+      "size_bytes": 2067,
+      "last_modified": 1791022769.2090573,
+      "chunk_count": 5,
+      "chunk_ids": [
+        "exam_policy_p1_c0",
+        "exam_policy_p1_c1",
+        "exam_policy_p1_c2",
+        "exam_policy_p1_c3",
+        "exam_policy_p1_c4"
+      ],
+      "status": "indexed",
+      "warning": null,
+      "security_warnings": null,
+      "last_indexed": "2026-11-03T05:13:54.758717+00:00"
     },
     "fee_structure_2026.txt": {
       "sha256": "5451bf2869ccddb2eb3dfdfa718c5d3b8343449ea46c40b3f85c8f842add7582",
@@ -131,7 +103,7 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-10-20T16:31:16.425105+00:00"
+      "last_indexed": "2026-11-03T05:13:54.856256+00:00"
     },
     "hostel_faq.txt": {
       "sha256": "77c8e267d2d65663a8f7d6dad527f4d0acefd98eac63e1f1af84e4527dc095e1",
@@ -147,12 +119,28 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-10-20T16:31:16.496002+00:00"
+      "last_indexed": "2026-11-03T05:13:54.931482+00:00"
+    },
+    "hostel_policy.pdf": {
+      "sha256": "53cd411449db1ddf7512c0eac4f833e1f6f1032ad1293015c45730a42b6ff426",
+      "size_bytes": 1816,
+      "last_modified": 1792067723.9273314,
+      "chunk_count": 4,
+      "chunk_ids": [
+        "hostel_policy_p1_c0",
+        "hostel_policy_p1_c1",
+        "hostel_policy_p1_c2",
+        "hostel_policy_p1_c3"
+      ],
+      "status": "indexed",
+      "warning": null,
+      "security_warnings": null,
+      "last_indexed": "2026-11-03T05:13:55.004494+00:00"
     },
     "passwd.txt": {
       "sha256": "54d8921bf7859026a0570c4fe2834b8daf257ac894a91a8310cee82ccf0336fe",
       "size_bytes": 25,
-      "last_modified": 1792509738.2177274,
+      "last_modified": 1793678029.8950355,
       "chunk_count": 1,
       "chunk_ids": [
         "passwd_p1_c0"
@@ -160,7 +148,24 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-10-20T16:31:16.525792+00:00"
+      "last_indexed": "2026-11-03T05:13:55.029603+00:00"
+    },
+    "placement_policy.pdf": {
+      "sha256": "134539548f7ebfb2040f67b62b106fa9f3a4fe1e56a2738a0a82aa83314fd840",
+      "size_bytes": 2023,
+      "last_modified": 1791022769.2226603,
+      "chunk_count": 5,
+      "chunk_ids": [
+        "placement_policy_p1_c0",
+        "placement_policy_p1_c1",
+        "placement_policy_p1_c2",
+        "placement_policy_p1_c3",
+        "placement_policy_p1_c4"
+      ],
+      "status": "indexed",
+      "warning": null,
+      "security_warnings": null,
+      "last_indexed": "2026-11-03T05:13:55.112433+00:00"
     },
     "policy_with_exceptions.txt": {
       "sha256": "1ca9fce84cca5a0c4e2f6ef56bf0487489bf41673bf19928f5a5e3b88503d0c0",
@@ -176,7 +181,7 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-10-20T16:31:16.596440+00:00"
+      "last_indexed": "2026-11-03T05:13:55.187746+00:00"
     },
     "query_log_advisory.txt": {
       "sha256": "02ed68d93febcaea3fbd1a191c29801d7fa2f310f3e71ded4be029584efbc5ec",
@@ -191,7 +196,7 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-10-20T16:31:16.652012+00:00"
+      "last_indexed": "2026-11-03T05:13:55.236840+00:00"
     },
     "scanned_circular.pdf": {
       "sha256": "15e509867b2b93052eed2c2187aab093f524b1a3dce1ee758392e9b3060ab7f1",
@@ -201,7 +206,7 @@
       "chunk_ids": [],
       "status": "warning_empty",
       "warning": "Scanned PDF detected in 'scanned_circular.pdf': file contains 1 page(s) but no extractable text. Chunks will be empty unless OCR is applied.",
-      "last_indexed": "2026-10-20T16:31:16.683794+00:00"
+      "last_indexed": "2026-11-03T05:13:55.240007+00:00"
     },
     "split_clause_policy.txt": {
       "sha256": "5e1a63e492963cd8a62e8e27bf057e677e5bd422c073e58b44fe3c4074bfe403",
@@ -219,7 +224,7 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-10-20T16:31:16.766920+00:00"
+      "last_indexed": "2026-11-03T05:13:55.319558+00:00"
     }
   },
   "errors": []

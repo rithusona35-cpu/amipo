@@ -1,0 +1,93 @@
+"""Pytest configuration and session fixtures for institutional QA test suite."""
+
+import re
+import pytest
+from app.llm.ollama_client import OllamaClient
+
+
+def pytest_configure(config):
+    """Register custom markers."""
+    config.addinivalue_line(
+        "markers",
+        "slow: marks tests as slow real-model integration tests (one per institutional behaviour)"
+    )
+
+
+@pytest.fixture(scope="session", autouse=True)
+def shared_session_embedder():
+    """Pre-load SentenceTransformer embedder once per session to eliminate per-test overhead."""
+    from app.ingestion.embed_and_store import get_embedding_model
+    return get_embedding_model()
+
+
+def _synthesize_grounded_mock_draft(prompt: str) -> str:
+    """Deterministic, zero-latency grounded mock draft answering from retrieved evidence."""
+    # 1. Document evidence chunks
+    chunk_pattern = re.compile(
+        r"Evidence ID:\s*\[([^\]]+)\]\s*\n(?:[^\n]*\n)?Content:\s*(.*?)(?=\nEvidence ID:|\n=== RESPONSE|\Z)",
+        re.DOTALL,
+    )
+    chunks = chunk_pattern.findall(prompt)
+    if not chunks:
+        # Check database records
+        db_pattern = re.compile(
+            r"Evidence ID:\s*\[([^\]]+)\]\s*\nData:\s*(.*?)(?=\nEvidence ID:|\n=== RESPONSE|\Z)",
+            re.DOTALL,
+        )
+        db_chunks = db_pattern.findall(prompt)
+        if db_chunks:
+            rec_id, data_text = db_chunks[0]
+            return f"According to institutional database records, {data_text.strip()} [{rec_id}]."
+        return "I could not find sufficient information in the available institutional data."
+
+    q_match = re.search(r"=== QUESTION ===\s*\n(.*?)\n===", prompt, re.DOTALL)
+    question = q_match.group(1).strip() if q_match else ""
+
+    answers = []
+    # Pick top 2 chunks
+    for rec_id, text in chunks[:2]:
+        text_clean = text.strip()
+        sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text_clean) if len(s.strip()) > 15]
+        if not sentences:
+            sentences = [text_clean[:200]]
+
+        q_words = set(re.findall(r"\b\w{3,}\b", question.lower())) - {
+            "what", "when", "where", "which", "who", "why", "how", "does", "have", "with",
+            "from", "that", "this", "policy", "regulations", "institutional"
+        }
+        best_sentence = sentences[0]
+        best_score = -1
+        for sent in sentences:
+            s_words = set(re.findall(r"\b\w{3,}\b", sent.lower()))
+            overlap = len(q_words & s_words)
+            if overlap > best_score:
+                best_score = overlap
+                best_sentence = sent
+
+        answers.append(f"{best_sentence} [{rec_id}]")
+
+    return " ".join(answers)
+
+
+@pytest.fixture(autouse=True)
+def mock_llm_for_logic_tests(request, monkeypatch):
+    """Mocks the LLM for logic tests to achieve sub-minute execution, while keeping real LLM calls for slow tests."""
+    if request.node.get_closest_marker("slow") is not None:
+        # Real-model integration test: execute real OllamaClient without mocking
+        return
+
+    orig_generate = OllamaClient.generate
+
+    def mocked_generate(self, prompt, system=None, temperature=0.0, options=None, model=None):
+        if system == "You are an expert SQL assistant." or "DEV EXAMPLES:" in prompt or "Query ONLY from the provided canonical views" in prompt:
+            # Fallback SQL mock
+            if "v_attendance" in prompt:
+                return "SELECT student_id, course_id, attendance_percentage FROM v_attendance LIMIT 50;"
+            elif "v_students" in prompt:
+                return "SELECT student_id, name, department, cgpa FROM v_students LIMIT 50;"
+            elif "v_companies" in prompt:
+                return "SELECT company_name, package_lpa, min_cgpa FROM v_companies LIMIT 50;"
+            return "SELECT * FROM v_students LIMIT 50;"
+        return _synthesize_grounded_mock_draft(prompt)
+
+    monkeypatch.setattr(OllamaClient, "generate", mocked_generate)

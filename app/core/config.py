@@ -5,6 +5,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 import yaml
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+
+
 
 @dataclass(frozen=True)
 class AppConfig:
@@ -85,30 +88,46 @@ class AppConfig:
     def db_path(self) -> Path:
         import os
         if os.environ.get("INSTITUTION_DB_PATH"):
-            return Path(os.environ["INSTITUTION_DB_PATH"])
+            p = Path(os.environ["INSTITUTION_DB_PATH"])
+            return p if p.is_absolute() else PROJECT_ROOT / p
         # Check schema_mapping.yaml first for zero-code database swapping
         try:
             sm = self.schema_mapping
             db_conf = sm.get("database", {})
             if "default_db_path" in db_conf and db_conf["default_db_path"]:
-                return Path(db_conf["default_db_path"])
+                p = Path(db_conf["default_db_path"])
+                return p if p.is_absolute() else PROJECT_ROOT / p
             if "db_path" in db_conf and db_conf["db_path"]:
-                return Path(db_conf["db_path"])
+                p = Path(db_conf["db_path"])
+                return p if p.is_absolute() else PROJECT_ROOT / p
         except Exception:
             pass
-        return Path(self.raw.get("paths", {}).get("db_path", "data/database/institution.db"))
+        p = Path(self.raw.get("paths", {}).get("db_path", "data/database/institution.db"))
+        return p if p.is_absolute() else PROJECT_ROOT / p
 
     @property
     def chroma_dir(self) -> Path:
-        return Path(self.raw.get("paths", {}).get("chroma_dir", "data/chroma"))
+        import os
+        env_chroma = os.environ.get("CHROMA_DIR") or os.environ.get("VECTORSTORE_PATH")
+        if env_chroma:
+            p = Path(env_chroma)
+            return p if p.is_absolute() else PROJECT_ROOT / p
+        p = Path(self.raw.get("paths", {}).get("chroma_dir", "data/chroma"))
+        return p if p.is_absolute() else PROJECT_ROOT / p
 
     @property
     def vectorstore_path(self) -> Path:
-        return Path(self.raw.get("paths", {}).get("vectorstore_path", "data/chroma"))
+        return self.chroma_dir
 
     @property
     def documents_dir(self) -> Path:
-        return Path(self.raw.get("paths", {}).get("documents_dir", "data/documents"))
+        import os
+        env_docs = os.environ.get("DOCUMENTS_DIR")
+        if env_docs:
+            p = Path(env_docs)
+            return p if p.is_absolute() else PROJECT_ROOT / p
+        p = Path(self.raw.get("paths", {}).get("documents_dir", "data/documents"))
+        return p if p.is_absolute() else PROJECT_ROOT / p
 
     @property
     def router_semantic_cutoff(self) -> float:

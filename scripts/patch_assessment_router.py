@@ -1,3 +1,4 @@
+import os
 ﻿content = """from datetime import datetime
 from typing import List, Optional, Dict, Any, Union
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -470,7 +471,7 @@ def get_trainee_skill_scores(
     return _get_trainee_skill_scores_impl(id, db, current_user)
 """
 
-path = r"C:/Users/AnbuRithu/OneDrive/Desktop/NCCT-Ecosystem-GitHub-Ready/backend/app/routers/assessment.py"
+path = os.environ.get("NCCT_TARGET", "")
 with open(path, "w", encoding="utf-8") as f:
     f.write(content)
 print("assessment.py updated successfully")

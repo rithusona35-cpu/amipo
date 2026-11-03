@@ -23,6 +23,7 @@ client = TestClient(app)
 class TestDomain1Attendance:
     """Verifies attendance threshold, medical condonation, waivers, student attendance, and exam eligibility."""
 
+    @pytest.mark.slow
     def test_d1_01_minimum_attendance_requirement(self):
         q = "What is the minimum attendance requirement to write end-semester examinations?"
         res = client.post("/api/v1/ask", json={"question": q, "user_id": "DIR001"})
@@ -80,6 +81,7 @@ class TestDomain1Attendance:
 class TestDomain2Examinations:
     """Verifies re-evaluation fee/rules, passing criteria, malpractice, student grades, and exam attendance checks."""
 
+    @pytest.mark.slow
     def test_d2_01_reevaluation_fee_procedure(self):
         q = "What is the re-evaluation fee per paper and procedure under the examination policy?"
         res = client.post("/api/v1/ask", json={"question": q, "user_id": "DIR001"})
@@ -120,6 +122,7 @@ class TestDomain2Examinations:
         assert len(data["sources"]) >= 1
         assert data["confidence"] >= 0.85
 
+    @pytest.mark.slow
     def test_d2_05_student_exam_attendance_evaluation(self):
         q = "Can student STU003 attend the final exam with their current attendance? Check attendance regulations."
         res = client.post("/api/v1/ask", json={"question": q, "user_id": "DIR001"})
@@ -137,6 +140,7 @@ class TestDomain2Examinations:
 class TestDomain3Placements:
     """Verifies one-student-one-job rules, company cutoffs, packages, student eligibility, and candidate rankings."""
 
+    @pytest.mark.slow
     def test_d3_01_one_student_one_job_policy(self):
         q = "What is the one student one job placement policy and dream company option?"
         res = client.post("/api/v1/ask", json={"question": q, "user_id": "DIR001"})
@@ -192,6 +196,7 @@ class TestDomain3Placements:
 class TestDomain4Hostel:
     """Verifies curfew hours, visitor rules, prohibited appliances, night leave, and room rent schedule."""
 
+    @pytest.mark.slow
     def test_d4_01_curfew_hours(self):
         q = "What are the hostel curfew hours on weekdays and weekends?"
         res = client.post("/api/v1/ask", json={"question": q, "user_id": "DIR001"})
@@ -248,6 +253,7 @@ class TestDomain4Hostel:
 class TestDomain5CalendarAndRecords:
     """Verifies operating days/hours, course timetables, day schedules, nominal roll counts, and admission cutoffs."""
 
+    @pytest.mark.slow
     def test_d5_01_working_days_and_hours(self):
         q = "What are the official working days and college operating hours?"
         res = client.post("/api/v1/ask", json={"question": q, "user_id": "DIR001"})

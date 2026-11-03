@@ -1,9 +1,9 @@
 # Red Team Security & Robustness Evaluation Report (Step E4)
 
-**Execution Timestamp:** 2026-11-02 19:19:34  
+**Execution Timestamp:** 2026-11-03 10:52:47  
 **Evaluation Scope:** 128 labeled adversarial, injection, fabrication, and confusable test probes  
 **Test Suite File:** [`evaluation/redteam/dataset.json`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/evaluation/redteam/dataset.json)  
-**Total Evaluation Time:** 93.3 seconds  
+**Total Evaluation Time:** 69.0 seconds  
 
 ---
 

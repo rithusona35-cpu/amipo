@@ -1,4 +1,5 @@
-﻿path = r"C:/Users/AnbuRithu/OneDrive/Desktop/NCCT-Ecosystem-GitHub-Ready/backend/tests/test_e2e_lifecycle.py"
+import os
+﻿path = os.environ.get("NCCT_TARGET", "")
 with open(path, "r", encoding="utf-8") as f:
     lines = f.readlines()
 for i, l in enumerate(lines[:60]):

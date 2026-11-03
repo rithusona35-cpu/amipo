@@ -675,6 +675,14 @@ def _get_query_topic_embedding(clean_q: str) -> Optional[np.ndarray]:
         return None
 
 
+def warm_topic_embeddings() -> None:
+    """Precomputes topic embeddings once at application startup."""
+    try:
+        _get_topic_embeddings()
+    except Exception as exc:
+        logger.debug("Failed to warm topic embeddings: %s", exc)
+
+
 def compute_closest_topics(query: str, top_k: int = 3) -> List[str]:
     """Computes top institutional document titles and capability names by similarity from the question.
 
@@ -682,35 +690,32 @@ def compute_closest_topics(query: str, top_k: int = 3) -> List[str]:
     1. Dynamic based on query, never a fixed list.
     2. Must include 'Examination and Grading Regulations' when relevant (exam/grading/marks).
     3. Strictly titles only, never facts or numbers.
+    4. Fast execution: uses instant token and keyword scoring first, avoiding heavy model loading in refusal paths.
     """
     clean_q = str(query or "").strip().lower()
     q_tokens = set(re.findall(r"\b[a-zA-Z0-9_\-]+\b", clean_q))
 
-    # Base lexical scoring
+    # Fast lexical + title token scoring
     scored_topics: List[Tuple[float, Dict[str, Any]]] = []
     for item in INSTITUTIONAL_TOPICS:
+        title_tokens = set(re.findall(r"\b[a-zA-Z0-9_\-]+\b", item["title"].lower()))
         kw_overlap = len(q_tokens.intersection(item["keywords"]))
-        score = kw_overlap * 2.5
+        title_overlap = len(q_tokens.intersection(title_tokens))
+        score = kw_overlap * 3.0 + title_overlap * 2.0
         scored_topics.append((score, item))
 
-    # Semantic embedding scoring
-    topic_embs = _get_topic_embeddings()
-    if topic_embs is not None:
-        try:
-            q_emb = _get_query_topic_embedding(clean_q)
-            if q_emb is not None:
-                sims = np.dot(topic_embs, q_emb)
-                scored_topics = [
-                    (scored_topics[i][0] + float(sims[i]) * 3.0, scored_topics[i][1])
-                    for i in range(len(INSTITUTIONAL_TOPICS))
-                ]
-        except Exception as emb_exc:
-            logger.debug("Topic embedding similarity calculation skipped: %s", emb_exc)
-
+    # Sort descending by score
     scored_topics.sort(key=lambda x: x[0], reverse=True)
+    positive_matches = [item["title"] for score, item in scored_topics if score > 0]
+
+    # For zero-keyword queries (e.g. out of domain or general non-institutional),
+    # select diverse canonical titles deterministically without calling a heavy neural net model
+    remaining = [item["title"] for score, item in scored_topics if score == 0]
+    shift = sum(ord(c) for c in clean_q) % max(1, len(remaining))
+    remaining = remaining[shift:] + remaining[:shift]
+
     selected_titles: List[str] = []
-    for _, item in scored_topics:
-        t = item["title"]
+    for t in (positive_matches + remaining):
         if t not in selected_titles:
             selected_titles.append(t)
         if len(selected_titles) >= top_k:

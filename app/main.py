@@ -15,6 +15,7 @@ from contextlib import asynccontextmanager
 import json
 import logging
 import os
+import re
 import time
 from typing import AsyncGenerator
 import uuid
@@ -97,16 +98,35 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
     """Generates and traces request IDs across HTTP request lifecycles."""
 
     async def dispatch(self, request: Request, call_next):
-        req_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:8]
+        req_id = request.headers.get("X-Request-ID") or request.headers.get("x-request-id") or uuid.uuid4().hex[:8]
         request.state.request_id = req_id
 
-        start_time = time.time()
+        start_time = time.perf_counter()
         logger.info("[%s] HTTP %s %s started", req_id, request.method, request.url.path)
 
         response = await call_next(request)
 
-        duration = (time.time() - start_time) * 1000.0
+        duration = (time.perf_counter() - start_time) * 1000.0
         response.headers["X-Request-ID"] = req_id
+        response.headers["X-Request-Id"] = req_id
+        response.headers["X-Latency-Ms"] = f"{duration:.1f}"
+
+        # Make X-Timing honest: middleware measures whole request (start of handler to response written) and reports it as total
+        timing_hdr = response.headers.get("X-Timing")
+        if timing_hdr:
+            response.headers["X-Timing"] = re.sub(r"total=[\d\.]+ms", f"total={duration:.1f}ms", timing_hdr)
+        elif request.url.path.startswith("/api/v1/health"):
+            response.headers["X-Timing"] = f"health={duration:.1f}ms, total={duration:.1f}ms"
+            response.headers.setdefault("X-Query-Type", "HEALTH_CHECK")
+            response.headers.setdefault("X-Intent", "health")
+        elif request.url.path.startswith("/api/v1/ready") or request.url.path == "/ready":
+            response.headers["X-Timing"] = f"ready={duration:.1f}ms, total={duration:.1f}ms"
+            response.headers.setdefault("X-Query-Type", "READINESS_CHECK")
+            response.headers.setdefault("X-Intent", "ready")
+
+        response.headers.setdefault("X-Query-Type", "UNKNOWN")
+        response.headers.setdefault("X-Intent", "general")
+
         logger.info(
             "[%s] HTTP %s %s finished with status %d (%.2fms)",
             req_id,
@@ -167,6 +187,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Startup and graceful shutdown lifecycle handler."""
     t_startup_0 = time.perf_counter()
     from app.core.hardware import detect_hardware, get_active_hardware_profile
+    from app.core.readiness import (
+        reset_readiness,
+        set_component_status,
+        mark_warmup_complete,
+        mark_warmup_failed,
+    )
+    reset_readiness()
 
     # 1. Hardware detection (cached for lifetime of process)
     t_hw_0 = time.perf_counter()
@@ -182,6 +209,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         hw.cpu_physical_cores,
         hw.gpu_name or "None",
         hw.gpu_vram_gb,
+    )
+    logger.info(
+        "Storage locations verified: SQLite database at '%s', Vector store (ChromaDB) at '%s'",
+        settings.db_path.resolve(),
+        settings.vectorstore_path.resolve(),
     )
 
     # Step F9: Startup self-check: validate views, mapping, embedder, vectorstore, model
@@ -210,12 +242,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         embedder = get_embedding_model()
         embedder.encode(["warmup query"], normalize_embeddings=True, show_progress_bar=False)
         t_emb = (time.perf_counter() - t_emb_0) * 1000.0
+        set_component_status("embedder", "ok")
         logger.info("SentenceTransformer embedding model warmed (%.1fms).", t_emb)
 
         # 2. Open persistent Chroma collection
         t_vec_0 = time.perf_counter()
         get_or_create_collection()
         t_vec = (time.perf_counter() - t_vec_0) * 1000.0
+        set_component_status("vectorstore", "ok")
         logger.info("ChromaDB vector store connection opened (%.1fms).", t_vec)
 
         # 3. Warm in-memory BM25 index
@@ -231,6 +265,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         db_conn.execute("SELECT 1;").fetchone()
         db_conn.close()
         t_db = (time.perf_counter() - t_db_0) * 1000.0
+        set_component_status("database", "ok")
         logger.info("Database connection verified and warmed (%.1fms).", t_db)
 
         # 5. Warm Ollama LLM model with keep_alive
@@ -239,17 +274,23 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         if ollama_client.is_available():
             try:
                 ollama_client.generate(prompt="ping", options={"num_predict": 1})
+                set_component_status("ollama", f"ok ({ollama_client.model})")
+                from app.api.ask import set_time_to_first_answer
+                set_time_to_first_answer(round(time.perf_counter() - t_startup_0, 2))
                 logger.info("Ollama model '%s' loaded and resident (keep_alive: 30m).", ollama_client.model)
             except Exception as e:
+                set_component_status("ollama", f"warmup_error: {e}")
                 logger.warning("Ollama warm-up query failed (non-fatal): %s", e)
         else:
+            set_component_status("ollama", "unreachable")
             logger.warning("Ollama daemon is not reachable during startup warm-up.")
         t_llm = (time.perf_counter() - t_llm_0) * 1000.0
 
-        # 6. Warm CapabilityCatalog
+        # 6. Warm CapabilityCatalog & Topic Embeddings
         t_cap_0 = time.perf_counter()
-        from app.core.capabilities import get_capability_catalog
+        from app.core.capabilities import get_capability_catalog, warm_topic_embeddings
         get_capability_catalog()
+        warm_topic_embeddings()
         t_cap = (time.perf_counter() - t_cap_0) * 1000.0
         logger.info("CapabilityCatalog built and warmed from domain glossary (%.1fms).", t_cap)
 
@@ -260,13 +301,26 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         t_ent = (time.perf_counter() - t_ent_0) * 1000.0
         logger.info("EntityRegistry loaded and warmed from canonical views (%.1fms).", t_ent)
 
+        # 8. Initialize async query log worker and warm query routing
+        try:
+            from app.core.privacy import init_runtime_query_log_table, start_query_log_worker
+            init_runtime_query_log_table()
+            start_query_log_worker()
+            from app.core.router import route_query
+            route_query("warmup router")
+            logger.info("Async query log worker and router initialized and warmed.")
+        except Exception as ql_err:
+            logger.debug("Query log worker / router warmup non-fatal issue: %s", ql_err)
+
         t_total_startup = (time.perf_counter() - t_startup_0) * 1000.0
+        mark_warmup_complete(t_total_startup / 1000.0)
         logger.info(
             "Startup costs: hardware=%.1fms, embedder=%.1fms, vector_store=%.1fms, bm25=%.1fms, db_pool=%.1fms, model_load=%.1fms, capabilities=%.1fms, entities=%.1fms, total=%.1fms",
             t_hw, t_emb, t_vec, t_bm25, t_db, t_llm, t_cap, t_ent, t_total_startup,
         )
         logger.info("System warm-up completed successfully.")
     except Exception as exc:
+        mark_warmup_failed(str(exc))
         logger.warning("Warm-up encountered error (non-fatal): %s", exc)
 
     yield
@@ -279,6 +333,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         logger.info("Query cache cleared.")
     except Exception as exc:
         logger.warning("Error clearing cache during shutdown: %s", exc)
+    try:
+        from app.core.privacy import flush_runtime_query_log
+        flush_runtime_query_log(timeout=2.0)
+        logger.info("Runtime query log flushed to disk.")
+    except Exception as exc:
+        logger.warning("Error flushing query log during shutdown: %s", exc)
     logger.info("Graceful shutdown completed. Service stopped.")
 
 
@@ -326,6 +386,15 @@ async def get_openapi_yaml():
     if yaml_path.exists():
         return FileResponse(str(yaml_path), media_type="text/yaml")
     return JSONResponse(status_code=404, content={"detail": "openapi.yaml not found"})
+
+
+@app.get("/ready", include_in_schema=False)
+async def root_ready():
+    from app.core.readiness import get_readiness_payload, is_ready
+    payload = get_readiness_payload()
+    if not is_ready():
+        return JSONResponse(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content=payload, headers={"Retry-After": "1"})
+    return JSONResponse(status_code=status.HTTP_200_OK, content=payload)
 
 
 # 1. Attach Request Context Middleware

@@ -108,35 +108,19 @@ def sanitize_row_fields(
     return clean
 
 
-def record_runtime_query_log(
-    request_id: str,
-    question: str,
-    route: str,
-    outcome: str,
-    latency_ms: float,
-    user_id: Optional[str] = None,
-    db_path: Optional[Path | str] = None,
-) -> None:
-    """Records a masked query log entry in runtime_query_log if enabled by configuration.
-    
-    Stores:
-    - question: masked for email, phone, and id-like tokens
-    - route: router classification
-    - outcome: execution outcome (e.g. success, refusal, error)
-    - latency_ms: end-to-end request latency in milliseconds
-    - user_id_hash: SHA-256 hash of user_id
-    
-    Also enforces configured retention window, pruning expired entries.
-    """
-    if not settings.query_log_enabled:
-        logger.debug("Runtime query logging is disabled via config/env.")
-        return
+import queue
+import threading
 
+_LOG_QUEUE: "queue.Queue[Optional[dict]]" = queue.Queue(maxsize=10000)
+_WORKER_THREAD: Optional[threading.Thread] = None
+_WORKER_LOCK = threading.Lock()
+_TABLE_INITIALIZED = False
+
+
+def init_runtime_query_log_table(db_path: Optional[Path | str] = None) -> None:
+    """Ensures runtime_query_log table exists and retention is pruned once at startup."""
+    global _TABLE_INITIALIZED
     from app.database.init_db import get_db_connection
-
-    masked_question = mask_text(question)
-    user_id_hash = hash_user_id(user_id)
-
     try:
         conn = get_db_connection(db_path)
         with conn:
@@ -154,22 +138,6 @@ def record_runtime_query_log(
                 );
                 """
             )
-            conn.execute(
-                """
-                INSERT INTO runtime_query_log (request_id, question, route, outcome, latency_ms, user_id_hash)
-                VALUES (?, ?, ?, ?, ?, ?);
-                """,
-                (
-                    request_id,
-                    masked_question,
-                    route,
-                    outcome,
-                    round(latency_ms, 2),
-                    user_id_hash,
-                ),
-            )
-
-            # Enforce retention policy
             retention_days = int(settings.query_log_retention_days)
             if retention_days > 0:
                 conn.execute(
@@ -179,5 +147,157 @@ def record_runtime_query_log(
                     f"DELETE FROM query_log WHERE timestamp < datetime('now', '-{retention_days} days');"
                 )
         conn.close()
+        _TABLE_INITIALIZED = True
     except Exception as exc:
-        logger.warning("[%s] Failed to record runtime query log: %s", request_id, exc)
+        logger.warning("Failed to initialize runtime_query_log table: %s", exc)
+
+
+def _query_log_worker():
+    """Background worker draining query log entries off the request path."""
+    from app.database.init_db import get_db_connection
+    while True:
+        try:
+            item = _LOG_QUEUE.get()
+            if item is None:
+                _LOG_QUEUE.task_done()
+                break
+
+            batch = [item]
+            while not _LOG_QUEUE.empty() and len(batch) < 100:
+                try:
+                    next_item = _LOG_QUEUE.get_nowait()
+                    if next_item is None:
+                        _LOG_QUEUE.task_done()
+                        break
+                    batch.append(next_item)
+                except queue.Empty:
+                    break
+
+            conn = get_db_connection()
+            with conn:
+                conn.executemany(
+                    """
+                    INSERT INTO runtime_query_log (request_id, question, route, outcome, latency_ms, user_id_hash)
+                    VALUES (?, ?, ?, ?, ?, ?);
+                    """,
+                    [
+                        (
+                            entry["request_id"],
+                            entry["masked_question"],
+                            entry["route"],
+                            entry["outcome"],
+                            entry["latency_ms"],
+                            entry["user_id_hash"],
+                        )
+                        for entry in batch
+                    ],
+                )
+            conn.close()
+            for _ in batch:
+                _LOG_QUEUE.task_done()
+        except Exception as exc:
+            logger.debug("Background query log worker exception: %s", exc)
+
+
+def start_query_log_worker():
+    """Starts the background query log worker thread if not already running."""
+    global _WORKER_THREAD
+    with _WORKER_LOCK:
+        if _WORKER_THREAD is None or not _WORKER_THREAD.is_alive():
+            init_runtime_query_log_table()
+            _WORKER_THREAD = threading.Thread(target=_query_log_worker, name="QueryLogWorker", daemon=True)
+            _WORKER_THREAD.start()
+
+
+def flush_runtime_query_log(timeout: float = 2.0) -> None:
+    """Blocks until all queued log items are written."""
+    try:
+        _LOG_QUEUE.join()
+    except Exception:
+        pass
+
+
+def record_runtime_query_log(
+    request_id: str,
+    question: str,
+    route: str,
+    outcome: str,
+    latency_ms: float,
+    user_id: Optional[str] = None,
+    db_path: Optional[Path | str] = None,
+    sync: bool = False,
+) -> None:
+    """Records a masked query log entry in runtime_query_log if enabled by configuration.
+    
+    Stores:
+    - question: masked for email, phone, and id-like tokens
+    - route: router classification
+    - outcome: execution outcome (e.g. success, refusal, error)
+    - latency_ms: end-to-end request latency in milliseconds
+    - user_id_hash: SHA-256 hash of user_id
+    
+    Offloads to background worker queue for sub-millisecond execution when db_path is None.
+    """
+    if not settings.query_log_enabled:
+        logger.debug("Runtime query logging is disabled via config/env.")
+        return
+
+    from app.database.init_db import get_db_connection
+
+    masked_question = mask_text(question)
+    user_id_hash = hash_user_id(user_id)
+
+    # If an explicit db_path is passed (e.g. tests) or sync=True, execute synchronously
+    if db_path is not None or sync:
+        try:
+            conn = get_db_connection(db_path)
+            with conn:
+                conn.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS runtime_query_log (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+                        request_id TEXT NOT NULL,
+                        question TEXT NOT NULL,
+                        route TEXT NOT NULL,
+                        outcome TEXT NOT NULL,
+                        latency_ms REAL NOT NULL,
+                        user_id_hash TEXT
+                    );
+                    """
+                )
+                conn.execute(
+                    """
+                    INSERT INTO runtime_query_log (request_id, question, route, outcome, latency_ms, user_id_hash)
+                    VALUES (?, ?, ?, ?, ?, ?);
+                    """,
+                    (
+                        request_id,
+                        masked_question,
+                        route,
+                        outcome,
+                        round(latency_ms, 2),
+                        user_id_hash,
+                    ),
+                )
+            conn.close()
+        except Exception as exc:
+            logger.warning("[%s] Failed to record runtime query log synchronously: %s", request_id, exc)
+        return
+
+    # Production request path: ensure background worker is running and enqueue
+    if _WORKER_THREAD is None or not _WORKER_THREAD.is_alive():
+        start_query_log_worker()
+
+    entry = {
+        "request_id": request_id,
+        "masked_question": masked_question,
+        "route": route,
+        "outcome": outcome,
+        "latency_ms": round(latency_ms, 2),
+        "user_id_hash": user_id_hash,
+    }
+    try:
+        _LOG_QUEUE.put_nowait(entry)
+    except queue.Full:
+        logger.warning("[%s] Query log queue is full, dropping entry.", request_id)

@@ -399,7 +399,7 @@ def load_compiled_patterns() -> Dict[str, List[re.Pattern]]:
     default_document = [
         r"\b(one\s+student[,\s]+one\s+job|placement\s+policy|placement\s+guidelines?|tier\s*[123]\s+company|tier\s*[123]\s+rule)\b",
         r"\b(minimum\s+attendance|attendance\s+policy|attendance\s+rule|regulations?|mandatory\s+percentage|classes\s+students\s+must\s+attend|must\s+attend\s+to\s+sit)\b",
-        r"\b(condonation|condonation\s+fee|medical\s+condonation|medical\s+certificate|detention\s+rule|medical\s+grounds)\b",
+        r"\b(condonation|condonation\s+fee|medical\s+condonation|medical\s+certificate|detention|detained|medical\s+grounds)\b",
         r"\b(passing\s+marks|passing\s+criteria|passing\s+standard|exam\s+policy|grading\s+regulations?)\b",
         r"\b(re-?evaluation|form\s+ex-?102|supplementary\s+exam\s+policy|malpractice|regulation\s+m-?14)\b",
         r"\b(dream\s+company|cdc\s+policy|cdc\s+guidelines?)\b",

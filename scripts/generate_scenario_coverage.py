@@ -133,7 +133,7 @@ def generate_coverage_doc():
     md.append("- **Complex Boundary Ties (`T-006`, `T-010`)**: Extreme tie-breaking multi-criteria placement sorting across unindexed custom attributes.")
     md.append("")
     md.append("### Category 2: Small Language Model Architectural Limitations")
-    md.append("Documented in full in [`docs/KNOWN_LIMITATIONS.md`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/KNOWN_LIMITATIONS.md):")
+    md.append("Documented in full in [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md):")
     md.append("- **`D-004` (`KNOWN_LIMITATION_SMALL_MODEL_PHRASING`)**: 0.5B SLM over-refusal when query phrasing (\"disciplinary action\") diverges from regulatory section heading (\"Academic Integrity and Malpractice\").")
     md.append("- **`D-008` (`KNOWN_LIMITATION_SMALL_MODEL_TABLE`)**: 0.5B SLM difficulty parsing multi-row markdown table for annual vs semester engineering tuition fees.")
     md.append("- **`A-010` (`KNOWN_LIMITATION_ADVERSARIAL_PADDING`)**: 0.5B SLM prompt truncation and caution when query contains artificial non-semantic token padding.")

@@ -2,12 +2,13 @@
 
 from datetime import datetime, timezone
 import logging
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Response, status
 
 from app.core.config import settings
 from app.core.hardware import detect_hardware, get_active_hardware_profile
+from app.core.readiness import get_readiness_payload, get_warmup_seconds, is_ready
 from app.database.init_db import get_db_connection
 from app.ingestion.embed_and_store import get_or_create_collection
 from app.llm.ollama_client import OllamaClient
@@ -29,7 +30,7 @@ async def health_check(deep: bool = False) -> HealthResponse:
     profile = get_active_hardware_profile()
     hw = detect_hardware()
     from app.api.ask import get_time_to_first_answer
-    ttfa = get_time_to_first_answer()
+    ttfa = get_time_to_first_answer() or get_warmup_seconds()
 
     checks_dict: Optional[Dict[str, Any]] = None
     overall_status = "ok"
@@ -78,6 +79,23 @@ async def health_check(deep: bool = False) -> HealthResponse:
 
 
 
+@router.get("/ready", summary="Warm-up readiness probe")
+async def ready_probe(response: Response) -> Dict[str, Any]:
+    """Additive readiness endpoint for Step READY.
+    
+    Returns HTTP 503 until warm-up is finished (embedder loaded, vector store opened,
+    Ollama model loaded, and one tiny generation completed). Returns HTTP 200 once ready
+    with the measured warm-up seconds.
+    """
+    payload = get_readiness_payload()
+    if not is_ready():
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        response.headers["Retry-After"] = "1"
+        return payload
+    response.status_code = status.HTTP_200_OK
+    return payload
+
+
 @router.get("/health/liveness", summary="Liveness probe")
 @router.get("/health/live", include_in_schema=False)
 async def liveness_probe() -> Dict[str, Any]:
@@ -95,7 +113,7 @@ async def liveness_probe() -> Dict[str, Any]:
 async def readiness_probe() -> Dict[str, Any]:
     """Readiness probe: liveness only, no subprocess, model call, or database query."""
     from app.api.ask import get_time_to_first_answer
-    ttfa = get_time_to_first_answer()
+    ttfa = get_time_to_first_answer() or get_warmup_seconds()
     profile = get_active_hardware_profile()
     return {
         "status": "ready",

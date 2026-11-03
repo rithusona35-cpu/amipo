@@ -1,3 +1,4 @@
+import os
 ﻿content = """import pytest
 from app.models import User, UserRole, TraineeProfile, Institution, TrainingProgramme, Skill, AssessmentResult
 from app.security import hash_password
@@ -299,7 +300,7 @@ def test_submit_assessment_non_enrolled_user(client, setup_assessment_env):
     assert "not enrolled" in res.json()["detail"].lower()
 """
 
-path = r"C:/Users/AnbuRithu/OneDrive/Desktop/NCCT-Ecosystem-GitHub-Ready/backend/tests/test_assessments.py"
+path = os.environ.get("NCCT_TARGET", "")
 with open(path, "w", encoding="utf-8") as f:
     f.write(content)
 print("test_assessments.py created successfully")

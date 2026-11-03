@@ -204,3 +204,36 @@ def test_unsupported_question_preserves_contract():
         # LLM time should be negligible or 0ms in unsupported query
         assert "llm=" in timing_hdr
 
+
+def test_ready_endpoint_returns_200_and_measured_warmup():
+    """STEP READY: GET /api/v1/ready returns 200 after warm-up with measured warmup seconds."""
+    from app.core.readiness import mark_warmup_complete, is_ready, get_warmup_seconds
+    with TestClient(app) as client:
+        # After lifespan startup in TestClient, readiness is complete
+        r = client.get("/api/v1/ready")
+        assert r.status_code == 200
+        data = r.json()
+        assert data["status"] == "ready"
+        assert data["ready"] is True
+        assert isinstance(data["warmup_seconds"], (int, float))
+        assert data["warmup_seconds"] > 0
+        assert "components" in data
+        assert data["components"]["embedder"] == "ok"
+        assert data["components"]["vectorstore"] == "ok"
+        assert data["components"]["database"] == "ok"
+
+
+def test_ready_endpoint_returns_503_during_warmup():
+    """STEP READY: GET /api/v1/ready returns 503 while warming up."""
+    from unittest.mock import patch
+    with TestClient(app) as client:
+        with patch("app.api.health.is_ready", return_value=False), patch("app.core.readiness.is_ready", return_value=False):
+            r = client.get("/api/v1/ready")
+            assert r.status_code == 503
+            assert r.headers.get("Retry-After") == "1"
+            data = r.json()
+            assert data["status"] == "warming_up"
+            assert data["ready"] is False
+            assert "detail" in data
+
+

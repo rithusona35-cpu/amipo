@@ -89,7 +89,12 @@ docker compose up -d
 ```
 - Streamlit UI: `http://localhost:8501`
 - Backend API Docs: `http://localhost:8000/docs`
-- Healthcheck Endpoint: `http://localhost:8000/api/v1/health/readiness`
+- Healthcheck Endpoint: `http://localhost:8000/api/v1/health`
+- Warm-Up Readiness Endpoint: `http://localhost:8000/api/v1/ready`
+
+> [!IMPORTANT]
+> **Warm-Up Readiness for Evaluation Harnesses & Demos**:
+> Evaluation harnesses, automated benchmarks, and live demo rehearsal scripts should poll `GET http://localhost:8000/api/v1/ready` before submitting queries. `/api/v1/ready` returns **HTTP 503** while background warm-up is in progress (loading offline embedder weights, opening ChromaDB vector store, establishing database pool, and warming Ollama model residency) and transitions to **HTTP 200** with `{"status": "ready", "warmup_seconds": ...}` once the stack is fully primed to respond with minimal latency.
 
 ---
 
@@ -242,7 +247,28 @@ curl -X GET "http://localhost:8000/api/v1/health/liveness"
 {"status": "alive", "uptime_seconds": 128.45, "version": "1.0.0"}
 ```
 
-### 2. Health Readiness Probe
+### 2. Warm-Up Readiness Probe (Poll before evaluation/demo runs)
+```bash
+curl -i -X GET "http://localhost:8000/api/v1/ready"
+```
+**Response (During Warm-Up - HTTP 503)**:
+```http
+HTTP/1.1 503 Service Unavailable
+Retry-After: 1
+Content-Type: application/json
+
+{"status": "warming_up", "ready": false, "elapsed_seconds": 0.45, "components": {"database": "ok", "embedder": "pending", "vectorstore": "pending", "ollama": "pending"}}
+```
+
+**Response (Warm-Up Complete - HTTP 200)**:
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"status": "ready", "ready": true, "warmup_seconds": 1.72, "components": {"database": "ok", "embedder": "ok", "vectorstore": "ok", "ollama": "ok (institution-qa)"}}
+```
+
+### 3. Health Readiness Probe
 ```bash
 curl -X GET "http://localhost:8000/api/v1/health/readiness"
 ```
@@ -251,7 +277,7 @@ curl -X GET "http://localhost:8000/api/v1/health/readiness"
 {"status": "ready", "checks": {"database": "connected", "vectorstore": "ready", "ollama": "connected"}}
 ```
 
-### 3. Ask Document Regulation Query
+### 4. Ask Document Regulation Query
 ```bash
 curl -X POST "http://localhost:8000/api/v1/ask" \
      -H "Content-Type: application/json" \

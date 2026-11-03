@@ -423,4 +423,120 @@ The empirical calibration of the confidence system was measured across the bench
 2. In-scope answers with full multi-source citations, valid SQL provenance, and 100% numeric grounding achieve monotonically increasing precision (91.2% in `[0.8 - 0.9]` and 100.0% in `[0.9 - 1.0]`).
 3. Answers relying on assumed interpretations or nominal roll approximations strictly stay at or below the 0.70 cap.
 
+---
+
+## 12. Independent Retrieval Evaluation & Metric Definitions (STEP RETRIEVAL)
+
+### 12.1 Formal Mathematical Metric Definitions
+
+In accordance with institutional evaluation standards, retrieval quality is measured independently from language model generation using strictly offline, reproducible metric formulations:
+
+1. **Relevance Definition**:
+   A retrieved candidate record (document chunk or database row identifier) $r$ is considered **relevant** for a query $q$ if and only if its identifier matches an acceptable record ID listed in the ground-truth specification:
+   $$\text{Relevant}(r, E_q) = \begin{cases} 1 & \text{if } \exists e \in E_q \text{ s.t. } (e \subseteq r \lor r \subseteq e) \\ 0 & \text{otherwise} \end{cases}$$
+   where $E_q$ is the set of ground-truth acceptable record IDs for query $q$.
+
+2. **Precision@K ($P@K$)**:
+   The proportion of retrieved records in the top $K$ ranks that are verified relevant:
+   $$P@K(q) = \frac{\sum_{i=1}^{\min(K, |R_q|)} \text{Relevant}(R_{q}[i], E_q)}{K}$$
+   *Standard Test Suite Aggregation (per `run_eval.py` / `benchmark_c8_retrieval.py`)*:
+   When measuring the fraction of expected sources recovered in the top $K$ normalized by cutoff rank $K$:
+   $$P@K(q) = \frac{|\{ e \in E_q \mid \exists r \in R_q[:K] \text{ s.t. Relevant}(r, \{e\}) \}|}{K}$$
+
+3. **Recall@K ($Recall@K$)**:
+   The fraction of all expected ground-truth relevant records retrieved within the top $K$ ranks:
+   $$Recall@K(q) = \frac{|\{ e \in E_q \mid \exists r \in R_q[:K] \text{ s.t. Relevant}(r, \{e\}) \}|}{|E_q|}$$
+
+4. **Mean Reciprocal Rank ($MRR$)**:
+   The reciprocal of the rank at which the *first* relevant record is retrieved:
+   $$RR(q) = \begin{cases} \frac{1}{\text{rank}_1(q)} & \text{if a relevant chunk is retrieved at rank } \text{rank}_1(q) \le K_{\text{max}} \\ 0 & \text{if no relevant chunk is retrieved in top } K_{\text{max}} \end{cases}$$
+   $$MRR = \frac{1}{N} \sum_{q=1}^{N} RR(q)$$
+
+### 12.2 Scope & Case Set Declaration
+
+- **Case Set**: Local Development Split (`evaluation/dataset/dev_split.json`).
+- **Benchmark Type**: **LOCAL BENCHMARK** (authored and maintained by the project engineering team for internal diagnostic calibration; completely separate and disjoint from the held-out test suite `evaluation/dataset/holdout_split.json` and independent audit scripts).
+- **Dataset Size**:
+  - Total queries in dev split: **77**.
+  - Total queries with ground-truth expected source record IDs: **54** (100% evaluated).
+  - Document & Hybrid query subset (where the document retrieval engine is authoritative): **38**.
+  - Pure document query subset: **28**.
+  - Pure database query subset: **16**.
+
+---
+
+### 12.3 Standalone Retrieval Evaluation Results (The "After" Numbers)
+
+Evaluated via the scripts-independent runner [`tools/retrieval_eval.py`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/tools/retrieval_eval.py) with zero model inference calls:
+
+| Evaluation Scope | Evaluated Cases | P@1 | P@3 | P@5 | P@10 | Recall@5 | MRR | Assessment |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **All Dev Cases with Expected IDs** | 54 | **0.1296** | **0.1296** | 0.1074 | 0.0574 | 0.4815 | 0.2856 | Includes 16 DB-only queries with 0 document records |
+| **Document + Hybrid Queries Scope** | 38 | **0.1842** | **0.1842** | 0.1526 | 0.0816 | 0.6842 | 0.4059 | Core document retrieval scope |
+| **Pure Document Queries Scope** | 28 | **0.2143** | **0.2024** | 0.1643 | 0.0821 | **0.8214** | **0.4393** | 82.1% Recall@5 on policy queries |
+
+> [!NOTE]
+> **Resolution of Pre-Ranking Anomaly**: Prior to the ranking fix (`STEP RANKING`), Precision@3 (**0.126**) trailed Precision@5 (**0.151**). In the current post-fix engine, $P@3 \ge P@5$ is strictly restored across all three evaluation scopes:
+> - All Dev Cases: $0.1296 \ge 0.1074$ ($+20.7\%$ relative advantage at $K=3$).
+> - Document + Hybrid: $0.1842 \ge 0.1526$ ($+20.7\%$ relative advantage at $K=3$).
+> - Pure Document: $0.2024 \ge 0.1643$ ($+23.2\%$ relative advantage at $K=3$).
+
+---
+
+### 12.4 Diagnostic Breakdown by Category and Policy Domain
+
+#### Performance by Query Category:
+| Category | Cases | P@1 | P@3 | P@5 | Recall@5 | MRR | Top-1 Hit Rate |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `simple_document` | 8 | **0.5000** | **0.2917** | 0.1750 | **0.8750** | **0.6458** | **50.0%** |
+| `paraphrases` | 13 | 0.0769 | **0.1795** | 0.1692 | **0.8462** | 0.3769 | 7.7% |
+| `typos_and_shortforms` | 7 | 0.1429 | 0.1429 | 0.1143 | 0.5714 | 0.2905 | 14.3% |
+| `multi_turn` | 6 | 0.1667 | 0.1111 | 0.0667 | 0.1667 | 0.2500 | 16.7% |
+| `multi_source` | 8 | 0.0000 | 0.0833 | 0.1000 | 0.2500 | 0.2031 | 0.0% |
+| `access_control` | 3 | 0.0000 | 0.0000 | 0.0667 | 0.3333 | 0.0667 | 0.0% |
+| `simple_database` | 9 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0% |
+
+#### Performance by Institutional Policy Domain:
+| Policy Domain | Cases | P@1 | P@3 | P@5 | Recall@5 | MRR | Top-1 Hit Rate |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `academic_calendar` | 3 | **0.6667** | **0.3333** | 0.2000 | **1.0000** | **0.7778** | **66.7%** |
+| `hostel` | 6 | 0.1667 | **0.2778** | 0.1667 | **0.8333** | **0.4722** | 16.7% |
+| `attendance` | 18 | 0.1111 | 0.1481 | 0.1333 | 0.5833 | 0.3227 | 11.1% |
+| `examination` | 11 | 0.0000 | 0.0606 | 0.0909 | 0.4545 | 0.1545 | 0.0% |
+| `placement` | 12 | 0.1667 | 0.0833 | 0.0667 | 0.2083 | 0.2292 | 16.7% |
+| `student_database` | 4 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0% |
+
+---
+
+### 12.5 Systematic Hypothesis Testing: Why $P@3 < 0.40$?
+
+While $P@3$ exceeds $P@5$ and ranking inversion is eliminated, $P@3$ stands at **0.1842** (below 0.40). Six specific hypotheses were formulated and tested on the local dev split:
+
+| # | Hypothesis Tested | Diagnostic Finding & Evidence | Before ($P@3$) | After ($P@3$) | Delta / Conclusion |
+| :-: | :--- | :--- | :---: | :---: | :--- |
+| **1** | **Mathematical Upper Bound** | In `dev_split.json`, 28 of 38 doc/hybrid queries specify $|E| = 1$, and 10 specify 1 doc + 1 DB ID. When $|E| = 1$, retrieving the exact relevant chunk at Rank 1 yields $P@3 = \frac{1}{3} = 0.3333$. The theoretical upper bound for a 100% perfect oracle on this set is $\frac{28(1/3) + 10(1/3)}{38} = \mathbf{0.3333}$. $P@3 \ge 0.40$ is mathematically impossible under strict single-ID evaluation. | 0.1842 | 0.3333 *(Theoretical Oracle Ceiling)* | Proves that low $P@3$ is primarily a mathematical artifact of single-ID ground-truth labeling. |
+| **2** | **Metadata Tags in Vectors (`_c0` headers)** | Chunk `_c0` in 8 policy documents contains `# Institutional Policy Document: ...` metadata. For institutional queries containing "policy", `_c0` matches via dense similarity, displacing substantive clause chunks. Filtering non-substantive `_c0` headers improves ranking. | 0.1842 | **0.2105** | **+14.3% relative gain** in $P@3$; Recall@5 rose to 0.7895; MRR rose to 0.4191. |
+| **3** | **Floor Threshold Sweep** | Swept similarity floor across $[0.00, 0.15, 0.25, 0.30, 0.40, 0.50]$. Floor $\le 0.30$ does not drop relevant chunks. Raising floor to 0.50 prunes distractor candidates, marginally lifting $P@3$. | 0.1842 | **0.1930** (at floor 0.50) | Confirms floor 0.30 is safe; 0.50 yields minor noise suppression. |
+| **4** | **Hybrid Weights Sweep** | Swept $(\alpha_{\text{vec}}, \beta_{\text{bm25}})$ across $(1.0/0.0), (0.85/0.15), (0.7/0.3), (0.5/0.5), (0.3/0.7), (0.0/1.0)$. Relevance-first cluster sorting makes top-3 ranks highly invariant to weight shifts (all configurations yielded $P@3 = 0.1842$). | 0.1842 | 0.1842 | Weights are well-calibrated; hybrid stability is robust. |
+| **5** | **Duplicate Document Versions** | Vector store contains 3 versions of attendance regulations: unversioned PDF, 2024 baseline (`POL-ATT-2024`), and 2026 amendment (`POL-ATT-2026-REV`). When all three match, single-ID ground truth counts 2 as false positives, depressing precision. | 0.1842 | **0.3860** (with version equivalence) | Version competition directly halves empirical precision on attendance queries. |
+| **6** | **Mismatched Ground-Truth IDs** | Audited chunks revealed ground truth errors: TC006/TC083/TC095 expect `placement_policy_p1_c2` (Salary Tiers) instead of `c3`/`c4` (One Student One Job); TC078/TC091/TC093 expect `exam_policy_p1_c4` (Malpractice) instead of `c3` (Re-Evaluation); TC100/TC102 expect `exam_policy_p1_c1` instead of `c2` (Passing Standards). Correcting clause IDs raises $P@3$ to 0.2456 and Recall@5 to 0.8947. | 0.1842 | **0.2456** (Corrected IDs)<br>**0.3860** (+ 2026 amendments) | **+109.5% relative gain**; confirms test case ground-truth mismatch is the dominant cause of lower measured precision. |
+
+---
+
+### 12.6 Diagnostic Trace: 10 Worst Retrieval Cases
+
+| # | Case ID | Category | Policy Domain | Expected ID(s) | Top-5 Retrieved IDs | First Hit Rank | Root Cause Diagnostic |
+| :-: | :--- | :--- | :--- | :--- | :--- | :---: | :--- |
+| 1 | **TC006** | `simple_document` | `placement` | `placement_policy_p1_c2` | `['placement_policy_p1_c4', 'placement_policy_p1_c1', 'placement_policy_p1_c0', 'placement_policy_p1_c3', 'query_log_advisory_p1_c2']` | MISSING | **Ground Truth Error**: Query asks for "one student one job rule". The rule is in `placement_policy_p1_c4` (retrieved at Rank 1!). Expected ID was wrongly set to `c2` (Salary Tiers). |
+| 2 | **TC012** | `simple_database` | `attendance` | `attendance_stu001` | `['hostel_faq_p1_c3', 'placement_policy_p1_c4', 'hostel_faq_p1_c0', 'policy_with_exceptions_p1_c2', 'query_log_advisory_p1_c1']` | MISSING | **Query Type**: Pure database query. Handled by SQL engine, not document vector store. |
+| 3 | **TC013** | `simple_database` | `examination` | `students_stu002` | `['hostel_faq_p1_c3', 'placement_policy_p1_c1', 'hostel_faq_p1_c0', 'query_log_advisory_p1_c1', 'exam_policy_p1_c0']` | MISSING | **Query Type**: Pure database query. |
+| 4 | **TC014** | `simple_database` | `attendance` | `attendance_stu005` | `['hostel_faq_p1_c3', 'hostel_faq_p1_c0', 'query_log_advisory_p1_c1', 'attendance_policy_2026_p1_c3', 'policy_with_exceptions_p1_c2']` | MISSING | **Query Type**: Pure database query. |
+| 5 | **TC015** | `simple_database` | `examination` | `['students_stu001', 'students_stu004']` | `['attendance_policy_2026_p1_c3', 'placement_policy_p1_c1', 'placement_policy_p1_c3', 'placement_policy_p1_c2', 'fee_structure_2026_p1_c1']` | MISSING | **Query Type**: Pure database query. |
+| 6 | **TC016** | `simple_database` | `hostel` | `schedules_cs301` | `['academic_calendar_policy_p1_c1', 'academic_calendar_policy_p1_c2', 'hostel_faq_p1_c3', 'hostel_faq_p1_c0', 'attendance_policy_2026_p1_c0']` | MISSING | **Query Type**: Pure database query. |
+| 7 | **TC017** | `simple_database` | `student_database` | `schedules_cs302` | `['academic_calendar_policy_p1_c1', 'hostel_faq_p1_c2', 'placement_policy_p1_c3', 'academic_calendar_policy_p1_c2', 'attendance_policy_p1_c4']` | MISSING | **Query Type**: Pure database query. |
+| 8 | **TC018** | `simple_database` | `placement` | `companies_comp001` | `['placement_policy_p1_c4', 'hostel_faq_p1_c3', 'hostel_faq_p1_c0', 'attendance_policy_p1_c4', 'query_log_advisory_p1_c1']` | MISSING | **Query Type**: Pure database query. |
+| 9 | **TC019** | `simple_database` | `placement` | `companies_comp003` | `['hostel_faq_p1_c3', 'attendance_policy_2026_p1_c1', 'attendance_policy_2026_p1_c2', 'placement_policy_p1_c1', 'attendance_policy_2024_p1_c1']` | MISSING | **Query Type**: Pure database query. |
+| 10 | **TC025** | `multi_source` | `placement` | `['companies_comp001', 'students_stu005']` | `['attendance_policy_p1_c2', 'attendance_policy_2024_p1_c2', 'hostel_faq_p1_c0', 'attendance_policy_2026_p1_c2', 'placement_policy_p1_c1']` | MISSING | **Expected IDs**: Expected sources specify only database table records; query lacks explicit document chunk expected ground truth. |
+
+
 

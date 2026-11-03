@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import threading
+import time
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
@@ -23,7 +24,20 @@ _COLD_START_LOCK = threading.Lock()
 def get_time_to_first_answer() -> Optional[float]:
     """Returns elapsed seconds from server startup to completion of first answer."""
     global _TIME_TO_FIRST_ANSWER
-    return _TIME_TO_FIRST_ANSWER
+    if _TIME_TO_FIRST_ANSWER is not None:
+        return _TIME_TO_FIRST_ANSWER
+    try:
+        from app.core.readiness import get_warmup_seconds
+        return get_warmup_seconds()
+    except Exception:
+        return None
+
+
+def set_time_to_first_answer(val: float) -> None:
+    """Sets the cold start time to first answer (e.g. from startup warm-up)."""
+    global _TIME_TO_FIRST_ANSWER
+    with _COLD_START_LOCK:
+        _TIME_TO_FIRST_ANSWER = round(float(val), 2)
 
 
 def get_concurrency_semaphore() -> threading.BoundedSemaphore:
@@ -98,37 +112,43 @@ async def ask_question(request: AskRequest, raw_request: Request, response: Resp
             timeout=float(req_timeout),
         )
 
+        # Measure serialisation overhead
+        t_ser_0 = time.perf_counter()
+        _ = result.model_dump()
+        ser_ms = max(0.01, round((time.perf_counter() - t_ser_0) * 1000.0, 2))
+
         # Attach X-Timing per-stage header and log timing
         timing = getattr(result, "_timing", None) or {}
-        if timing:
-            norm_ms = timing.get("normalise_ms", 0.0)
-            ent_ms = timing.get("entity_ms", 0.0)
-            r_ms = timing.get("route_ms", timing.get("routing_ms", 0.0))
-            ret_ms = timing.get("retrieve_ms", timing.get("retrieval_ms", 0.0))
-            vec_ms = timing.get("vector_search_ms", 0.0)
-            kw_ms = timing.get("keyword_search_ms", 0.0)
-            rr_ms = timing.get("rerank_ms", 0.0)
-            s_ms = timing.get("sql_ms", 0.0)
-            comp_ms = timing.get("compose_ms", 0.0)
-            m_ms = timing.get("llm_ms", timing.get("model_ms", 0.0))
-            v_ms = timing.get("validate_ms", timing.get("validation_ms", 0.0))
-            fb_ms = timing.get("fallback_ms", timing.get("refusal_ms", 0.0))
-            t_ms = timing.get("total_ms", 0.0)
-            timing_header = (
-                f"normalise={norm_ms:.1f}ms, entity={ent_ms:.1f}ms, route={r_ms:.1f}ms, "
-                f"retrieve={ret_ms:.1f}ms, vector_search={vec_ms:.1f}ms, keyword_search={kw_ms:.1f}ms, "
-                f"rerank={rr_ms:.1f}ms, sql={s_ms:.1f}ms, compose={comp_ms:.1f}ms, "
-                f"llm={m_ms:.1f}ms, validate={v_ms:.1f}ms, fallback={fb_ms:.1f}ms, "
-                f"routing={r_ms:.1f}ms, retrieval={ret_ms:.1f}ms, model={m_ms:.1f}ms, "
-                f"validation={v_ms:.1f}ms, refusal={fb_ms:.1f}ms, total={t_ms:.1f}ms"
-            )
-        else:
-            timing_header = (
-                "normalise=0.0ms, entity=0.0ms, route=0.0ms, retrieve=0.0ms, vector_search=0.0ms, "
-                "keyword_search=0.0ms, rerank=0.0ms, sql=0.0ms, compose=0.0ms, llm=0.0ms, "
-                "validate=0.0ms, fallback=0.0ms, routing=0.0ms, retrieval=0.0ms, model=0.0ms, "
-                "validation=0.0ms, refusal=0.0ms, total=0.0ms"
-            )
+        norm_ms = timing.get("normalise_ms", 0.0)
+        ent_ms = timing.get("entity_ms", 0.0)
+        r_ms = timing.get("route_ms", timing.get("routing_ms", 0.0))
+        ret_ms = timing.get("retrieve_ms", timing.get("retrieval_ms", 0.0))
+        vec_ms = timing.get("vector_search_ms", 0.0)
+        kw_ms = timing.get("keyword_search_ms", 0.0)
+        rr_ms = timing.get("rerank_ms", 0.0)
+        s_ms = timing.get("sql_ms", 0.0)
+        comp_ms = timing.get("compose_ms", 0.0)
+        m_ms = timing.get("llm_ms", timing.get("model_ms", 0.0))
+        v_ms = timing.get("validate_ms", timing.get("validation_ms", 0.0))
+        fb_ms = timing.get("fallback_ms", timing.get("refusal_ms", 0.0))
+        ct_ms = timing.get("closest_topics_ms", 0.0)
+        req_log_ms = timing.get("request_log_ms", 0.0)
+        t_ms = timing.get("total_ms", 0.0)
+
+        t_log_0 = time.perf_counter()
+        logger.info("[%s] Request finished; assembling response headers", request_id)
+        api_log_ms = max(0.01, round((time.perf_counter() - t_log_0) * 1000.0, 2))
+
+        timing_header = (
+            f"normalise={norm_ms:.1f}ms, entity={ent_ms:.1f}ms, route={r_ms:.1f}ms, "
+            f"retrieve={ret_ms:.1f}ms, vector_search={vec_ms:.1f}ms, keyword_search={kw_ms:.1f}ms, "
+            f"rerank={rr_ms:.1f}ms, sql={s_ms:.1f}ms, compose={comp_ms:.1f}ms, "
+            f"llm={m_ms:.1f}ms, validate={v_ms:.1f}ms, fallback={fb_ms:.1f}ms, "
+            f"closest-topics={ct_ms:.1f}ms, request-log={req_log_ms:.1f}ms, "
+            f"serialisation={ser_ms:.1f}ms, logging={api_log_ms:.1f}ms, "
+            f"routing={r_ms:.1f}ms, retrieval={ret_ms:.1f}ms, model={m_ms:.1f}ms, "
+            f"validation={v_ms:.1f}ms, refusal={fb_ms:.1f}ms, total={t_ms:.1f}ms"
+        )
 
         response.headers["X-Timing"] = timing_header
         logger.info("[%s] Request timing: %s", request_id, timing_header)
@@ -191,15 +211,19 @@ async def ask_question(request: AskRequest, raw_request: Request, response: Resp
         if getattr(result, "query_type", None) == "DEGRADED_MODE" or "degraded mode" in result.answer.lower():
             response.headers["X-Degraded"] = "llm_unavailable"
 
-        # Track cold start time on first answer
+        # Track cold start time on first answer if not already established
         global _TIME_TO_FIRST_ANSWER
         if _TIME_TO_FIRST_ANSWER is None:
             with _COLD_START_LOCK:
                 if _TIME_TO_FIRST_ANSWER is None:
-                    import time
                     try:
-                        from app.main import STARTUP_TIME
-                        _TIME_TO_FIRST_ANSWER = round(time.time() - STARTUP_TIME, 2)
+                        from app.core.readiness import get_warmup_seconds
+                        warm_sec = get_warmup_seconds()
+                        if warm_sec is not None:
+                            _TIME_TO_FIRST_ANSWER = warm_sec
+                        else:
+                            from app.main import STARTUP_TIME
+                            _TIME_TO_FIRST_ANSWER = round(time.time() - STARTUP_TIME, 2)
                         logger.info("Cold start complete. Time to first answer: %.2fs", _TIME_TO_FIRST_ANSWER)
                     except Exception as e:
                         logger.debug("Could not record cold start time: %s", e)

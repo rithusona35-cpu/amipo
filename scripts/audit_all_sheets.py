@@ -1,10 +1,11 @@
+import os
 import openpyxl
 from pathlib import Path
 from collections import Counter
 import re
 from datetime import datetime
 
-dl_dir = Path("C:/Users/AnbuRithu/Downloads")
+dl_dir = Path(os.environ.get("DOWNLOADS_DIR", Path.home() / "Downloads"))
 files = [
     ("Year 1", "First_year_UG_Admitted_Students_Nominal_Roll_2026_-_2027_SYNTHETIC_10500.xlsx"),
     ("Year 2", "Second_year_UG_Students_Nominal_Roll_2026_-_2027_SYNTHETIC.xlsx"),

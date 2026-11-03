@@ -1,5 +1,6 @@
+import os
 ﻿import sys
-sys.path.insert(0, r"C:/Users/AnbuRithu/OneDrive/Desktop/NCCT-Ecosystem-GitHub-Ready/backend")
+sys.path.insert(0, os.environ.get("NCCT_TARGET", ""))
 from app.database import SessionLocal
 from app.models import Attendance, QuizAttempt, Quiz
 from app.routers.lms import seed_sample_quiz_if_needed

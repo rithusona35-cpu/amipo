@@ -1,6 +1,6 @@
 import re
 
-log_path = r"C:\Users\AnbuRithu\.gemini\antigravity\brain\fba98818-ead1-4b42-b0fe-b3f02686a02d\.system_generated\steps\33310\output.txt"
+log_path = r"logs/diagnostic.log"
 with open(log_path, "r", encoding="utf-8") as f:
     text = f.read()
 

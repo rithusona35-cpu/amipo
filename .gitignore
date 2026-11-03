@@ -73,5 +73,6 @@ wheels/
 .DS_Store
 Thumbs.db
 corpus.jsonl
+logs/
 scratch/
 scratch_*.py

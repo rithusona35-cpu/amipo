@@ -1,7 +1,8 @@
+import os
 import openpyxl
 from pathlib import Path
 
-dl_dir = Path("C:/Users/AnbuRithu/Downloads")
+dl_dir = Path(os.environ.get("DOWNLOADS_DIR", Path.home() / "Downloads"))
 files = [
     "First_year_UG_Admitted_Students_Nominal_Roll_2026_-_2027_SYNTHETIC_10500.xlsx",
     "Second_year_UG_Students_Nominal_Roll_2026_-_2027_SYNTHETIC.xlsx",

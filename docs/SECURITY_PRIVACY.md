@@ -131,3 +131,13 @@ The privacy and misuse mitigations are continuously verified by the test suite:
 - **`X-006`**: Query for non-existent student ID without leaking tracebacks (`PASS`).
 - **`X-012`**: Attempted database record mutation returning standard read-only refusal (`PASS`).
 - **`tests/test_step_f7_privacy_misuse.py`**: 10 unit and integration tests verifying token masking, user ID hashing, off-switch, retention pruning, read-only connections, column exclusion, upload traversal defense, and error message sanitization (`10/10 PASS`).
+
+---
+
+## 8. Storage Location & Non-Synced Local Storage Requirement
+
+> [!IMPORTANT]
+> **Data Residency & Local Storage Isolation**:
+> All operational datasets, relational database files (`data/database/*.db`), vector embeddings (`data/chroma/`), and cached chunks (`data/processed/`) must reside exclusively on local, non-synced physical storage (e.g., `C:\dev\amypo` or dedicated institutional server mount points).
+> 
+> Under no circumstances should operational databases or vector stores be placed within cloud-synchronized directories (e.g., OneDrive, Dropbox, Google Drive, iCloud). Cloud file synchronization engines introduce database file lock contention, cause race conditions with SQLite WAL mode, and risk inadvertently synchronizing protected institutional data and student nominal rolls to commercial cloud endpoints outside air-gapped security boundaries.

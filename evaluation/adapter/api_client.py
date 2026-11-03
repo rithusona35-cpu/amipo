@@ -30,15 +30,21 @@ class ApiEvaluationAdapter:
         self.session = requests.Session()
 
     def check_health(self) -> bool:
-        """Verifies if the API server is healthy and responding."""
+        """Verifies if the API server is ready and responding."""
         try:
+            ready_url = self.endpoint_url.replace("/ask", "/ready")
+            resp = self.session.get(ready_url, timeout=5)
+            if resp.status_code == 200:
+                data = resp.json()
+                return data.get("status") in ("ready", "ok")
+            # Fallback to /health
             health_url = self.endpoint_url.replace("/ask", "/health")
             resp = self.session.get(health_url, timeout=5)
             if resp.status_code == 200:
                 data = resp.json()
                 return data.get("status") in ("healthy", "ready", "ok")
         except Exception as exc:
-            logger.warning("API health check failed at %s: %s", self.endpoint_url, exc)
+            logger.warning("API health/ready check failed at %s: %s", self.endpoint_url, exc)
         return False
 
     def answer_question(

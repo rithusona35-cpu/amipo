@@ -22,10 +22,12 @@ import pandas as pd
 random.seed(42)
 
 # Source and target paths
-RAW_EXCEL_PATH = Path(r"C:\Users\AnbuRithu\Downloads\First year UG Admitted Students Nominal Roll 2026 - 2027.xlsx")
+import os
+DOWNLOADS_DIR = Path(os.environ.get("DOWNLOADS_DIR", Path.home() / "Downloads"))
+RAW_EXCEL_PATH = Path(os.environ.get("RAW_NOMINAL_ROLL_PATH", DOWNLOADS_DIR / "First year UG Admitted Students Nominal Roll 2026 - 2027.xlsx"))
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_EXCEL_LOCAL = PROJECT_ROOT / "data" / "database" / "First_year_UG_Admitted_Students_Nominal_Roll_2026_2027_SYNTHETIC.xlsx"
-OUTPUT_EXCEL_DOWNLOADS = Path(r"C:\Users\AnbuRithu\Downloads\First year UG Admitted Students Nominal Roll 2026 - 2027_SYNTHETIC.xlsx")
+OUTPUT_EXCEL_DOWNLOADS = DOWNLOADS_DIR / "First year UG Admitted Students Nominal Roll 2026 - 2027_SYNTHETIC.xlsx"
 OUTPUT_CSV = PROJECT_ROOT / "data" / "database" / "admitted_students_nominal_roll_2026_2027.csv"
 
 # Diverse synthetic Indian names

@@ -621,15 +621,19 @@ def _finalize_response(
     timings_copy["validation_ms"] = timings_copy["validate_ms"]
     timings_copy["refusal_ms"] = timings_copy["fallback_ms"]
 
-    setattr(resp, "_timing", timings_copy)
-    if refusal_reason is not None:
-        setattr(resp, "_refusal_reason", refusal_reason)
+    t_ct_0 = time.perf_counter()
     if getattr(resp, "_closest_topics", None) is None:
         try:
             from app.core.capabilities import compute_closest_topics
             setattr(resp, "_closest_topics", compute_closest_topics(question_for_topics or "", top_k=3))
         except Exception:
             pass
+    t_ct_ms = (time.perf_counter() - t_ct_0) * 1000.0
+    timings_copy["closest_topics_ms"] = round(t_ct_ms, 2)
+
+    setattr(resp, "_timing", timings_copy)
+    if refusal_reason is not None:
+        setattr(resp, "_refusal_reason", refusal_reason)
     return resp
 
 
@@ -2264,6 +2268,7 @@ def answer_question(
         outcome = "refusal" if is_refusal else "success"
         if route == "ERROR":
             outcome = "error"
+        t_log_0 = time.perf_counter()
         try:
             from app.core.privacy import record_runtime_query_log
             record_runtime_query_log(
@@ -2276,3 +2281,9 @@ def answer_question(
             )
         except Exception as log_exc:
             logger.warning("[%s] Failed to record runtime query log: %s", req_id, log_exc)
+        t_log_ms = (time.perf_counter() - t_log_0) * 1000.0
+        if response is not None:
+            t_dict = getattr(response, "_timing", None)
+            if t_dict is not None:
+                t_dict["request_log_ms"] = round(t_log_ms, 2)
+                t_dict["total_ms"] = round((time.perf_counter() - t_start) * 1000.0, 2)
