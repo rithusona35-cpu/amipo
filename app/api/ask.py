@@ -23,7 +23,6 @@ _COLD_START_LOCK = threading.Lock()
 
 def get_time_to_first_answer() -> Optional[float]:
     """Returns elapsed seconds from server startup to completion of first answer."""
-    global _TIME_TO_FIRST_ANSWER
     if _TIME_TO_FIRST_ANSWER is not None:
         return _TIME_TO_FIRST_ANSWER
     try:

@@ -12,7 +12,7 @@ Guarantees:
 
 import logging
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from app.core.config import settings
 from app.database.query_templates import QueryResult

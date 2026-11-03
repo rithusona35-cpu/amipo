@@ -41,7 +41,6 @@ def reset_readiness() -> None:
 
 def set_component_status(component: str, status: str) -> None:
     """Updates status for a specific warm-up component."""
-    global _COMPONENTS_STATUS
     _COMPONENTS_STATUS[component] = status
     logger.debug("Component '%s' warm-up status: %s", component, status)
 

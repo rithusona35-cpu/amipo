@@ -6,11 +6,14 @@ Provides:
 3. Allow-lists of permitted views, columns, and aggregate functions.
 """
 
+import logging
 from typing import Dict, List, Optional, Set
 import sqlite3
 from pathlib import Path
 
 from app.database.init_db import get_db_connection
+
+logger = logging.getLogger(__name__)
 
 # Canonical SQL view statements
 CANONICAL_VIEW_DEFINITIONS = [
