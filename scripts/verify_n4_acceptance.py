@@ -10,7 +10,10 @@ Workflow:
 
 from pathlib import Path
 import json
-import pymupdf as fitz
+try:
+    import pymupdf as fitz
+except ImportError:
+    import fitz  # type: ignore
 from fastapi.testclient import TestClient
 
 from app.main import app

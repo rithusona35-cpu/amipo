@@ -1,8 +1,18 @@
 """Pytest configuration and session fixtures for institutional QA test suite."""
 
 import re
+import sys
 import pytest
 from app.llm.ollama_client import OllamaClient
+
+try:
+    import pymupdf  # noqa: F401
+except ImportError:
+    try:
+        import fitz  # type: ignore
+        sys.modules["pymupdf"] = fitz
+    except ImportError:
+        pass
 
 
 def pytest_configure(config):

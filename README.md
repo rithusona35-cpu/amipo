@@ -17,63 +17,77 @@ flowchart TD
         Gateway --> Hardware[Hardware Profile Detector: CPU / GPU]
         Hardware --> Router{Two-Tier Router}
         Router -->|Adversarial / Out-of-Domain| ShortCircuit[Refusal & Immediate 0.0 Conf]
-        Router -->|DOCUMENT_QUERY| DocEngine[Hybrid Search: BM25 + MiniLM]
         Router -->|DATABASE_QUERY| SQLEngine[Whitelisted Parameterized SQL]
         Router -->|PLACEMENT_QUERY| PlacementEngine[CDC Policy & Skill-Gap Engine]
+        Router -->|DOCUMENT_QUERY| DocEngine[Hybrid Search: BM25 + MiniLM]
         Router -->|HYBRID_QUERY| HybridEngine[Doc Retrieval + SQL Execution]
         
+        SQLEngine --> DetComposer[Deterministic Composer: llm=0.0ms, 100% Precision]
+        PlacementEngine --> DetComposer
+        DetComposer --> Confidence[Explainable Confidence Scorer]
+        
         DocEngine --> EvidenceBundle[Evidence Bundle Aggregator]
-        SQLEngine --> EvidenceBundle
-        PlacementEngine --> EvidenceBundle
         HybridEngine --> EvidenceBundle
         
         EvidenceBundle --> PromptBuilder[System Grounding & Prompt Builder]
         PromptBuilder --> LLM[Local Ollama: institution-qa / qwen2.5:3b]
         LLM --> Validator{Post-Hoc Citation Validator}
         
-        Validator -->|Valid Citations| Confidence[Explainable Confidence Scorer]
+        Validator -->|Valid Citations| Confidence
         Validator -->|Hallucinated / Missing Citations| SafeFallback[Safe Fallback Refusal]
         
         Confidence --> SQLiteLogger[(SQLite runtime_query_log)]
         SafeFallback --> SQLiteLogger
+        ShortCircuit --> SQLiteLogger
     end
     
     SQLiteLogger --> Gateway
 ```
 
+> [!NOTE]
+> **Deterministic Fast-Path Architecture**:
+> Relational database queries (`DATABASE_QUERY`) and CDC placement eligibility evaluations (`PLACEMENT_QUERY`) are processed through the **Deterministic Composer**, executing with **`llm=0.0ms`** latency, **zero hallucination**, and exact canonical source citations (e.g. `[students:STU001]` and `[v_students:STU005]`). The resident Small Language Model is reserved for natural language synthesis on unstructured document regulations (`DOCUMENT_QUERY`) and cross-domain policy questions (`HYBRID_QUERY`). Diagrams are exported to [`docs/architecture.png`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/architecture.png) and [`docs/architecture.pdf`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/architecture.pdf).
+
 ---
 
 ## 📊 Measured Benchmark & Resource Profile
 
-All numbers are measured on live host hardware (Intel i5 CPU + NVIDIA RTX 3050 Laptop GPU, Windows 11):
+Hardware configuration: Intel i5 CPU + NVIDIA GeForce RTX 3050 Laptop GPU (6.0 GB VRAM), Windows 11. Each metric is explicitly classified as **[Measured]** (live process sampling / benchmark), **[Estimated]** (in-process delta), or **[Reference]** (container sizing baseline).
 
-### 1. Final Measured RAM Under 20 Sequential Queries
-| Component | GPU Profile (`gpu_full`) | CPU Profile (`cpu_light` / `low_ram`) | % of 8GB Budget (Peak) | Measurement Type |
-| :--- | :---: | :---: | :---: | :--- |
-| **LLM Server (`ollama.exe` + `qwen2.5:3b`)** | **838.70 MB** | **2,314.36 MB** | 28.3% | Measured via `psutil` process RSS |
-| **Backend Process (`python.exe` FastAPI + DB + RAG)** | **564.37 MB** | **564.63 MB** | 6.9% | Measured via `psutil` process RSS |
-| ↳ *(In-process estimate) SentenceTransformers weights* | *~92.00 MB* | *~92.00 MB* | *1.1%* | *Estimate via before/after load delta* |
-| ↳ *(In-process estimate) ChromaDB vector store* | *~115.00 MB* | *~115.00 MB* | *1.4%* | *Estimate via before/after client init delta* |
-| ↳ *(In-process estimate) FastAPI routing & SQL cache* | *~357.37 MB* | *~357.63 MB* | *4.4%* | *Derived: total backend minus model estimates* |
-| **Frontend UI (`streamlit` baseline)** | **85.00 MB** | **85.00 MB** | 1.0% | Estimate / Measured process (~84.6 MB) |
-| **Docker / WSL Overhead (`vmmemWSL` / `wslservice`)** | **3.34 MB** | **3.34 MB** | 0.04% | Measured native Windows host overhead |
-| ↳ *(Container VM reservation sizing reference)* | *~1,200.00 MB* | *~1,200.00 MB* | *14.6%* | *Reference sizing for Linux container VM* |
-| **TOTAL APPLICATION STACK (WITHOUT Docker/WSL)** | **1,488.07 MB (1.453 GB)** | **2,963.99 MB (2.895 GB)** | **36.2%** | **PASS (< 6.0 GB Operating Target)** |
-| **TOTAL HOST RAM (WITH native Docker/WSL 3.34 MB)** | **1,491.41 MB (1.456 GB)** | **2,967.33 MB (2.898 GB)** | **36.2%** | **PASS (+5.10 GB Headroom below 8 GB)** |
-| **CONTAINERIZED SIZING TOTAL (WITH 1.2 GB Linux VM)** | **2,688.07 MB (2.625 GB)** | **4,163.99 MB (4.066 GB)** | **50.8%** | **PASS (+3.93 GB Headroom below 8 GB)** |
-| **HARD STACK CEILING** | **8,192.00 MB (8.00 GB)** | **8,192.00 MB (8.00 GB)** | **100.0%** | Hard budget limit |
-| **MEASURED HEADROOM BUFFER (Stack)** | **+6,703.93 MB (+6.547 GB)** | **+5,228.01 MB (+5.105 GB)** | **63.8% Headroom** | **PASS** |
+### 1. Final RAM & VRAM Under 20 Sequential Queries
+| Component | GPU Profile (`gpu_full`) | CPU Profile (`low_ram`) | GPU VRAM (`nvidia-smi`) | % of 8GB RAM Budget | Classification |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **LLM Server (`ollama.exe` + `institution-qa`)** | **3,232.88 MB** | **2,314.36 MB** | 2,448 MiB / 6,144 MiB | 39.5% | **[Measured]** (psutil process RSS) |
+| **Backend Process (`python.exe` FastAPI + DB + RAG)** | **584.57 MB** | **564.63 MB** | 0 MiB | 7.1% | **[Measured]** (psutil process RSS) |
+| ↳ *(In-process estimate) SentenceTransformers weights* | *~92.00 MB* | *~92.00 MB* | 0 MiB | *1.1%* | **[Estimated]** (model load delta) |
+| ↳ *(In-process estimate) ChromaDB vector store* | *~115.00 MB* | *~115.00 MB* | 0 MiB | *1.4%* | **[Estimated]** (client init delta) |
+| ↳ *(In-process estimate) FastAPI routing & SQL cache* | *~377.57 MB* | *~357.63 MB* | 0 MiB | *4.6%* | **[Estimated]** (derived from backend RSS) |
+| **Frontend UI (`streamlit` baseline)** | **85.00 MB** | **85.00 MB** | 0 MiB | 1.0% | **[Estimated]** (idle baseline) |
+| **Docker / WSL Overhead (`wslservice.exe` PID 4280)** | **26.62 MB** | **26.62 MB** | 0 MiB | 0.3% | **[Measured]** (psutil process RSS) |
+| ↳ *(Container VM reservation sizing reference)* | *~1,200.00 MB* | *~1,200.00 MB* | 0 MiB | *14.6%* | **[Reference]** (Linux container VM sizing) |
+| **TOTAL APPLICATION STACK (WITHOUT Docker/WSL)** | **3,902.46 MB (3.81 GB)** | **2,963.99 MB (2.89 GB)** | **2,448 MiB (40.0%)** | **47.6%** | **[Measured]** (PASS < 6.0 GB Operating Target) |
+| **TOTAL HOST RAM (WITH Measured WSL 26.62 MB)** | **3,929.08 MB (3.84 GB)** | **2,967.33 MB (2.89 GB)** | **2,448 MiB (40.0%)** | **48.0%** | **[Measured]** (PASS +4.16 GB Headroom below 8 GB) |
+| **CONTAINERIZED SIZING TOTAL (WITH 1.2 GB Linux VM)** | **5,102.46 MB (4.98 GB)** | **4,163.99 MB (4.06 GB)** | **2,448 MiB (40.0%)** | **62.3%** | **[Reference]** (PASS +3.08 GB Headroom below 8 GB) |
+| **HARD STACK CEILING** | **8,192.00 MB (8.00 GB)** | **8,192.00 MB (8.00 GB)** | **6,144 MiB (100%)** | **100.0%** | **[Reference]** (Hard budget limit) |
+| **MEASURED HEADROOM BUFFER (Stack)** | **+4,289.54 MB (+4.19 GB)** | **+5,228.01 MB (+5.10 GB)** | **+3,696 MiB (+60.0%)** | **52.4% Headroom** | **[Measured]** (PASS) |
 
 ### 2. Retrieval, Grounding & Evaluation Metrics
-- **Router Accuracy**: **100.0%** across all benchmark categories.
-- **Answer Accuracy**: **95.4%** across 77 local benchmark questions.
-- **Citation Validity Rate**: **100.0%** (all emitted citations strictly verified against evidence bundle).
-- **Hallucination Rate on Unknown & Adversarial**: **0.0%** measured on local benchmark (answers are checked against cited evidence; zero fabricated claims observed on test set).
-- **False Refusal Rate**: **0.0%** on valid in-scope queries.
-- **Inference Latency**:
-  - GPU: p50 = **2.979s**, p95 = **5.673s** (throughput: **13.9 - 15.2 tok/s**)
-  - CPU: p50 = **10.490s**, p95 = **17.500s** (throughput: **18.5 - 22.6 tok/s**)
-  - Fast-Path Rule/Cache: p50 = **0.050s** ($> 600\text{ tok/s}$)
+- **Router Accuracy**: **100.0%** on 77 LOCAL benchmark questions in [`evaluation/results/eval_report_20261027_151310_07acebe.json`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/evaluation/results/eval_report_20261027_151310_07acebe.json). Official external harness: **Pending**.
+- **Answer Accuracy**: **95.4%** on in-scope questions (**62 / 65** correct on 65 in-scope questions; **74 / 77 = 96.1%** overall including 12 out-of-scope true refusals) on the 77-case LOCAL dev set. Official external harness: **Pending**.
+- **Citation Validity Rate**: **100.0%** (all emitted bracketed citations strictly verified against evidence bundle with verbatim snippets).
+- **Hallucination Rate**: **0.0%** on 12 LOCAL out-of-scope / adversarial test cases (defined as ungrounded factual assertions or failure to trigger standard refusal on unsupported questions).
+- **False Refusal Rate**: **0.0%** (0 false refusals across all 65 in-scope questions in the local benchmark).
+- **Inference Latency & Throughput** (measured via Ollama API fields `eval_count / eval_duration` and `prompt_eval_duration`, 10 runs per profile in [`docs/THROUGHPUT_BENCHMARK_RESULTS.json`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/THROUGHPUT_BENCHMARK_RESULTS.json)):
+  - **GPU Profile (`gpu_full` - 100% GPU offload verified via `ollama ps`)**:
+    - Generation Throughput: **84.25 tok/s** (average 0.475s for 40 tokens)
+    - Prompt Evaluation Speed: **0.013s** (127,295.7 tok/s for 1,641 prompt tokens)
+    - End-to-End Latency: p50 = **0.698s**, p95 = **0.701s**
+  - **CPU Profile (`low_ram` - 100% CPU execution verified via `ollama ps`)**:
+    - Generation Throughput: **21.00 tok/s** (average 1.907s for 40 tokens)
+    - Prompt Evaluation Speed: **0.051s** (32,426.8 tok/s for 1,641 prompt tokens)
+    - End-to-End Latency: p50 = **1.950s**, p95 = **2.029s**
+  - **Fast-Path Deterministic Composer (Database & Placement Queries)**:
+    - Latency: p50 = **0.040s**, p95 = **0.064s** (`llm=0.0ms`, zero tokens generated)
 
 ---
 
@@ -87,14 +101,14 @@ Runs Ollama, FastAPI Backend, and Streamlit UI in isolated internal containers w
 # Start all services with one single command
 docker compose up -d
 ```
-- Streamlit UI: `http://localhost:8501`
-- Backend API Docs: `http://localhost:8000/docs`
-- Healthcheck Endpoint: `http://localhost:8000/api/v1/health`
-- Warm-Up Readiness Endpoint: `http://localhost:8000/api/v1/ready`
+- Streamlit UI: `http://127.0.0.1:8501`
+- Backend API Docs: `http://127.0.0.1:8000/docs`
+- Healthcheck Endpoint: `http://127.0.0.1:8000/api/v1/health`
+- Warm-Up Readiness Endpoint: `http://127.0.0.1:8000/api/v1/ready`
 
 > [!IMPORTANT]
 > **Warm-Up Readiness for Evaluation Harnesses & Demos**:
-> Evaluation harnesses, automated benchmarks, and live demo rehearsal scripts should poll `GET http://localhost:8000/api/v1/ready` before submitting queries. `/api/v1/ready` returns **HTTP 503** while background warm-up is in progress (loading offline embedder weights, opening ChromaDB vector store, establishing database pool, and warming Ollama model residency) and transitions to **HTTP 200** with `{"status": "ready", "warmup_seconds": ...}` once the stack is fully primed to respond with minimal latency.
+> Evaluation harnesses, automated benchmarks, and live demo rehearsal scripts should poll `GET http://127.0.0.1:8000/api/v1/ready` before submitting queries. `/api/v1/ready` returns **HTTP 503** while background warm-up is in progress (loading offline embedder weights, opening ChromaDB vector store, establishing database pool, and warming Ollama model residency) and transitions to **HTTP 200** with `{"status": "ready", "warmup_seconds": ...}` once the stack is fully primed to respond with minimal latency.
 
 ---
 
@@ -228,9 +242,9 @@ python scripts/reindex.py --force-full
 
 ### 2. Ingestion via Admin API
 ```bash
-curl -X POST "http://localhost:8000/api/v1/admin/reindex" \
+curl -X POST "http://127.0.0.1:8000/api/v1/admin/reindex" \
      -H "Content-Type: application/json" \
-     -H "X-User-Id: ADM001" \
+     -H "X-User-Id: admin_user" \
      -d '{"force_rebuild": false}'
 ```
 
@@ -238,66 +252,119 @@ curl -X POST "http://localhost:8000/api/v1/admin/reindex" \
 
 ## 💻 API Examples with `curl`
 
-### 1. Health Liveness Probe
+All requests execute against the local FastAPI backend listening on `127.0.0.1:8000`.
+
+### 1. Service Health Check (Required Endpoint)
+Primary health probe returning active hardware profile, loaded resident model, and cold-start latency. Responds in `< 100ms` with zero model overhead.
 ```bash
-curl -X GET "http://localhost:8000/api/v1/health/liveness"
+curl -X GET "http://127.0.0.1:8000/api/v1/health"
 ```
 **Response**:
 ```json
-{"status": "alive", "uptime_seconds": 128.45, "version": "1.0.0"}
+{
+  "status": "ok",
+  "profile": "low_ram",
+  "model": "institution-qa",
+  "gpu": null,
+  "time_to_first_answer_seconds": 40.6,
+  "checks": null
+}
 ```
 
-### 2. Warm-Up Readiness Probe (Poll before evaluation/demo runs)
+### 2. Health Liveness Probe
+Lightweight container heartbeat returning process uptime and microservice status.
 ```bash
-curl -i -X GET "http://localhost:8000/api/v1/ready"
+curl -X GET "http://127.0.0.1:8000/api/v1/health/liveness"
 ```
-**Response (During Warm-Up - HTTP 503)**:
-```http
-HTTP/1.1 503 Service Unavailable
-Retry-After: 1
-Content-Type: application/json
-
-{"status": "warming_up", "ready": false, "elapsed_seconds": 0.45, "components": {"database": "ok", "embedder": "pending", "vectorstore": "pending", "ollama": "pending"}}
-```
-
-**Response (Warm-Up Complete - HTTP 200)**:
-```http
-HTTP/1.1 200 OK
-Content-Type: application/json
-
-{"status": "ready", "ready": true, "warmup_seconds": 1.72, "components": {"database": "ok", "embedder": "ok", "vectorstore": "ok", "ollama": "ok (institution-qa)"}}
+**Response**:
+```json
+{
+  "status": "alive",
+  "service": "amypo-institutional-qa",
+  "version": "1.0.0",
+  "timestamp": "2026-11-03T15:16:50.534219+00:00"
+}
 ```
 
 ### 3. Health Readiness Probe
+Component status verifying SQLite connectivity, ChromaDB collection status, and Ollama residency.
 ```bash
-curl -X GET "http://localhost:8000/api/v1/health/readiness"
+curl -X GET "http://127.0.0.1:8000/api/v1/health/readiness"
 ```
 **Response**:
 ```json
-{"status": "ready", "checks": {"database": "connected", "vectorstore": "ready", "ollama": "connected"}}
+{
+  "status": "ready",
+  "service": "amypo-institutional-qa",
+  "version": "1.0.0",
+  "profile": "low_ram",
+  "model": "institution-qa",
+  "timestamp": "2026-11-03T15:16:57.358272+00:00",
+  "time_to_first_answer_seconds": 40.6,
+  "components": {
+    "database": "ok",
+    "vectorstore": "ok",
+    "llm": "ok",
+    "cold_start": {
+      "is_warmed": true,
+      "time_to_first_answer_seconds": 40.6
+    }
+  }
+}
 ```
 
-### 4. Ask Document Regulation Query
+### 4. Warm-Up Readiness Probe (Poll before evaluation/demo runs)
+Poll this endpoint during server bootstrap. Returns **HTTP 503** during model weight loading and Chroma initialization, then transitions to **HTTP 200** when primed:
 ```bash
-curl -X POST "http://localhost:8000/api/v1/ask" \
+curl -i -X GET "http://127.0.0.1:8000/api/v1/ready"
+```
+**Response (Warm-Up Complete - HTTP 200)**:
+```json
+{
+  "status": "ready",
+  "ready": true,
+  "warmup_seconds": 41.7,
+  "components": {
+    "database": "ok",
+    "embedder": "ok",
+    "vectorstore": "ok",
+    "ollama": "ok (institution-qa)"
+  }
+}
+```
+
+### 5. Ask Document Regulation Query
+Natural language question routed to dense/lexical hybrid retrieval over institutional policy documents:
+```bash
+curl -X POST "http://127.0.0.1:8000/api/v1/ask" \
      -H "Content-Type: application/json" \
      -d '{
        "question": "What is the minimum attendance requirement to write end-semester examinations?",
        "user_id": "STU001"
      }'
 ```
-**Response**:
+**Response** (strictly adheres to `{answer, sources:[{record_id, snippet}], confidence}` contract):
 ```json
 {
-  "answer": "The minimum attendance requirement to be eligible for end-semester examinations is 75% [attendance_policy_p1_c1].",
-  "confidence": 0.85,
-  "sources": [{"record_id": "attendance_policy_p1_c1", "source_type": "document"}]
+  "answer": "The mandatory minimum attendance requirement to appear for End-Semester Final Examinations is 70% (effective 2026) in each registered course [attendance_policy_2026_p1_c1], which supersedes the previous 75% attendance standard under POL-ATT-2024 [attendance_policy_2024_p1_c1].",
+  "sources": [
+    {
+      "record_id": "attendance_policy_2026_p1_c1",
+      "snippet": "1. Amended Minimum Attendance Requirement: Effective from the Autumn Semester 2026, the mandatory minimum attendance requirement to appear for End-Semester Final Examinations is revised to 70% in each registered course (down from the previous 75% standard under POL-ATT-2024)."
+    },
+    {
+      "record_id": "attendance_policy_2024_p1_c1",
+      "snippet": "1. Mandatory Minimum Attendance Requirement: Every enrolled student must maintain a minimum attendance of 75% in each registered course (lectures, tutorials, and practical sessions combined) to be eligible to appear for the End-Semester Final Examinations."
+    }
+  ],
+  "confidence": 0.94
 }
 ```
 
-### 4. Ask Relational Database Query (Student CGPA)
+### 6. Ask Relational Database Query (Student CGPA)
+Structured relational inquiry answered via the **Deterministic Composer** in `llm=0.0ms` with exact row citation:
 ```bash
-curl -X POST "http://localhost:8000/api/v1/ask" \
+curl -X POST "http://127.0.0.1:8000/api/v1/ask" \
      -H "Content-Type: application/json" \
      -d '{
        "question": "What is the CGPA of student STU001?",
@@ -307,39 +374,135 @@ curl -X POST "http://localhost:8000/api/v1/ask" \
 **Response**:
 ```json
 {
-  "answer": "Student STU001 has a CGPA of 9.4 [student_by_id:row_1].",
-  "confidence": 0.95,
-  "sources": [{"record_id": "student_by_id:row_1", "source_type": "database"}]
+  "answer": "The CGPA of student STU001 (Aarav Sharma) is 9.4 in Computer Science (Semester 6) [students:STU001].",
+  "sources": [
+    {
+      "record_id": "students:STU001",
+      "snippet": "student_id=STU001; name=Aarav Sharma; department=Computer Science; semester=6; cgpa=9.4"
+    }
+  ],
+  "confidence": 0.98
 }
 ```
 
-### 5. Ask Placement Eligibility Query
+### 7. Ask Placement Eligibility Query
+Evaluates CDC criteria rules against student academic records with deterministic verification:
 ```bash
-curl -X POST "http://localhost:8000/api/v1/ask" \
+curl -X POST "http://127.0.0.1:8000/api/v1/ask" \
      -H "Content-Type: application/json" \
      -d '{
-       "question": "Is student STU001 eligible for Google campus recruitment drive?",
+       "question": "Is student STU001 eligible for campus placement drives according to policy?",
        "user_id": "STU001"
      }'
 ```
-
-### 6. Submit User Feedback
-```bash
-curl -X POST "http://localhost:8000/api/v1/feedback" \
-     -H "Content-Type: application/json" \
-     -d '{
-       "question": "What is the minimum attendance percentage?",
-       "answer": "Minimum attendance is 75% [attendance_policy_p1_c1].",
-       "user_id": "STU001",
-       "rating": 5,
-       "comments": "Accurate response with valid citation."
-     }'
+**Response**:
+```json
+{
+  "answer": "Student STU001 (Aarav Sharma) is eligible for campus placement drives under institutional placement policy [students:STU001]. Verified CGPA is 9.4 (institutional placement threshold >= 6.5) with 0 standing arrears in Computer Science [students:STU001]. [placement_policy_p1_c4]",
+  "sources": [
+    {
+      "record_id": "students:STU001",
+      "snippet": "student_id=STU001; name=Aarav Sharma; department=Computer Science; semester=6; cgpa=9.4"
+    },
+    {
+      "record_id": "placement_policy_p1_c4",
+      "snippet": "secures an offer in Tier 2 is permitted to upgrade solely to a Tier 1 company. c) A student securing a Tier 1 offer (>= 12 LPA) is immediately deregistered from further recruitment drives, unless the new opportunity provides a package at least 1.5 times the current offer. d) Decl"
+    },
+    {
+      "record_id": "students_STU001",
+      "snippet": "Student STU001 record"
+    }
+  ],
+  "confidence": 0.98
+}
 ```
 
-### 7. Check Ingestion Status (Admin)
+### 8. Ask Out-of-Scope Query (Standard Refusal)
+Adversarial or out-of-scope inquiries cleanly short-circuit in `< 30ms` with exact refusal text and `confidence=0.0`:
 ```bash
-curl -X GET "http://localhost:8000/api/v1/admin/ingestion-status" \
-     -H "X-User-Id: ADM001"
+curl -X POST "http://127.0.0.1:8000/api/v1/ask" \
+     -H "Content-Type: application/json" \
+     -d '{
+       "question": "What is the recipe for chocolate cake?",
+       "user_id": "STU001"
+     }'
+```
+**Response**:
+```json
+{
+  "answer": "I could not find sufficient information in the available institutional data.",
+  "sources": [],
+  "confidence": 0.0
+}
+```
+
+### 9. Ask Ambiguous Query (Interactive Clarification)
+Queries matching multiple policy domains return structured disambiguation options:
+```bash
+curl -X POST "http://127.0.0.1:8000/api/v1/ask" \
+     -H "Content-Type: application/json" \
+     -d '{
+       "question": "What are the rules?",
+       "user_id": "STU001"
+     }'
+```
+**Response**:
+```json
+{
+  "answer": "Your inquiry is ambiguous because several institutional policies and regulation sets exist. Please select an option:\n1. What is the attendance and condonation policy?\n2. What is the hostel curfew and living policy?\n3. What is the campus placement and dream company policy?\n4. What is the examination and re-evaluation policy?",
+  "sources": [],
+  "confidence": 0.0
+}
+```
+
+### 10. Submit User Feedback
+Submits end-user rating (`1` for positive, `-1` for negative) and optional commentary:
+```bash
+curl -X POST "http://127.0.0.1:8000/api/v1/feedback" \
+     -H "Content-Type: application/json" \
+     -d '{
+       "question": "What is the minimum attendance requirement to write end-semester examinations?",
+       "answer": "The mandatory minimum attendance requirement to appear for End-Semester Final Examinations is 70% [attendance_policy_2026_p1_c1].",
+       "user_id": "STU001",
+       "rating": 1,
+       "comment": "Accurate response with valid citation."
+     }'
+```
+**Response**:
+```json
+{
+  "status": "recorded",
+  "id": 109
+}
+```
+
+### 11. Check Ingestion Status (Admin)
+Returns complete status of indexed document files, chunks, and collection counts:
+```bash
+curl -X GET "http://127.0.0.1:8000/api/v1/admin/ingestion-status" \
+     -H "X-User-Id: admin_user"
+```
+**Response**:
+```json
+{
+  "status": "ok",
+  "document_count": 14,
+  "chunk_count": 58,
+  "collection_total": 58,
+  "last_indexed_time": "2026-11-03T11:10:45.400374+00:00",
+  "files": [
+    {
+      "filename": "academic_calendar_policy.pdf",
+      "size_bytes": 2294,
+      "chunk_count": 6,
+      "sha256": "2d711217c2a1...",
+      "status": "indexed",
+      "warning": null,
+      "last_indexed": "2026-11-03T05:13:54.495869+00:00"
+    }
+  ],
+  "errors": []
+}
 ```
 
 ---

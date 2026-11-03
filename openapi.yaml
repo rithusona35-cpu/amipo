@@ -43,6 +43,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ready:
+    get:
+      tags:
+      - Health
+      summary: Warm-up readiness probe
+      description: 'Additive readiness endpoint for Step READY.
+
+
+        Returns HTTP 503 until warm-up is finished (embedder loaded, vector store
+        opened,
+
+        Ollama model loaded, and one tiny generation completed). Returns HTTP 200
+        once ready
+
+        with the measured warm-up seconds.'
+      operationId: ready_probe_api_v1_ready_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Ready Probe Api V1 Ready Get
   /api/v1/health/liveness:
     get:
       tags:

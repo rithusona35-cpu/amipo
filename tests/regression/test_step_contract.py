@@ -40,6 +40,8 @@ def test_ask_body_json_schema_exact_keys():
         assert isinstance(data_db["answer"], str)
         assert isinstance(data_db["sources"], list)
         assert isinstance(data_db["confidence"], (int, float))
+        for s in data_db["sources"]:
+            assert set(s.keys()) == {"record_id", "snippet"}, f"Source must have only record_id and snippet, got {set(s.keys())}"
 
         # Test 2: Refusal Query
         resp_ref = client.post("/api/v1/ask", json={"question": "What is the capital of France?"})
@@ -47,6 +49,24 @@ def test_ask_body_json_schema_exact_keys():
         data_ref = resp_ref.json()
         assert set(data_ref.keys()) == {"answer", "sources", "confidence"}, (
             f"Expected exactly {{answer, sources, confidence}} on refusal, got {set(data_ref.keys())}"
+        )
+
+        # Test 3: Placement Query
+        resp_pl = client.post("/api/v1/ask", json={"question": "Is student STU001 eligible for campus placement drives according to policy?", "user_id": "STU001"})
+        assert resp_pl.status_code == 200
+        data_pl = resp_pl.json()
+        assert set(data_pl.keys()) == {"answer", "sources", "confidence"}, (
+            f"Expected exactly {{answer, sources, confidence}} on placement query, got {set(data_pl.keys())}"
+        )
+        for s in data_pl["sources"]:
+            assert set(s.keys()) == {"record_id", "snippet"}, f"Source must have only record_id and snippet, got {set(s.keys())}"
+
+        # Test 4: Ambiguous Query
+        resp_amb = client.post("/api/v1/ask", json={"question": "What are the rules?"})
+        assert resp_amb.status_code == 200
+        data_amb = resp_amb.json()
+        assert set(data_amb.keys()) == {"answer", "sources", "confidence"}, (
+            f"Expected exactly {{answer, sources, confidence}} on ambiguous query, got {set(data_amb.keys())}"
         )
 
 

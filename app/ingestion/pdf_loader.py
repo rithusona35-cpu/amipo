@@ -8,8 +8,13 @@ from dataclasses import dataclass, field
 import logging
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+import sys
 
-import pymupdf as fitz  # PyMuPDF
+try:
+    import pymupdf as fitz
+except ImportError:
+    import fitz  # type: ignore
+    sys.modules["pymupdf"] = fitz
 
 logger = logging.getLogger(__name__)
 

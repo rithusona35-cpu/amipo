@@ -113,7 +113,7 @@ def export_all():
                 "body": {
                     "mode": "raw",
                     "raw": json.dumps({
-                        "question": "Is student STU001 eligible for Google campus recruitment drive?",
+                        "question": "Is student STU001 eligible for campus placement drives according to policy?",
                         "user_id": "STU001"
                     }, indent=2),
                     "options": {"raw": {"language": "json"}}
@@ -174,10 +174,10 @@ def export_all():
                     "mode": "raw",
                     "raw": json.dumps({
                         "question": "What is the minimum attendance requirement to write end-semester exams?",
-                        "answer": "Minimum attendance is 75% [attendance_policy_p1_c1].",
+                        "answer": "The mandatory minimum attendance requirement to appear for End-Semester Final Examinations is 70% [attendance_policy_2026_p1_c1].",
                         "user_id": "STU001",
-                        "rating": 5,
-                        "comments": "Accurate response with valid citation."
+                        "rating": 1,
+                        "comment": "Accurate response with valid citation."
                     }, indent=2),
                     "options": {"raw": {"language": "json"}}
                 },
@@ -191,7 +191,7 @@ def export_all():
             "request": {
                 "method": "GET",
                 "header": [
-                    {"key": "X-User-Id", "value": "ADM001", "type": "text"}
+                    {"key": "X-User-Id", "value": "admin_user", "type": "text"}
                 ],
                 "url": {"raw": f"{base_url}/api/v1/admin/ingestion-status", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "ingestion-status"]},
                 "description": "Returns live document count, chunk count, ChromaDB collection count, and manifest."
@@ -205,7 +205,7 @@ def export_all():
                 "method": "POST",
                 "header": [
                     {"key": "Content-Type", "value": "application/json", "type": "text"},
-                    {"key": "X-User-Id", "value": "ADM001", "type": "text"}
+                    {"key": "X-User-Id", "value": "admin_user", "type": "text"}
                 ],
                 "url": {"raw": f"{base_url}/api/v1/admin/reindex", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "reindex"]},
                 "body": {
@@ -223,7 +223,7 @@ def export_all():
             "request": {
                 "method": "POST",
                 "header": [
-                    {"key": "X-User-Id", "value": "ADM001", "type": "text"}
+                    {"key": "X-User-Id", "value": "admin_user", "type": "text"}
                 ],
                 "url": {"raw": f"{base_url}/api/v1/admin/documents", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "documents"]},
                 "body": {

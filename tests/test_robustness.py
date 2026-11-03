@@ -483,7 +483,10 @@ def test_question_10000_char_rejected_cleanly(client):
 
 def test_ingestion_scanned_pdf_handled_with_warning():
     """Scanned PDF with pages but zero extractable text produces a warning without crashing."""
-    import pymupdf as fitz
+    try:
+        import pymupdf as fitz
+    except ImportError:
+        import fitz  # type: ignore
     doc = fitz.open()
     doc.new_page(width=595, height=842)
     pdf_bytes = doc.tobytes()

@@ -2,7 +2,7 @@
 
 > **System Standard**: PS7 Institutional Database & Regulations Question-Answering Assistant  
 > **Guarantees**: 100% Offline Air-Gapped Operation | Zero Third-Party Cloud APIs | Hard < 8.0 GB RAM Ceiling  
-> **Visual Reference**: High-resolution diagrams exported to [`docs/architecture_diagram.png`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/architecture_diagram.png) and vector format [`docs/architecture_diagram.pdf`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/architecture_diagram.pdf).
+> **Visual Reference**: High-resolution diagrams exported to [`docs/architecture.png`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/architecture.png) and vector format [`docs/architecture.pdf`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/architecture.pdf).
 
 ---
 
@@ -11,9 +11,9 @@
 The system provides deterministic, privacy-preserving question answering over unstructured institutional policy documents (PDF, TXT, CSV, MD) and structured relational student records (SQLite). It combines dense-lexical hybrid search, template-constrained SQL, and a resident quantized Small Language Model (SLM) executing strictly on local CPU/GPU hardware.
 
 ### High-Resolution Architecture Diagram
-![Production Architecture Diagram](architecture_diagram.png)
+![Production Architecture Diagram](architecture.png)
 
-The complete end-to-end design integrates **six core system components** augmented by specialized engines for routing, placement verification, canonical data security, and post-hoc citation validation:
+The complete end-to-end design integrates **six core system components** augmented by specialized engines for routing, placement verification, canonical data security, deterministic zero-LLM response composition, and post-hoc citation validation:
 
 ```
 +----------------------------------------------------------------------------------------------------+
@@ -28,17 +28,21 @@ The complete end-to-end design integrates **six core system components** augment
 |                                             [ Placement Engine ]     [ Canonical Views ] [ Hybrid Search ]
 |                                             (CDC Rules/Skills)       (v_* & SQLite 3)    (BM25+ChromaDB)   |
 |                                                     |                       |                   |  |
-|                                                     +-----------------------+-------------------+  |
-|                                                                             |                      |
-|                                                                             v                      |
-|                                                            [ Evidence Bundler & Context ]          |
-|                                                                             |                      |
-|                                                                             v                      |
-|                                                            [ 6. Local LLM: Ollama ]                |
-|                                                            (institution-qa / qwen2.5:3b)           |
-|                                                                             |                      |
-|                                                                             v                      |
-|                                                            [ Grounding & Confidence Validator ]    |
+|                                                     v                       v                   |  |
+|                                             +-------------------------------+                   |  |
+|                                             |    DETERMINISTIC COMPOSER     |                   |  |
+|                                             |  (Fast-Path: llm=0ms, conf=0.98)                  |  |
+|                                             +---------------+---------------+                   |  |
+|                                                             |                                   |  |
+|  [ Instant Deterministic Answer ] <-------------------------+                                   v  |
+|                                                                                [ Evidence Bundler ]|
+|                                                                                         |          |
+|                                                                                         v          |
+|                                                                                [ 6. Local LLM ]    |
+|                                                                                (institution-qa)    |
+|                                                                                         |          |
+|                                                                                         v          |
+|                                                                                [ Grounding Check ] |
 +----------------------------------------------------------------------------------------------------+
 ```
 

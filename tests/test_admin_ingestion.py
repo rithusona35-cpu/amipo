@@ -80,7 +80,10 @@ def test_upload_rejects_corrupt_pdf():
 
 def test_validate_scanned_pdf_warning():
     """Verifies that a valid PDF with pages but zero extractable text produces a scanned PDF warning."""
-    import pymupdf as fitz
+    try:
+        import pymupdf as fitz
+    except ImportError:
+        import fitz  # type: ignore
     doc = fitz.open()
     doc.new_page(width=595, height=842)  # Empty blank page without text
     pdf_bytes = doc.tobytes()

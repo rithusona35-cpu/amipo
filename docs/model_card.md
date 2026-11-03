@@ -78,30 +78,33 @@ The model is quantized and served using `llama.cpp` and Ollama:
 
 ---
 
-## 5. Measured CPU Latency and RAM Footprint
+## 5. Measured Hardware Latency, Throughput and RAM Footprint
 
-All measurements conducted on host CPU (`ollama ps` verified at `100% CPU`, `HARDWARE_PROFILE=cpu_light`):
+All measurements conducted on host hardware with active resident models verified via `ollama ps`:
+- **GPU Profile**: NVIDIA GeForce RTX 3050 Laptop GPU (6,144 MiB), verified 100% GPU offload.
+- **CPU Profile**: Intel Core i5 Host CPU, verified 100% CPU execution.
 
-### 5.1 RAM Footprint Under Load (Full System Stack)
-| Component | Working Set (MB) | Working Set (GB) | Status vs Ceiling |
+### 5.1 RAM & VRAM Footprint Under Load (Full System Stack)
+| Component | GPU Profile (`gpu_full`) | CPU Profile (`low_ram`) | Status vs Ceiling |
 | :--- | :---: | :---: | :---: |
-| **Ollama Server (`ollama.exe`)** | 2,447.25 MB | 2.39 GB | Healthy |
-| **Backend API (`uvicorn`/FastAPI)** | 602.54 MB | 0.59 GB | Healthy |
-| **Frontend UI (`streamlit`)** | 85.00 MB | 0.08 GB | Baseline |
-| **Host System & OS Overhead** | 11.01 MB | 0.01 GB | Negligible |
-| **TOTAL WORKING SET** | **3,145.79 MB** | **3.07 GB** | ✅ **Target $\le 6.0\text{ GB}$ PASS** |
-| **Headroom to 8.0 GB Hard Limit** | **5,046.21 MB** | **4.93 GB** | ✅ **Hard Limit $\le 8.0\text{ GB}$ PASS** |
+| **Ollama Server (`ollama.exe`) [Measured]** | 3,232.88 MB | 4,572.22 MB | Verified healthy |
+| **Backend API (`uvicorn`/FastAPI) [Measured]** | 584.57 MB | 598.34 MB | Verified healthy |
+| **Frontend UI (`streamlit`) [Estimated]** | 85.00 MB | 85.00 MB | Baseline allocation |
+| **WSL / OS Overhead (`wslservice.exe`) [Measured]** | 26.62 MB | 26.62 MB | Verified minimal |
+| **GPU Dedicated VRAM (`nvidia-smi`) [Measured]** | 2,448 MiB / 6,144 MiB (40.0%) | 0 MiB (CPU Only) | Verified within VRAM |
+| **TOTAL WORKING SET (Stack + WSL) [Measured]** | **3,929.08 MB (3.84 GB)** | **5,282.18 MB (5.16 GB)** | Target <= 6.0 GB PASS |
+| **Headroom to 8.0 GB Hard Limit [Measured]** | **+4,262.92 MB (+4.16 GB)** | **+2,909.82 MB (+2.84 GB)** | Hard Limit <= 8.0 GB PASS |
 
-### 5.2 CPU Latency & Efficiency Metrics
-| Metric | Baseline (`institution-qa`) | Fine-Tuned (`institution-qa-ft`) | Delta / Improvement |
+### 5.2 Measured Inference Throughput & Latency Profile
+Measured via Ollama API fields (`eval_count / eval_duration` and `prompt_eval_duration`) across 10 sequential runs per hardware profile in [`docs/THROUGHPUT_BENCHMARK_RESULTS.json`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/THROUGHPUT_BENCHMARK_RESULTS.json):
+
+| Metric | GPU Profile (`gpu_full`) | CPU Profile (`low_ram`) | Comparison / Notes |
 | :--- | :---: | :---: | :--- |
-| **System Prompt Size** | ~480 words + 4 multi-turn few-shots | ~60 words (zero few-shots) | **-87.5% prompt text** |
-| **In-Stack Prompt Prefill Tokens** | 3,253 tokens | 1,989 tokens | **-38.9% prefill tokens** |
-| **Direct Probe Prefill Tokens** | 1,920 tokens | 370 tokens | **-80.7% prefill tokens** |
-| **Document Query Latency (p50)** | 3.748s | 3.394s | -9.4% faster |
-| **Document Query Latency (p95)** | 8.654s | 7.093s | **-18.0% lower tail latency** |
-| **Direct Behavioral Probe Latency (p50)** | 1,050ms - 1,400ms | 550ms - 750ms | **2.0x faster token generation** |
-| **CPU Generation Throughput** | ~18.5 tok/s | ~24.8 tok/s | **+34.1% higher throughput** |
+| **Generation Throughput [Measured]** | **84.25 tok/s** (0.475s / 40 tok) | **21.00 tok/s** (1.907s / 40 tok) | GPU is **4.0x faster** than CPU |
+| **Prompt Evaluation Speed [Measured]** | **0.013s** (127,295 tok/s for 1,641 tok) | **0.051s** (32,426 tok/s for 1,641 tok) | GPU prompt prefill is 3.9x faster |
+| **End-to-End Generative Latency (p50)** | **0.698s** | **1.950s** | Sub-2s responsive offline generation |
+| **Fast-Path Composer Latency (p50)** | **0.040s** | **0.040s** | Zero-LLM (`llm=0.0ms`, 0 tokens generated) |
+| **Accuracy on LOCAL Dev Set (77 Qs)** | **95.4%** in-scope (62/65), 96.1% total | **95.4%** in-scope (62/65), 96.1% total | Official external harness: Pending |
 
 ---
 

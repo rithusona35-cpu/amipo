@@ -1,14 +1,15 @@
-"""Generate Production Architecture Diagram in PNG and PDF (Step C10).
+"""Generate Production Architecture Diagram in PNG and PDF.
 
 Renders a publication-grade architecture diagram showing:
 1. Six official components (UI, FastAPI Backend, Embedding Engine, ChromaDB Vector Store, SQLite Relational DB, Local LLM/Ollama).
 2. Intent & Modality Router.
-3. Placement Eligibility & Skill-Gap Engine.
-4. Canonical Database Views (v_*).
-5. Grounding & Confidence Validator.
+3. Deterministic Composer for Database & Placement answers (bypassing LLM with 0.0ms model latency).
+4. Placement Eligibility & Skill-Gap Engine.
+5. Canonical Database Views (v_*).
+6. Evidence Bundler, Local Ollama LLM, and Grounding & Confidence Validator for Document Policy queries.
 Exports to:
-- docs/architecture_diagram.png (High-res 300 DPI)
-- docs/architecture_diagram.pdf (Vector format)
+- docs/architecture.png and docs/architecture.pdf (Primary)
+- docs/architecture_diagram.png and docs/architecture_diagram.pdf (Compatibility)
 """
 
 from pathlib import Path
@@ -35,16 +36,24 @@ def generate_diagram():
             zorder=2
         )
         ax.add_patch(rect)
-        ax.text(x + w / 2, y + h * 0.65, title, color=title_color, fontsize=11, fontweight="bold", ha="center", va="center", zorder=3)
-        ax.text(x + w / 2, y + h * 0.35, subtitle, color=sub_color, fontsize=8.5, ha="center", va="center", zorder=3)
+        ax.text(x + w / 2, y + h * 0.65, title, color=title_color, fontsize=10.5, fontweight="bold", ha="center", va="center", zorder=3)
+        ax.text(x + w / 2, y + h * 0.35, subtitle, color=sub_color, fontsize=8.0, ha="center", va="center", zorder=3)
 
     # Helper to draw arrow
-    def draw_arrow(x1, y1, x2, y2, label="", color="#38bdf8", style="->"):
+    def draw_arrow(x1, y1, x2, y2, label="", color="#38bdf8", style="->", rad=0.0):
+        connectionstyle = f"arc3,rad={rad}" if rad else "arc3,rad=0"
         ax.annotate(
             label,
             xy=(x2, y2), xycoords="data",
             xytext=(x1, y1), textcoords="data",
-            arrowprops=dict(arrowstyle=style, color=color, lw=1.8, shrinkA=5, shrinkB=5),
+            arrowprops=dict(
+                arrowstyle=style,
+                color=color,
+                lw=1.8,
+                shrinkA=5,
+                shrinkB=5,
+                connectionstyle=connectionstyle,
+            ),
             color="#cbd5e1", fontsize=7.5, fontweight="bold", ha="center", va="center", zorder=4
         )
 
@@ -67,48 +76,56 @@ def generate_diagram():
 
     # Layer 4: Parallel Engines
     # A. Placement Engine
-    draw_box(0.8, 5.8, 4.2, 1.6, "PLACEMENT & SKILL-GAP ENGINE", "CDC Policy Rule Engine | Company Tier Filtering\nSkill Gap Matrix & Catalog Module Recommender", "#1e293b", "#10b981")
+    draw_box(0.8, 6.0, 4.2, 1.5, "PLACEMENT & SKILL-GAP ENGINE", "CDC Policy Rule Engine | Company Tier Filtering\nSkill Gap Matrix & Catalog Module Recommender", "#1e293b", "#10b981")
 
     # B. Canonical Database Views & Relational Engine
-    draw_box(5.8, 5.8, 4.4, 1.6, "CANONICAL VIEWS (v_*) & SQLITE 3", "7 PII-Stripped Views (v_students, v_attendance...)\nParametrized SQL Templates + AST-Guarded NL-to-SQL", "#1e293b", "#3b82f6")
+    draw_box(5.8, 6.0, 4.4, 1.5, "CANONICAL VIEWS (v_*) & SQLITE 3", "7 PII-Stripped Views (v_students, v_attendance...)\nParametrized SQL Templates + AST-Guarded NL-to-SQL", "#1e293b", "#3b82f6")
 
     # C. Hybrid Retrieval Engine (ChromaDB + BM25)
-    draw_box(11.0, 5.8, 4.2, 1.6, "HYBRID RETRIEVAL (ChromaDB + BM25)", "Dense MiniLM-L6-v2 + Lexical BM25Okapi Fusion (70/30)\nFloor 0.30 Filter | Heading/Table-Aware Chunks", "#1e293b", "#f59e0b")
+    draw_box(11.0, 6.0, 4.2, 1.5, "HYBRID RETRIEVAL (ChromaDB + BM25)", "Dense MiniLM-L6-v2 + Lexical BM25Okapi Fusion (70/30)\nFloor 0.30 Filter | Heading/Table-Aware Chunks", "#1e293b", "#f59e0b")
 
     # Router Fan-out Arrows
-    draw_arrow(12.0, 8.4, 2.9, 7.4, "Placement / Skill Intent", color="#10b981")
-    draw_arrow(12.7, 8.4, 8.0, 7.4, "Relational Data Intent", color="#3b82f6")
-    draw_arrow(13.5, 8.4, 13.1, 7.4, "Document Policy Intent", color="#f59e0b")
+    draw_arrow(12.0, 8.4, 2.9, 7.5, "Placement / Skill Intent", color="#10b981")
+    draw_arrow(12.7, 8.4, 8.0, 7.5, "Relational Data Intent", color="#3b82f6")
+    draw_arrow(13.5, 8.4, 13.1, 7.5, "Document Policy Intent", color="#f59e0b")
 
     # Cross links between Placement and Canonical DB
-    draw_arrow(4.2, 6.6, 5.8, 6.6, "v_students / v_skills", color="#10b981", style="<->")
+    draw_arrow(4.2, 6.75, 5.8, 6.75, "v_students / v_skills", color="#10b981", style="<->")
 
-    # Layer 5: Evidence Aggregator & Context Builder
-    draw_box(5.8, 3.6, 4.4, 1.3, "EVIDENCE BUNDLER & CONTEXT BUILDER", "Synthesizes [record_id] Tokens | Zero-Knowledge Fallback\nMandatory Citation Instruction Injection", "#1e293b", "#6366f1")
+    # Layer 5A: DETERMINISTIC COMPOSER (Fast-Path for Database & Placement)
+    draw_box(1.0, 3.4, 5.8, 1.6, "DETERMINISTIC COMPOSER (Zero-LLM Fast-Path)", "Template-Constrained Response Builder | llm=0.0ms | 100% Precision\nCanonical [table:id] Sources | Zero-Hallucination for DB & Placement", "#064e3b", "#34d399", title_color="#6ee7b7", sub_color="#a7f3d0")
 
-    draw_arrow(2.9, 5.8, 6.5, 4.9, "Eligibility Records", color="#10b981")
-    draw_arrow(8.0, 5.8, 8.0, 4.9, "Relational Rows", color="#3b82f6")
-    draw_arrow(13.1, 5.8, 9.5, 4.9, "Document Chunks", color="#f59e0b")
+    # Layer 5B: Evidence Aggregator & Context Builder (for Document RAG)
+    draw_box(8.5, 3.4, 6.7, 1.6, "EVIDENCE BUNDLER & RAG CONTEXT BUILDER", "Synthesizes [doc_id_pX_cY] Tokens | Window Expansion\nMandatory Citation Instruction Injection for Document Inquiries", "#1e293b", "#f59e0b")
 
-    # Layer 6: Local LLM Engine
-    draw_box(0.8, 1.4, 4.4, 1.5, "LOCAL LLM INFERENCE (Ollama)", "Model: institution-qa (Quantized GGUF Q4_K_M)\nBase: Phi-3 Mini / Llama 3.2 / Qwen 2.5 | 100% Offline\nSingle Resident Model (OLLAMA_MAX_LOADED_MODELS=1)", "#1e1e38", "#ec4899")
+    # Arrows into Deterministic Composer
+    draw_arrow(2.9, 6.0, 2.9, 5.0, "Eligibility Records", color="#10b981")
+    draw_arrow(6.5, 6.0, 5.0, 5.0, "Relational Rows", color="#3b82f6")
+
+    # Arrow from Deterministic Composer directly back to API Gateway (fast-path)
+    draw_arrow(2.0, 5.0, 6.2, 8.4, "Instant Deterministic Answer (llm=0ms, conf=0.98)", color="#34d399", rad=-0.2)
+
+    # Arrow into Evidence Bundler from Hybrid Retrieval
+    draw_arrow(13.1, 6.0, 12.0, 5.0, "Document Chunks", color="#f59e0b")
+
+    # Layer 6: Local LLM Engine (Only for Document & Un-templated queries)
+    draw_box(7.5, 1.2, 4.2, 1.4, "LOCAL LLM INFERENCE (Ollama)", "Model: institution-qa (GGUF Q4_K_M)\nBase: Qwen 2.5 3B / Phi-3 Mini | 100% Offline\nSingle Resident Model (Max Load=1)", "#1e1e38", "#ec4899")
 
     # Arrow from Context Builder to LLM
-    draw_arrow(5.8, 4.1, 3.8, 2.9, "Grounded Prompt + Evidence", color="#ec4899")
+    draw_arrow(10.5, 3.4, 9.6, 2.6, "Grounded Prompt + Evidence", color="#ec4899")
 
     # Layer 7: Grounding & Confidence Validator
-    draw_box(6.0, 1.4, 4.4, 1.5, "GROUNDING & CONFIDENCE VALIDATOR", "Strict [record_id] Citation Parser & Anti-Hallucination Guard\nHeuristic Confidence Scoring Formula (0.00 - 1.00)\nAutomated Refusal on Missing / Partial Evidence", "#1e293b", "#14b8a6")
+    draw_box(12.0, 1.2, 3.4, 1.4, "GROUNDING VALIDATOR", "Strict [record_id] Substring Check\nConfidence Formula (0.00 - 1.00)\nRefusal on Missing Evidence", "#1e293b", "#14b8a6")
 
     # LLM Draft to Validator
-    draw_arrow(5.2, 2.1, 6.0, 2.1, "Raw Draft Answer", color="#ec4899")
+    draw_arrow(11.7, 1.9, 12.0, 1.9, "Draft Answer", color="#ec4899")
 
-    # Final Verified Response to Client / Gateway
-    draw_arrow(8.2, 2.9, 8.2, 3.6, "Verified Response", color="#14b8a6")
-    draw_arrow(7.8, 4.9, 7.8, 8.4, "Contract: Answer + Sources + Confidence", color="#14b8a6")
+    # Validator to Gateway
+    draw_arrow(13.5, 2.6, 8.5, 8.4, "Validated RAG Response (Sources + Confidence)", color="#14b8a6", rad=0.25)
 
     # Air-Gap / Security Boundary Box
     boundary = patches.FancyBboxPatch(
-        (0.4, 0.8), 15.2, 8.9,
+        (0.4, 0.6), 15.2, 9.1,
         boxstyle="round,pad=0.03,rounding_size=0.04",
         facecolor="none",
         edgecolor="#ef4444",
@@ -120,23 +137,29 @@ def generate_diagram():
     ax.text(1.2, 9.55, "STRICT AIR-GAP BOUNDARY (HF_HUB_OFFLINE=1, TRANSFORMERS_OFFLINE=1, ZERO WAN ACCESS)", color="#ef4444", fontsize=8.5, fontweight="bold", zorder=3)
 
     # Footer note
-    ax.text(8.0, 0.4, "Engineered for Smart India Hackathon (PS7) | Verified Deterministic Retrieval & Grounded Inferences", color="#64748b", fontsize=8.5, ha="center", va="center")
+    ax.text(8.0, 0.3, "Engineered for Smart India Hackathon (PS7) | Verified Deterministic Retrieval & Grounded Inferences", color="#64748b", fontsize=8.5, ha="center", va="center")
 
     ax.set_xlim(0, 16)
     ax.set_ylim(0, 11)
     ax.axis("off")
 
-    png_path = DOCS_DIR / "architecture_diagram.png"
-    pdf_path = DOCS_DIR / "architecture_diagram.pdf"
+    png_primary = DOCS_DIR / "architecture.png"
+    pdf_primary = DOCS_DIR / "architecture.pdf"
+    png_compat = DOCS_DIR / "architecture_diagram.png"
+    pdf_compat = DOCS_DIR / "architecture_diagram.pdf"
 
     plt.tight_layout()
-    plt.savefig(png_path, format="png", bbox_inches="tight", dpi=300)
-    plt.savefig(pdf_path, format="pdf", bbox_inches="tight")
+    plt.savefig(png_primary, format="png", bbox_inches="tight", dpi=300)
+    plt.savefig(pdf_primary, format="pdf", bbox_inches="tight")
+    plt.savefig(png_compat, format="png", bbox_inches="tight", dpi=300)
+    plt.savefig(pdf_compat, format="pdf", bbox_inches="tight")
     plt.close()
 
-    print(f"Exported architecture diagram to:")
-    print(f"  - PNG: {png_path} ({png_path.stat().st_size / 1024:.1f} KB)")
-    print(f"  - PDF: {pdf_path} ({pdf_path.stat().st_size / 1024:.1f} KB)")
+    print(f"Exported architecture diagrams to:")
+    print(f"  - PNG Primary: {png_primary} ({png_primary.stat().st_size / 1024:.1f} KB)")
+    print(f"  - PDF Primary: {pdf_primary} ({pdf_primary.stat().st_size / 1024:.1f} KB)")
+    print(f"  - PNG Compatibility: {png_compat} ({png_compat.stat().st_size / 1024:.1f} KB)")
+    print(f"  - PDF Compatibility: {pdf_compat} ({pdf_compat.stat().st_size / 1024:.1f} KB)")
 
 if __name__ == "__main__":
     generate_diagram()

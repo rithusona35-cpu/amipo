@@ -1,0 +1,220 @@
+{
+  "gpu_ps": "NAME                     ID              SIZE      PROCESSOR    CONTEXT    UNTIL              \ninstitution-qa:latest    0f1444796710    2.3 GB    100% GPU     2560       4 minutes from now",
+  "cpu_ps": "NAME                     ID              SIZE      PROCESSOR    CONTEXT    UNTIL              \ninstitution-qa:latest    0f1444796710    2.0 GB    100% CPU     2560       4 minutes from now",
+  "gpu_summary": {
+    "avg_gen_tps": 84.25,
+    "avg_eval_dur_s": 0.475,
+    "avg_prompt_dur_s": 0.013,
+    "avg_prompt_tps": 127295.7,
+    "runs": [
+      {
+        "run": 1,
+        "eval_count": 40,
+        "eval_dur_s": 0.4864,
+        "gen_tps": 82.23,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0123,
+        "prompt_tps": 133873.94,
+        "total_elapsed_s": 0.701
+      },
+      {
+        "run": 2,
+        "eval_count": 40,
+        "eval_dur_s": 0.4751,
+        "gen_tps": 84.19,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0118,
+        "prompt_tps": 139250.71,
+        "total_elapsed_s": 0.698
+      },
+      {
+        "run": 3,
+        "eval_count": 40,
+        "eval_dur_s": 0.4856,
+        "gen_tps": 82.37,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0141,
+        "prompt_tps": 116660.15,
+        "total_elapsed_s": 0.697
+      },
+      {
+        "run": 4,
+        "eval_count": 40,
+        "eval_dur_s": 0.4674,
+        "gen_tps": 85.58,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0118,
+        "prompt_tps": 139556.24,
+        "total_elapsed_s": 0.698
+      },
+      {
+        "run": 5,
+        "eval_count": 40,
+        "eval_dur_s": 0.4662,
+        "gen_tps": 85.81,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0144,
+        "prompt_tps": 113614.33,
+        "total_elapsed_s": 0.693
+      },
+      {
+        "run": 6,
+        "eval_count": 40,
+        "eval_dur_s": 0.4745,
+        "gen_tps": 84.3,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0119,
+        "prompt_tps": 138269.82,
+        "total_elapsed_s": 0.697
+      },
+      {
+        "run": 7,
+        "eval_count": 40,
+        "eval_dur_s": 0.4909,
+        "gen_tps": 81.49,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0125,
+        "prompt_tps": 131737.39,
+        "total_elapsed_s": 0.7
+      },
+      {
+        "run": 8,
+        "eval_count": 40,
+        "eval_dur_s": 0.4642,
+        "gen_tps": 86.16,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0142,
+        "prompt_tps": 115886.56,
+        "total_elapsed_s": 0.699
+      },
+      {
+        "run": 9,
+        "eval_count": 40,
+        "eval_dur_s": 0.4648,
+        "gen_tps": 86.06,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0127,
+        "prompt_tps": 129012.48,
+        "total_elapsed_s": 0.698
+      },
+      {
+        "run": 10,
+        "eval_count": 40,
+        "eval_dur_s": 0.4747,
+        "gen_tps": 84.26,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0143,
+        "prompt_tps": 115094.9,
+        "total_elapsed_s": 0.698
+      }
+    ]
+  },
+  "cpu_summary": {
+    "avg_gen_tps": 20.9,
+    "avg_eval_dur_s": 1.917,
+    "avg_prompt_dur_s": 0.051,
+    "avg_prompt_tps": 32426.2,
+    "runs": [
+      {
+        "run": 1,
+        "eval_count": 40,
+        "eval_dur_s": 1.8888,
+        "gen_tps": 21.18,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0578,
+        "prompt_tps": 28394.69,
+        "total_elapsed_s": 2.305
+      },
+      {
+        "run": 2,
+        "eval_count": 40,
+        "eval_dur_s": 1.8844,
+        "gen_tps": 21.23,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0494,
+        "prompt_tps": 33203.63,
+        "total_elapsed_s": 2.285
+      },
+      {
+        "run": 3,
+        "eval_count": 40,
+        "eval_dur_s": 1.8983,
+        "gen_tps": 21.07,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0497,
+        "prompt_tps": 33032.0,
+        "total_elapsed_s": 2.292
+      },
+      {
+        "run": 4,
+        "eval_count": 40,
+        "eval_dur_s": 1.8915,
+        "gen_tps": 21.15,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0525,
+        "prompt_tps": 31285.75,
+        "total_elapsed_s": 2.288
+      },
+      {
+        "run": 5,
+        "eval_count": 40,
+        "eval_dur_s": 2.0075,
+        "gen_tps": 19.92,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0507,
+        "prompt_tps": 32387.88,
+        "total_elapsed_s": 2.386
+      },
+      {
+        "run": 6,
+        "eval_count": 40,
+        "eval_dur_s": 2.137,
+        "gen_tps": 18.72,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0488,
+        "prompt_tps": 33636.15,
+        "total_elapsed_s": 2.51
+      },
+      {
+        "run": 7,
+        "eval_count": 40,
+        "eval_dur_s": 1.8523,
+        "gen_tps": 21.6,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0515,
+        "prompt_tps": 31833.6,
+        "total_elapsed_s": 2.265
+      },
+      {
+        "run": 8,
+        "eval_count": 40,
+        "eval_dur_s": 1.8769,
+        "gen_tps": 21.31,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0495,
+        "prompt_tps": 33133.31,
+        "total_elapsed_s": 2.283
+      },
+      {
+        "run": 9,
+        "eval_count": 40,
+        "eval_dur_s": 1.8578,
+        "gen_tps": 21.53,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.0466,
+        "prompt_tps": 35196.39,
+        "total_elapsed_s": 2.3
+      },
+      {
+        "run": 10,
+        "eval_count": 40,
+        "eval_dur_s": 1.8762,
+        "gen_tps": 21.32,
+        "prompt_count": 1641,
+        "prompt_dur_s": 0.051,
+        "prompt_tps": 32158.37,
+        "total_elapsed_s": 2.285
+      }
+    ]
+  }
+}

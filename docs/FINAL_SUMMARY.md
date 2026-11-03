@@ -23,18 +23,22 @@ Universities and enterprises handle highly confidential student transcripts, exa
 
 ### 3. Key Measured Empirical Metrics
 
+> [!NOTE]
+> All metrics below are evaluated on the **LOCAL** benchmark test suite ([`evaluation/results/eval_report_20261027_151310_07acebe.json`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/evaluation/results/eval_report_20261027_151310_07acebe.json)). Official external evaluation harness: **Pending**.
+
 | Metric Category | Evaluation Target | Measured Performance | Verification Proof |
 | :--- | :---: | :---: | :--- |
-| **Hallucination Rate** | $\le 0.0\%$ | **0.0%** (0/30) | Strict evidence-grounded abstentions on unknown & adversarial benchmarks |
-| **Citation Validity Rate** | $\ge 90.0\%$ | **100.0%** (114/114) | Every in-scope response carries verifiable `[record_id]` tags |
-| **Retrieval Precision@3 (Dev)** | $\ge 0.250$ | **0.3056** | +17.8% relative gain over dense baseline |
-| **Retrieval Recall@5 (Dev)** | $\ge 0.700$ | **0.8056** | +7.4% relative gain over dense baseline |
-| **In-Scope Factual Accuracy** | $\ge 60.0\%$ | **68.6%** | Evaluated on 100-case local benchmark suite |
-| **GPU Inference Latency (p50)** | $\le 5.0\text{ s}$ | **3.696 s** | Sub-4s deterministic local generation |
-| **Peak Stack RAM (GPU Profile)** | $\le 6.0\text{ GB}$ | **1.453 GB (1,488 MB)** | **6.55 GB unused headroom** below 8 GB hard ceiling |
-| **Peak Stack RAM (CPU Profile)** | $\le 6.0\text{ GB}$ | **2.895 GB (2,963 MB)** | **5.11 GB unused headroom** below 8 GB hard ceiling |
-| **Host Working Set (Windows)** | $\le 8.0\text{ GB}$ | **2.625 GB (GPU) / 4.066 GB (CPU)** | Includes full WSL2 VM and Docker Desktop reservation |
-| **Air-Gap Network Connections** | **0 Non-Local** | **0 Non-Localhost Calls** | Monitored via active Python socket audit hook |
+| **In-Scope Factual Accuracy [LOCAL]** | >= 60.0% | **95.4%** (62 / 65) | 65 in-scope questions (**74 / 77 = 96.1%** overall across all 77 cases) |
+| **Hallucination Rate [LOCAL]** | <= 0.0% | **0.0%** (0 / 12) | 12 out-of-scope / adversarial test cases (abstention on unsupported queries) |
+| **Citation Validity Rate [LOCAL]** | >= 90.0% | **100.0%** | Every in-scope response carries verified `[record_id]` tags |
+| **LLM Generation Throughput [Measured]** | >= 15.0 tok/s | **84.25 tok/s (GPU) / 21.00 tok/s (CPU)** | Measured via Ollama API fields (`eval_count / eval_duration`) across 10 runs |
+| **Prompt Evaluation Speed [Measured]** | <= 0.20s | **0.013s (GPU) / 0.051s (CPU)** | Measured for 1,641 prompt tokens in Ollama daemon |
+| **Fast-Path Composer Latency [Measured]** | <= 0.10s | **0.040s (p50) / 0.064s (p95)** | Zero-LLM (`llm=0.0ms`, zero tokens generated) for DB and placement |
+| **Peak Stack RAM (GPU Profile) [Measured]** | <= 6.0 GB | **3.811 GB (3,902 MB)** | **4.19 GB unused headroom** below 8.0 GB hard ceiling |
+| **Peak Stack RAM (CPU Profile) [Measured]** | <= 6.0 GB | **5.132 GB (5,255 MB)** | **2.87 GB unused headroom** below 8.0 GB hard ceiling |
+| **GPU Dedicated VRAM (nvidia-smi) [Measured]** | <= 6.0 GB | **2,448 MiB / 6,144 MiB (40.0%)** | Measured on NVIDIA GeForce RTX 3050 Laptop GPU |
+| **Host Working Set (Native + WSL) [Measured]** | <= 6.0 GB | **3.837 GB (GPU) / 5.158 GB (CPU)** | Direct native host processes + 26.62 MB WSL2 overhead |
+| **Air-Gap Network Connections** | **0 External** | **0 External WAN Calls** | Verified via active socket interception and physical disconnect test |
 
 ---
 

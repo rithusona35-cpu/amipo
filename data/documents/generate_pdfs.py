@@ -1,7 +1,10 @@
 """Generates clean institutional PDF documents from text files using PyMuPDF (fitz)."""
 
 from pathlib import Path
-import pymupdf as fitz
+try:
+    import pymupdf as fitz
+except ImportError:
+    import fitz  # type: ignore
 
 
 def create_pdf_from_text(txt_path: Path, output_pdf_path: Path) -> None:

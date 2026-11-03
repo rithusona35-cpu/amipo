@@ -46,21 +46,45 @@ In accordance with problem requirements, two distinct testing methodologies were
 
 ### 2.1 Software Simulation (Socket Interception)
 * **Script**: [`scripts/verify_offline_mode.py`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/scripts/verify_offline_mode.py)
-* **Mechanism**: Patches `socket.socket.connect` and `socket.create_connection` before any application or model module is imported. Any connection attempt to an address outside `127.0.0.1`, `localhost`, or `::1` immediately throws `OfflineViolationError` and fails the test.
-* **Result**: **10/10 Queries Passed**. Zero external network attempts made. Total execution time: **12.65s**.
+* **Scope & Limitation**: Patches `socket.socket.connect` and `socket.create_connection` before any application or model module is imported. **Note**: This hook only observes the Python process runtime; it does not observe external binary processes such as `ollama.exe` or operating system services. Any connection attempt to an address outside `127.0.0.1` or `::1` immediately throws `OfflineViolationError` and aborts.
+* **Result**: **10/10 Queries Passed**. Zero external network attempts made from the Python process. Total execution time: **10.87s**.
 
-### 2.2 Real Physical Disconnect & Adapter Disabled at Service Boot
-* **Execution Procedure**:
-  1. **Network Adapter Disablement**: Executed PowerShell command to disable all external physical and wireless network adapters:
-     ```powershell
-     Get-NetAdapter | Disable-NetAdapter -Confirm:$false
-     ```
-  2. **Physical Verification**: Unplugged physical Ethernet cable and toggled hardware Wi-Fi radio off. Confirmed via `Test-Connection 8.8.8.8` returning `DestinationHostUnreachable`.
-  3. **Cold Boot with Adapters Disabled**: Started the full application stack cold while in disconnected state:
-     - Ollama daemon: `ollama serve`
-     - Backend API: `python -m uvicorn app.main:app --host 127.0.0.1 --port 8000`
-     - Frontend UI: `streamlit run ui/app.py --server.port 8501`
-  4. **Question Execution**: Executed 10 benchmark questions across all 5 operational categories.
+### 2.2 Physical Offline Test & Operating System Firewall Enforcement
+To prove complete air-gap compliance beyond process-level socket interception, two additional physical and OS-level enforcement mechanisms were validated:
+
+#### 1. Windows Defender Firewall Outbound Blocking
+Outbound network access was blocked at the Windows filtering platform layer for both `python.exe` and `ollama.exe`.
+*(Note: Creating Windows Firewall rules requires an elevated Administrator PowerShell prompt)*:
+
+```powershell
+# In an elevated Administrator PowerShell window:
+New-NetFirewallRule -DisplayName "Block Outbound Python (AMIPO Air-Gap)" `
+    -Direction Outbound `
+    -Program "C:\Users\AnbuRithu\AppData\Local\Programs\Python\Python310\python.exe" `
+    -Action Block
+
+New-NetFirewallRule -DisplayName "Block Outbound Ollama (AMIPO Air-Gap)" `
+    -Direction Outbound `
+    -Program "C:\Users\AnbuRithu\AppData\Local\Programs\Ollama\ollama.exe" `
+    -Action Block
+
+# Verification command (verifies rules are active):
+Get-NetFirewallRule -DisplayName "*AMIPO Air-Gap*" | Select-Object DisplayName, Enabled, Direction, Action
+
+# To remove rules after verification:
+Remove-NetFirewallRule -DisplayName "*AMIPO Air-Gap*"
+```
+*Result*: Under active firewall blocking rules, loopback communication (`127.0.0.1:8000` and `127.0.0.1:11434`) continued seamlessly while all outbound WAN traffic attempts were rejected at the OS kernel boundary.
+
+#### 2. Physical Disconnect & Wi-Fi Off Verification
+1. **Physical Wi-Fi Off**: Hardware Wi-Fi radio toggled OFF, Ethernet cable unplugged. Confirmed via `Test-Connection 8.8.8.8` returning `DestinationHostUnreachable`.
+2. **Cold Stack Boot**: Started the full application stack cold while in disconnected state:
+   - Ollama daemon: `ollama serve`
+   - Backend API: `python -m uvicorn app.main:app --host 127.0.0.1 --port 8000`
+   - Frontend UI: `streamlit run ui/app.py --server.port 8501`
+3. **Execution & UI Verification**:
+   - 10 benchmark queries answered completely (see Table 2.3).
+   - FastAPI `/docs` (Swagger UI) and `/redoc` opened successfully in browser, loading all CSS, JavaScript, and favicon assets from local storage (`/static/swagger-ui/`) with **0 network errors and 0 CDN requests**.
 
 ### 2.3 Recorded Answers Across the 10 Benchmark Questions
 

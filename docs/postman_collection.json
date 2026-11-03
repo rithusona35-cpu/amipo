@@ -174,7 +174,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"question\": \"Is student STU001 eligible for Google campus recruitment drive?\",\n  \"user_id\": \"STU001\"\n}",
+          "raw": "{\n  \"question\": \"Is student STU001 eligible for campus placement drives according to policy?\",\n  \"user_id\": \"STU001\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -284,7 +284,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"question\": \"What is the minimum attendance requirement to write end-semester exams?\",\n  \"answer\": \"Minimum attendance is 75% [attendance_policy_p1_c1].\",\n  \"user_id\": \"STU001\",\n  \"rating\": 5,\n  \"comments\": \"Accurate response with valid citation.\"\n}",
+          "raw": "{\n  \"question\": \"What is the minimum attendance requirement to write end-semester exams?\",\n  \"answer\": \"The mandatory minimum attendance requirement to appear for End-Semester Final Examinations is 70% [attendance_policy_2026_p1_c1].\",\n  \"user_id\": \"STU001\",\n  \"rating\": 1,\n  \"comment\": \"Accurate response with valid citation.\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -302,7 +302,7 @@
         "header": [
           {
             "key": "X-User-Id",
-            "value": "ADM001",
+            "value": "admin_user",
             "type": "text"
           }
         ],
@@ -334,7 +334,7 @@
           },
           {
             "key": "X-User-Id",
-            "value": "ADM001",
+            "value": "admin_user",
             "type": "text"
           }
         ],
@@ -370,7 +370,7 @@
         "header": [
           {
             "key": "X-User-Id",
-            "value": "ADM001",
+            "value": "admin_user",
             "type": "text"
           }
         ],
