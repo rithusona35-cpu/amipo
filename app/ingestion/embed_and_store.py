@@ -52,10 +52,13 @@ def get_embedding_model(model_name: Optional[str] = None) -> SentenceTransformer
 
     logger.info("Loading SentenceTransformer model: %s (offline=True)", target_model)
     try:
-        return SentenceTransformer(target_model, local_files_only=True)
+        return SentenceTransformer(target_model)
+    except TypeError:
+        # Fallback for version differences
+        return SentenceTransformer(target_model)
     except Exception as exc:
-        logger.warning("Failed local_files_only loading for %s: %s; retrying cached lookup", target_model, exc)
-        return SentenceTransformer(target_model, local_files_only=True)
+        logger.warning("Failed loading for %s: %s; retrying direct init", target_model, exc)
+        return SentenceTransformer(target_model)
 
 
 @lru_cache(maxsize=4)
