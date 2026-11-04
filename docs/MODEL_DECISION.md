@@ -109,8 +109,8 @@ To switch the active model to `qwen2.5:3b`, modify line 48 in `config/settings.y
 
 Once approved, execute the following commands to verify system health and quality gate:
 ```powershell
-# 1. Restart FastAPI backend with updated model
-Stop-Process -Name "python" -Force -ErrorAction SilentlyContinue
+# 1. Restart FastAPI backend with updated model (scoped strictly to port 8000 process)
+Get-NetTCPConnection -LocalPort 8000 -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
 Start-Process python -ArgumentList "-m uvicorn app.main:app --host 127.0.0.1 --port 8000" -NoNewWindow
 Start-Sleep -Seconds 3
 

@@ -1,12 +1,9 @@
-# Python
+# Python & Bytecode Caches
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
-env/
-venv/
-.venv/
 build/
 develop-eggs/
 dist/
@@ -24,37 +21,71 @@ wheels/
 .installed.cfg
 *.egg
 
-# Virtualenv & IDE
+# Virtual Environments
+env/
+venv/
+.venv/
+.venv-*/
+ENV/
+env.bak/
+venv.bak/
+.venv-train/
+
+# IDE & Editor Configuration
+.vscode/
+.idea/
+*.swp
+*~
+
+# Secrets, Credentials, & Private Keys
 .env
 .env.*
 !.env.example
-.vscode/
-.idea/
+*.pem
+*.key
+*.cert
+*.pfx
+id_rsa
+id_ed25519
 
-# Testing & Linters
+# Testing, Coverage & Linters
 .pytest_cache/
 .coverage
 htmlcov/
 .mypy_cache/
+.ruff_cache/
+.benchmarks/
 
-# Local databases & Vector store
+# Database Files, WAL, Shared Memory, & Backups
 *.db
 *.db-*
 *.db.*
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
 *.bak
 *.bak_*
 data/database/*.db
 data/database/*.db-*
 data/database/*.db.*
 data/database/*.bak*
+!tests/fixtures/*.sqlite
+
+# ChromaDB Runtime & Vector Store Staging
 vectorstore/
+vectorstore/*
+!vectorstore/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
 !data/processed/chunks.json
 !data/processed/ingestion_manifest.json
 !data/processed/data_version.txt
-vectorstore/*
-!vectorstore/.gitkeep
+amipo_vstore_stage_*
+amipo_vstore_bak_*
 
 # Large Model Binaries & Weights (Excluded from Git; pre-loaded via offline bundle)
 *.safetensors
@@ -62,17 +93,27 @@ vectorstore/*
 *.gguf
 *.pt
 *.pth
+*.onnx
 !models/all-MiniLM-L6-v2/model.safetensors
 models/hf/
+models/checkpoints/
 training/runs/
 training/merged/
-.venv-train/
-wheels/
 
-# System & OS
-.DS_Store
-Thumbs.db
-corpus.jsonl
+# Logs, Diagnostics & Temporary Files
+*.log
+*.log.*
 logs/
+tmp/
+temp/
+*.tmp
 scratch/
 scratch_*.py
+corpus.jsonl
+evaluation/runs/
+evaluation/temp/
+!models/training/ps7_lora/training.log
+
+# System & OS Files
+.DS_Store
+Thumbs.db
