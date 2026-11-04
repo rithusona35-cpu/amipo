@@ -301,10 +301,10 @@ Import [`docs/postman_collection.json`](file:///c:/Users/AnbuRithu/OneDrive/Desk
 
 By default, the service operates in open local mode (no authentication tokens required). If deploying behind an API Gateway or exposing across a local institutional subnet:
 
-1. Set `SERVICE_TOKEN="amypo-secret-production-token"` in the service environment.
+1. Set `SERVICE_TOKEN="tok"` in the service environment.
 2. Clients must provide this token via either:
-   - Header: `Authorization: Bearer amypo-secret-production-token`
-   - Header: `X-Service-Token: amypo-secret-production-token`
+   - Header: `Authorization: Bearer <service-token>`
+   - Header: `X-Service-Token: <service-token>`
 3. Health check endpoints (`/api/v1/health/liveness`, `/api/v1/health/readiness`) remain accessible without a token so container orchestrators can monitor service health.
 4. Requests with invalid or missing tokens receive HTTP 401 Unauthorized (`{"detail": "Unauthorized: Invalid or missing service token."}`).
 5. **No Third-Party Services**: No external license servers, clouds, or SaaS APIs are ever contacted.

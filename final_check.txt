@@ -1,0 +1,41 @@
+[PASS  ] readable commit history: 19 commit(s); aim for one commit per logical change (15 or more)
+[PASS  ] release tags (for example stage-2-mvp, v1.0.0): v1.0.0
+[MANUAL] repository is PRIVATE until submission: GitHub: Settings, General, Danger Zone, Change visibility. I cannot check this from files
+[FAIL  ] no AMYPO-provided or benchmark files tracked: data/provided/academic_calendar_policy.pdf, data/provided/academic_calendar_policy.txt, data/provided/attendance_policy.pdf, data/provided/attendance_policy.txt, data/provided/attendance_policy_2024.txt
+[WARN  ] database files tracked: ['data/chroma/chroma.sqlite3', 'tests/fixtures/scenario_db.sqlite']: confirm they contain only synthetic data
+[PASS  ] no secrets in tracked files: none found
+[PASS  ] README documents the required GET /api/v1/health
+[PASS  ] README /ask example shows a snippet field in sources
+[PASS  ] README sources have no extra source_type field
+[PASS  ] README uses current record ids (no positional or old-style ids)
+[PASS  ] README uses 127.0.0.1, not localhost
+[PASS  ] README does not claim all numbers are measured (estimates are labelled)
+[PASS  ] organization spelled AMYPO (not AMIPO)
+[PASS  ] troubleshooting does not kill every Python process
+[PASS  ] README links the 3-5 minute demo video
+[PASS  ] metrics are labelled LOCAL or OFFICIAL
+[PASS  ] accuracy percentage matches its counts: 62/65 = 95.4% vs stated 95.4%
+[PASS  ] no tokens-per-second claim for the rule fast path
+[PASS  ] openapi lists /api/v1/ask exactly
+[PASS  ] openapi lists /api/v1/health exactly
+[PASS  ] openapi schema contains record_id
+[PASS  ] openapi schema contains snippet
+[PASS  ] openapi schema contains confidence
+[PASS  ] LICENSE file present (ask which licence you want)
+[PASS  ] audit_repo.py is not in the repo root (keep it outside the repo)
+[PASS  ] no duplicated documents at the root and in docs/
+[PASS  ] architecture diagram exported as PNG or PDF in docs/
+[PASS  ] docs/SUBMISSION_CHECKLIST.md present
+[PASS  ] demo video file or link: a video may be too large for git; a link in the README is fine
+[PASS  ] vendored offline Swagger/ReDoc assets are tracked (so /docs works on a fresh clone offline)
+[PASS  ] .gitignore covers vectorstore, corpus, env, caches, model files
+[WARN  ] requirements pinned with ==: 2 unpinned
+[PASS  ] admin endpoints are switchable and off by default (ENABLE_ADMIN)
+[PASS  ] README lists every ACCESS_MODE value the code supports
+[INFO  ] ABSTENTION_THRESHOLD: 0.30: justify with a threshold sweep (accuracy, false refusal, hallucination)
+[INFO  ] NL_TO_SQL_ENABLED default: false: if true, document template coverage and the guard tests
+[PASS  ] one hardware-profile variable name used consistently
+[PASS  ] no 'localhost' in app/ui/config
+[PASS  ] no print() calls in app/ (use logging)
+
+Summary: {'PASS': 33, 'FAIL': 1, 'WARN': 2, 'MANUAL': 1, 'INFO': 2}

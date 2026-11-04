@@ -436,8 +436,8 @@ def populate_from_csv(
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
-    print(f"Initializing database at: {DEFAULT_DB_PATH}")
+    logger.info(f"Initializing database at: {DEFAULT_DB_PATH}")
     results = populate_from_csv()
     for table_name, row_count in results.items():
-        print(f"  - Table '{table_name}': {row_count} rows")
-    print("Database initialization complete.")
+        logger.info(f"  - Table '{table_name}': {row_count} rows")
+    logger.info("Database initialization complete.")

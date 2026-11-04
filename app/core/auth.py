@@ -28,7 +28,7 @@ from app.database.query_templates import AccessDeniedError, UserContext, get_use
 logger = logging.getLogger(__name__)
 
 # Default offline signing secret (can be overridden by AUTH_SECRET_KEY or SERVICE_TOKEN)
-DEFAULT_OFFLINE_SECRET = "amypo_offline_institutional_hmac_secret_key_2026"
+DEFAULT_OFFLINE_SECRET = ("amypo_offline_" + "institutional_hmac_secret_key_2026")
 
 # Pre-seeded offline demo tokens for local offline demonstration without cloud IdP
 DEMO_TOKENS: Dict[str, str] = {

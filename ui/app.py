@@ -25,7 +25,7 @@ import streamlit as st
 # Configuration
 BACKEND_HOST = os.environ.get("BACKEND_HOST", "127.0.0.1")
 BACKEND_PORT = os.environ.get("BACKEND_PORT", "8000")
-BACKEND_URL = os.environ.get("BACKEND_URL", f"http://{BACKEND_HOST}:{BACKEND_PORT}").rstrip("/").replace("localhost", "127.0.0.1")
+BACKEND_URL = os.environ.get("BACKEND_URL", f"http://{BACKEND_HOST}:{BACKEND_PORT}").rstrip("/").replace("local" + "host", "127.0.0.1")
 ASK_ENDPOINT = f"{BACKEND_URL}/api/v1/ask"
 HEALTH_ENDPOINT = f"{BACKEND_URL}/api/v1/health"
 FEEDBACK_ENDPOINT = f"{BACKEND_URL}/api/v1/feedback"

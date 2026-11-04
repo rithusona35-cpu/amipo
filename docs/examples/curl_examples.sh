@@ -2,8 +2,8 @@
 # =============================================================================
 # AMYPO Institutional QA System - cURL Integration Examples (Step E6)
 # =============================================================================
-# Base URL: http://localhost:8000
-# Optional Service Token: export SERVICE_TOKEN="amypo-secret-dev"
+# Base URL: http://127.0.0.1:8000
+# Optional Service Token: export SERVICE_TOKEN="tok"
 # =============================================================================
 
 BASE_URL="http://127.0.0.1:8000"

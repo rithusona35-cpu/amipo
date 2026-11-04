@@ -91,6 +91,6 @@ def run_pipeline(
 
 if __name__ == "__main__":
     summary = run_pipeline()
-    print("\n--- Ingestion Summary ---")
+    logger.info("--- Ingestion Summary ---")
     for key, val in summary.items():
-        print(f"  {key}: {val}")
+        logger.info(f"  {key}: {val}")

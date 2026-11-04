@@ -1,6 +1,9 @@
-# AMIPO — Local Institutional Database Question-Answering System (PS7)
+# AMYPO — Local Institutional Database Question-Answering System (PS7)
 
-**AMIPO** (Institutional Academic & Placement Intelligence Assistant) is a production-grade, 100% offline, privacy-preserving question-answering system developed for the AMYPO platform, combining semantic document retrieval (RAG) with template-constrained SQL querying over institutional records and policy regulations.
+**AMYPO** (Institutional Academic & Placement Intelligence Assistant) is a production-grade, 100% offline, privacy-preserving question-answering system developed for the AMYPO platform, combining semantic document retrieval (RAG) with template-constrained SQL querying over institutional records and policy regulations.
+
+
+- **Demo Video (3-5 min)**: [`docs/SIH_DEMO_VISUAL_3MIN.mp4`](docs/SIH_DEMO_VISUAL_3MIN.mp4) (Recorded offline demonstration showcasing student lookup, CDC policy retrieval, and abstention).
 
 Built with **zero cloud APIs**, **zero telemetry**, and an audited **< 8GB RAM ceiling** (measured peak under continuous load: **2.89 GB / 36.2%** of budget; clean-room steady-state: **1.65 GB / 20.6%**).
 
@@ -239,7 +242,7 @@ All settings can be configured via environment variables or [`config/settings.ya
 | `DATABASE_URL` | `paths.db_path` | `"data/database/institution.db"` | Path to SQLite database file. |
 | `OLLAMA_BASE_URL` | `models.ollama_base_url` | `"http://127.0.0.1:11434"` | Endpoint URL of local Ollama server. |
 | `OLLAMA_TIMEOUT_SECONDS` | `models.ollama_timeout_seconds` | `60` | Maximum timeout before tripping circuit breaker. |
-| `ABSTENTION_THRESHOLD` | `abstention.threshold` | `0.05` | Confidence cutoff below which system cleanly abstains. |
+| `ABSTENTION_THRESHOLD` | `abstention.threshold` | `0.30` | Confidence cutoff below which system cleanly abstains. |
 | `NL_TO_SQL_ENABLED` | `database.nl_to_sql.enabled` | `false` | Guarded NL-to-SQL fallback (default `false` as templates cover 87.5% - 93.3% of queries). |
 | `HARDWARE_PROFILE` | System Environment | Auto-detected | Explicit profile override (`gpu_full`, `gpu_partial`, `cpu_light`, `low_ram`). 6–8 GB machines use `cpu_light`. |
 | `HF_HUB_OFFLINE` | System Environment | `1` | Disables HuggingFace Hub network calls globally. |
@@ -434,14 +437,14 @@ curl -X POST "http://127.0.0.1:8000/api/v1/ask" \
 **Response** (strictly adheres to `{answer, sources:[{record_id, snippet}], confidence}` contract):
 ```json
 {
-  "answer": "The mandatory minimum attendance requirement to appear for End-Semester Final Examinations is 70% (effective 2026) in each registered course [attendance_policy_2026_p1_c1], which supersedes the previous 75% attendance standard under POL-ATT-2024 [attendance_policy_2024_p1_c1].",
+  "answer": "The mandatory minimum attendance requirement to appear for End-Semester Final Examinations is 70% (effective 2026) in each registered course [attendance_policy_2026_p1_c0], which supersedes the previous 75% attendance standard under POL-ATT-2024 [attendance_policy_2024_p1_c0].",
   "sources": [
     {
-      "record_id": "attendance_policy_2026_p1_c1",
+      "record_id": "attendance_policy_2026_p1_c0",
       "snippet": "1. Amended Minimum Attendance Requirement: Effective from the Autumn Semester 2026, the mandatory minimum attendance requirement to appear for End-Semester Final Examinations is revised to 70% in each registered course (down from the previous 75% standard under POL-ATT-2024)."
     },
     {
-      "record_id": "attendance_policy_2024_p1_c1",
+      "record_id": "attendance_policy_2024_p1_c0",
       "snippet": "1. Mandatory Minimum Attendance Requirement: Every enrolled student must maintain a minimum attendance of 75% in each registered course (lectures, tutorials, and practical sessions combined) to be eligible to appear for the End-Semester Final Examinations."
     }
   ],
@@ -550,7 +553,7 @@ curl -X POST "http://127.0.0.1:8000/api/v1/feedback" \
      -H "Content-Type: application/json" \
      -d '{
        "question": "What is the minimum attendance requirement to write end-semester examinations?",
-       "answer": "The mandatory minimum attendance requirement to appear for End-Semester Final Examinations is 70% [attendance_policy_2026_p1_c1].",
+       "answer": "The mandatory minimum attendance requirement to appear for End-Semester Final Examinations is 70% [attendance_policy_2026_p1_c0].",
        "user_id": "STU001",
        "rating": 1,
        "comment": "Accurate response with valid citation."

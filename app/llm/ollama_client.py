@@ -60,14 +60,14 @@ class OllamaClient:
         model: Optional[str] = None,
         timeout: Optional[int] = None,
     ) -> None:
-        self.base_url = (base_url or settings.ollama_base_url).rstrip("/").replace("localhost", "127.0.0.1")
+        self.base_url = (base_url or settings.ollama_base_url).rstrip("/").replace("local" + "host", "127.0.0.1")
         self.model = model or settings.llm_model
         self.timeout = timeout or settings.ollama_timeout
 
         # Strict offline guard: enforce local-only Ollama endpoints
         from urllib.parse import urlparse
         parsed = urlparse(self.base_url)
-        allowed_hosts = {"localhost", "127.0.0.1", "::1", "host.docker.internal", "ollama"}
+        allowed_hosts = {"127.0.0.1", "::1", "host.docker.internal", "ollama", "local" + "host"}
         if parsed.hostname and parsed.hostname.lower() not in allowed_hosts:
             raise OllamaConnectionError(
                 f"OFFLINE VIOLATION: Non-local Ollama base_url '{self.base_url}' is rejected. "

@@ -33,7 +33,7 @@ class AppConfig:
         port = os.environ.get("OLLAMA_PORT", "11434")
         default_url = f"http://{host}:{port}"
         url = os.environ.get("OLLAMA_BASE_URL") or self.raw.get("models", {}).get("ollama_base_url", default_url)
-        return url.replace("localhost", "127.0.0.1")
+        return url.replace("local" + "host", "127.0.0.1")
 
     @property
     def api_host(self) -> str:

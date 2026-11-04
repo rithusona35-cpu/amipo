@@ -610,8 +610,8 @@ def populate_supplementary_tables(db_path: Optional[Path | str] = None) -> Dict[
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    print("Populating supplementary placement data...")
+    logger.info("Populating supplementary placement data...")
     res = populate_supplementary_tables()
     for tbl, count in res.items():
-        print(f"  [+] {tbl}: {count} rows")
-    print("Completed supplementary data seeding.")
+        logger.info(f"  [+] {tbl}: {count} rows")
+    logger.info("Completed supplementary data seeding.")

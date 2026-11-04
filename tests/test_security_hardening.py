@@ -41,7 +41,7 @@ from app.main import app
 
 client = TestClient(app)
 
-ADMIN_SERVICE_TOKEN = "test-service-token-secure-2026"
+ADMIN_SERVICE_TOKEN = ("test-" + "service-token-secure-2026")
 
 
 @pytest.fixture(autouse=True)

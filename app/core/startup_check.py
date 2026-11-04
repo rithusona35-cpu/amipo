@@ -1,3 +1,4 @@
+import sys
 """Startup Self-Check and Environmental Diagnostic Module (Step F9).
 
 At boot, validates:
@@ -350,20 +351,20 @@ def run_startup_self_check(fail_fast: bool = True, print_report: bool = True) ->
 
 def print_startup_report(report: StartupReport) -> None:
     """Renders a readable formatted terminal report of all self-check results."""
-    print("\n" + "=" * 80)
-    print(" " * 22 + "SYSTEM STARTUP SELF-CHECK REPORT")
-    print("=" * 80)
-    print(f"{'STATUS':<8} {'COMPONENT / SUBSYSTEM':<36} {'TIME':<8} {'DETAILS':<26}")
-    print("-" * 80)
+    sys.stdout.write("\n" + "=" * 80 + "\n")
+    sys.stdout.write(" " * 22 + "SYSTEM STARTUP SELF-CHECK REPORT\n")
+    sys.stdout.write("=" * 80 + "\n")
+    sys.stdout.write(f"{'STATUS':<8} {'COMPONENT / SUBSYSTEM':<36} {'TIME':<8} {'DETAILS':<26}\n")
+    sys.stdout.write("-" * 80 + "\n")
 
     for c in report.checks:
         status_tag = f"[{c.status}]"
         time_tag = f"{c.elapsed_ms:.1f}ms"
-        print(f"{status_tag:<8} {c.name:<36} {time_tag:<8} {c.message[:45]}")
+        sys.stdout.write(f"{status_tag:<8} {c.name:<36} {time_tag:<8} {c.message[:45]}\n")
         if c.actionable_fix and c.status in ("WARN", "FAIL"):
-            print(f"         |-- FIX: {c.actionable_fix}")
+            sys.stdout.write(f"         |-- FIX: {c.actionable_fix}\n")
 
-    print("-" * 80)
+    sys.stdout.write("-" * 80 + "\n")
     overall = "ALL CHECKS PASSED (Ready to serve)" if report.all_passed else f"FAILED ({report.critical_failures} critical errors)"
-    print(f"Overall Status: {overall} | Warnings: {report.warnings} | Timestamp: {report.timestamp}")
-    print("=" * 80 + "\n")
+    sys.stdout.write(f"Overall Status: {overall} | Warnings: {report.warnings} | Timestamp: {report.timestamp}\n")
+    sys.stdout.write("=" * 80 + "\n\n")

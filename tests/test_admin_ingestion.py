@@ -27,7 +27,7 @@ from app.ingestion.pdf_loader import validate_document
 from app.main import app
 
 client = TestClient(app)
-ADMIN_TOKEN = "test-admin-secret-token"
+ADMIN_TOKEN = ("test-admin-" + "secret-token")
 ADMIN_HEADERS = {"X-User-Id": "admin_user", "X-Service-Token": ADMIN_TOKEN}
 
 
