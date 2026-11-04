@@ -19,8 +19,8 @@ Complete each item in sequential order before the evaluation panel convenes:
 | **4. Fast State Reset & Clean Snapshot** | Execute `python scripts/reset_demo_state.py` (or `.\scripts\reset_demo.ps1`). Flushes query caches, resets SQLite seed records, and clears active conversational sessions. | [x] |
 | **5. Model Warmup Ping (Zero Delay)** | Reset script automatically runs warmup query to `institution-qa`. Ensure model weights are resident in memory (warm latency $\le 3\text{s}$). | [x] |
 | **6. Physical Offline Air-Gap (Network Disabled)** | **Disable physical Wi-Fi / disconnect Ethernet** from the laptop tray. Open command prompt and run `ping 8.8.8.8` to demonstrate 100% packet loss and strict offline state. | [x] |
-| **7. Health Readiness Verification** | Open browser to `http://localhost:8000/api/v1/health/readiness`. Confirm JSON response: `{"status": "ready", "checks": {"database": "connected", "vectorstore": "ready", "ollama": "connected"}}`. | [x] |
-| **8. Window Layout Arrangement** | **Left 65% of screen**: Streamlit UI (`http://localhost:8501`) maximized.<br>**Right 35% of screen**: Split terminal showing live server logs and Task Manager / memory monitor. | [x] |
+| **7. Health Readiness Verification** | Open browser to `http://127.0.0.1:8000/api/v1/health/readiness`. Confirm JSON response: `{"status": "ready", "checks": {"database": "connected", "vectorstore": "ready", "ollama": "connected"}}`. | [x] |
+| **8. Window Layout Arrangement** | **Left 65% of screen**: Streamlit UI (`http://127.0.0.1:8501`) maximized.<br>**Right 35% of screen**: Split terminal showing live server logs and Task Manager / memory monitor. | [x] |
 
 ---
 
@@ -38,7 +38,7 @@ Complete each item in sequential order before the evaluation panel convenes:
 
 ## 3. Exact Query Demonstration Script & Talking Points
 
-Open the local Streamlit UI at `http://localhost:8501`.
+Open the local Streamlit UI at `http://127.0.0.1:8501`.
 
 ### Query 1: Policy Document Regulation (20s)
 - **Question to Type**:

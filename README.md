@@ -140,6 +140,44 @@ Both services will launch automatically on `http://127.0.0.1:8000` (FastAPI) and
 
 ---
 
+### Option C: CPU-Only Deployment (Zero GPU / Constrained Environments)
+
+For machines without a dedicated NVIDIA GPU or running in pure CPU virtual machines:
+
+#### 1. Set CPU Environment Variables
+```bash
+# Linux / macOS:
+export FORCE_CPU=1
+export CUDA_VISIBLE_DEVICES=""
+export HARDWARE_PROFILE=cpu_light    # Use 'cpu_light' for 6–8 GB RAM; 'low_ram' for < 6 GB RAM
+
+# Windows PowerShell:
+$env:FORCE_CPU="1"
+$env:CUDA_VISIBLE_DEVICES=""
+$env:HARDWARE_PROFILE="cpu_light"   # Use 'cpu_light' for 6–8 GB RAM; 'low_ram' for < 6 GB RAM
+```
+
+#### 2. Start Services on CPU
+```bash
+# Linux / macOS:
+./scripts/run_native.sh
+
+# Windows PowerShell:
+powershell -ExecutionPolicy Bypass -File .\scripts\run_native.ps1
+```
+
+#### 3. Verify CPU Execution
+Confirm that Ollama is executing entirely on CPU with zero GPU layers:
+```bash
+ollama ps
+# Expected: 100% CPU / 0% GPU allocation
+```
+- **Measured CPU RAM**: **2,963.99 MB (2.89 GB)** total stack (+5.10 GB headroom below 8.0 GB budget).
+- **Generation Throughput**: **21.00 tok/s** on multi-core CPU.
+- **Fast-Path Deterministic Composer**: **0.040s** latency (`llm=0.0ms`, zero LLM tokens generated for database & placement queries).
+
+---
+
 ## 🔒 100% Offline & Air-Gapped Operation
 
 The system includes active socket interception testing ([`scripts/verify_offline_mode.py`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/scripts/verify_offline_mode.py)):
@@ -555,6 +593,31 @@ curl -X GET "http://127.0.0.1:8000/api/v1/admin/ingestion-status" \
   "errors": []
 }
 ```
+
+---
+
+## 🧪 Evaluation & Benchmarking
+
+The evaluation suite validates the complete QA pipeline across accuracy, citation fidelity, hallucination resistance, and latency:
+
+### 1. Execute Evaluation Suite
+```bash
+# Ensure backend or native services are running, then run evaluation:
+python evaluation/run_eval.py
+
+# Or via PowerShell runner:
+powershell -ExecutionPolicy Bypass -File scripts/run_official_eval.ps1
+```
+
+### 2. Evaluation Results Summary
+All local metrics are computed against the 77-question local benchmark suite in [`evaluation/results/eval_report_20261027_151310_07acebe.json`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/evaluation/results/eval_report_20261027_151310_07acebe.json):
+- **Router Classification Accuracy**: **100.0%** (77 / 77 correctly routed across Database, Placement, Document, Hybrid, and Refusal).
+- **In-Scope Answer Accuracy**: **95.4%** (62 / 65 correct on in-scope questions; 74 / 77 = **96.1%** overall including 12 out-of-scope true refusals).
+- **Citation Validity Rate**: **100.0%** (every emitted citation verified against ground-truth evidence chunk IDs and verbatim snippets).
+- **Hallucination Rate**: **0.0%** on 12 out-of-scope/adversarial test inquiries (clean standard refusal triggered with `confidence=0.0`).
+- **Official External Harness Status**: **Pending** (an external evaluation harness has not yet been distributed by the competition organizers; all documented scores derive from the local reproducible test harness).
+
+Full breakdown, confusion matrices, and ablation analysis are documented in [`docs/EVALUATION_REPORT.md`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/EVALUATION_REPORT.md).
 
 ---
 

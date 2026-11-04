@@ -96,7 +96,7 @@ docker compose up --build -d backend
 
 # 2. Verify Container Health & Readiness
 docker compose ps
-curl -f http://localhost:8000/api/v1/health
+curl -f http://127.0.0.1:8000/api/v1/health
 
 # 3. Execute Scenario Benchmark Suite inside Container
 docker compose exec backend python evaluation/scenario_runner.py --id O06,O07,O13,O14,O15,T08,T09 -v
@@ -121,7 +121,7 @@ STATUS   COMPONENT / SUBSYSTEM                TIME     DETAILS
 [OK]     Canonical Views & Schema Mapping     11.8ms   Validated 5 canonical views and 7 tables in '
 [OK]     Offline Embedder Files               9.0ms    Verified offline embedding weights at 'all-Mi
 [OK]     Vectorstore Integrity                8918.7ms ChromaDB collection healthy (58 vector chunks
-[OK]     LLM Model Availability               2030.5ms Ollama reachable at http://localhost:11434, a
+[OK]     LLM Model Availability               2030.5ms Ollama reachable at http://127.0.0.1:11434, a
 [OK]     Port Availability                    0.0ms    Port 8000 is free on 127.0.0.1
 --------------------------------------------------------------------------------
 Overall Status: ALL CHECKS PASSED (Ready to serve) | Warnings: 0 | Timestamp: 2026-10-20 21:56:23

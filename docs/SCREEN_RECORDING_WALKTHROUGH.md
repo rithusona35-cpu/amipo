@@ -16,7 +16,7 @@ A full high-definition 3-minute continuous walkthrough demonstrating offline air
 ---
 
 ### Primary Video 2: Live Browser Interactive Testing Session (`.webp`)
-Live animated screen recording captured directly from the local browser testing session against the Streamlit user interface (`http://localhost:8501`), submitting and inspecting queries in real time.
+Live animated screen recording captured directly from the local browser testing session against the Streamlit user interface (`http://127.0.0.1:8501`), submitting and inspecting queries in real time.
 
 - **File Name**: `model_demo_testing_1792670199659.webp` (7.6 MB)
 - **Artifact Path**: `C:\Users\AnbuRithu\.gemini\antigravity-ide\brain\64db5e05-3094-4cd0-a060-03f75409bba2\model_demo_testing_1792670199659.webp`

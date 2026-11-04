@@ -87,11 +87,11 @@ All settings can be configured via environment variables or [`config/settings.ya
 | `HOST` | `app.host` | `"0.0.0.0"` | Bind address for the HTTP server. |
 | `ACCESS_MODE` | `security.access_mode` | `"open"` | Access control mode: `"open"` (open demo) or `"strict"` (role-based student isolation). |
 | `SERVICE_TOKEN` | `security.service_token` | `""` (disabled) | Optional static bearer token required on all `/ask` requests. Disabled by default. |
-| `CORS_ORIGINS` | `api.cors_origins` | `localhost:3000, 127.0.0.1:3000` | Comma-separated list of allowed web frontend origins. |
+| `CORS_ORIGINS` | `api.cors_origins` | `127.0.0.1:3000, 127.0.0.1:3000` | Comma-separated list of allowed web frontend origins. |
 | `LOG_LEVEL` | `app.log_level` | `"INFO"` | Logging verbosity: `DEBUG`, `INFO`, `WARNING`, `ERROR`. |
 | `LOG_FORMAT` | `app.log_format` | `"text"` | Log output format: `"text"` (standard human-readable) or `"json"` (structured ELK format). |
 | `DATABASE_URL` | `paths.db_path` | `"data/database/institution.db"` | Path to SQLite database file or database connection URI. |
-| `OLLAMA_BASE_URL` | `models.ollama_base_url` | `"http://localhost:11434"` | Endpoint URL of local Ollama server. |
+| `OLLAMA_BASE_URL` | `models.ollama_base_url` | `"http://127.0.0.1:11434"` | Endpoint URL of local Ollama server. |
 | `OLLAMA_TIMEOUT_SECONDS` | `models.ollama_timeout_seconds` | `60` | Maximum timeout before tripping circuit breaker. |
 | `ABSTENTION_THRESHOLD` | `abstention.threshold` | `0.05` | Confidence cutoff below which system cleanly abstains. |
 | `NL_TO_SQL_ENABLED` | `database.nl_to_sql.enabled` | `true` | Allows guarded natural language to SQL fallback for un-templated questions. |
@@ -180,7 +180,7 @@ python scripts/reindex.py --directory /path/to/policies --db /path/to/institutio
 ### Programmatic Admin API Refresh
 Send an authenticated HTTP POST request:
 ```bash
-curl -X POST "http://localhost:8000/api/v1/admin/reindex" \
+curl -X POST "http://127.0.0.1:8000/api/v1/admin/reindex" \
      -H "Content-Type: application/json" \
      -H "X-User-Id: admin_user" \
      -d '{"force_rebuild": false}'
@@ -248,7 +248,7 @@ If expanding the institutional corpus beyond 10,000 document pages or 50,000 stu
 
 ### cURL
 ```bash
-curl -X POST "http://localhost:8000/api/v1/ask" \
+curl -X POST "http://127.0.0.1:8000/api/v1/ask" \
      -H "Content-Type: application/json" \
      -H "X-User-Id: student_aarav" \
      -d '{
@@ -262,7 +262,7 @@ curl -X POST "http://localhost:8000/api/v1/ask" \
 import requests
 
 response = requests.post(
-    "http://localhost:8000/api/v1/ask",
+    "http://127.0.0.1:8000/api/v1/ask",
     json={
         "question": "What is the CGPA of student STU001?",
         "user_id": "staff_user"
@@ -277,7 +277,7 @@ print("Sources:", [s["record_id"] for s in data["sources"]])
 
 ### JavaScript / Node.js (`fetch`)
 ```javascript
-const res = await fetch("http://localhost:8000/api/v1/ask", {
+const res = await fetch("http://127.0.0.1:8000/api/v1/ask", {
   method: "POST",
   headers: {
     "Content-Type": "application/json",

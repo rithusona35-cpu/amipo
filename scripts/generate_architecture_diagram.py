@@ -58,7 +58,7 @@ def generate_diagram():
         )
 
     # Title Block
-    ax.text(8.0, 10.4, "LOCAL INSTITUTIONAL QUESTION-ANSWERING SYSTEM (PS7)", color="#f8fafc", fontsize=16, fontweight="bold", ha="center", va="center")
+    ax.text(8.0, 10.4, "AMYPO — LOCAL INSTITUTIONAL QUESTION-ANSWERING SYSTEM (PS7)", color="#f8fafc", fontsize=16, fontweight="bold", ha="center", va="center")
     ax.text(8.0, 10.05, "Production Architecture: 100% Offline, Zero Third-Party API, Guarded Grounding, Under 8 GB RAM", color="#38bdf8", fontsize=10.5, ha="center", va="center")
 
     # Layer 1: Client & Presentation

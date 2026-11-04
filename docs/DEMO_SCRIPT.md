@@ -41,7 +41,7 @@
 
 ### Segment 3: Live Interactive Demo Flow (1:15 – 3:15)
 
-Open the local Streamlit UI at `http://localhost:8501`.
+Open the local Streamlit UI at `http://127.0.0.1:8501`.
 
 #### Query 1: Policy Document Regulation Question (30s)
 - **Question to Type**:
