@@ -1,4 +1,4 @@
-# AMIPO GitHub Repository Security and Final Quality Audit
+# AMYPO GitHub Repository Security and Final Quality Audit
 
 > **Document Status**: Official Repository Security, Git Hygiene, and QA Integrity Audit  
 > **Repository**: `https://github.com/rithusona35-cpu/amipo`  

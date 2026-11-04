@@ -1,6 +1,6 @@
 # Local Offline Institutional QA System: Screen Recording & Development Walkthrough
 
-This document records the video demonstration assets and development walkthrough of the **AMIPO Local Offline Institutional Database & Regulations QA Assistant**.
+This document records the video demonstration assets and development walkthrough of the **AMYPO Local Offline Institutional Database & Regulations QA Assistant**.
 
 ---
 

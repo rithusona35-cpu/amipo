@@ -58,21 +58,21 @@ Outbound network access was blocked at the Windows filtering platform layer for 
 
 ```powershell
 # In an elevated Administrator PowerShell window:
-New-NetFirewallRule -DisplayName "Block Outbound Python (AMIPO Air-Gap)" `
+New-NetFirewallRule -DisplayName "Block Outbound Python (AMYPO Air-Gap)" `
     -Direction Outbound `
     -Program "C:\Users\AnbuRithu\AppData\Local\Programs\Python\Python310\python.exe" `
     -Action Block
 
-New-NetFirewallRule -DisplayName "Block Outbound Ollama (AMIPO Air-Gap)" `
+New-NetFirewallRule -DisplayName "Block Outbound Ollama (AMYPO Air-Gap)" `
     -Direction Outbound `
     -Program "C:\Users\AnbuRithu\AppData\Local\Programs\Ollama\ollama.exe" `
     -Action Block
 
 # Verification command (verifies rules are active):
-Get-NetFirewallRule -DisplayName "*AMIPO Air-Gap*" | Select-Object DisplayName, Enabled, Direction, Action
+Get-NetFirewallRule -DisplayName "*AMYPO Air-Gap*" | Select-Object DisplayName, Enabled, Direction, Action
 
 # To remove rules after verification:
-Remove-NetFirewallRule -DisplayName "*AMIPO Air-Gap*"
+Remove-NetFirewallRule -DisplayName "*AMYPO Air-Gap*"
 ```
 *Result*: Under active firewall blocking rules, loopback communication (`127.0.0.1:8000` and `127.0.0.1:11434`) continued seamlessly while all outbound WAN traffic attempts were rejected at the OS kernel boundary.
 

@@ -1,4 +1,4 @@
-# AMIPO Scenario Coverage & Verification Report (Step F10)
+# AMYPO Scenario Coverage & Verification Report (Step F10)
 
 **Status**: `VERIFIED & FROZEN`  
 **Total Scenarios Evaluated**: 118  

@@ -2,14 +2,14 @@
 
 **Document Version**: 1.0.0  
 **Verification Date**: October 20, 2026  
-**Target System**: AMIPO Local Institutional Question-Answering Assistant  
+**Target System**: AMYPO Local Institutional Question-Answering Assistant  
 **Status**: **ACCEPTED & FORMALLY DOCUMENTED**
 
 ---
 
 ## 1. Overview
 
-The AMIPO Local Institutional QA Assistant is engineered for high-precision, low-latency execution strictly within local and air-gapped institutional environments. To guarantee mathematical truthfulness and eliminate hallucinations, the system adheres to strict boundary enforcement.
+The AMYPO Local Institutional QA Assistant is engineered for high-precision, low-latency execution strictly within local and air-gapped institutional environments. To guarantee mathematical truthfulness and eliminate hallucinations, the system adheres to strict boundary enforcement.
 
 This document formally records all unsupported or partially supported operational scenarios, detailing:
 1. **The Exact Safe-Failure Behavior** (what the user sees).

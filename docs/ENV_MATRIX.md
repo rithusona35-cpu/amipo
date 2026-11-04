@@ -2,14 +2,14 @@
 
 **Document Version**: 1.0.0  
 **Verification Date**: October 20, 2026  
-**Target System**: AMIPO Local Institutional Question-Answering Assistant  
+**Target System**: AMYPO Local Institutional Question-Answering Assistant  
 **Status**: **VERIFIED & ACCEPTED (100% Coverage)**
 
 ---
 
 ## 1. Executive Summary
 
-STEP F9 verifies the stability, portability, and resource governance of the AMIPO Local QA system across operating systems (Windows Native, Windows WSL2/Docker, Linux Docker), compute constraints (CPU-only 8 GB, CPU-only 16 GB, GPU offloading), lifecycle transitions (cold start, warm restart, zero-downtime reindexing), and environmental faults (port in use, low disk space, offline air-gap, mid-run disconnects).
+STEP F9 verifies the stability, portability, and resource governance of the AMYPO Local QA system across operating systems (Windows Native, Windows WSL2/Docker, Linux Docker), compute constraints (CPU-only 8 GB, CPU-only 16 GB, GPU offloading), lifecycle transitions (cold start, warm restart, zero-downtime reindexing), and environmental faults (port in use, low disk space, offline air-gap, mid-run disconnects).
 
 All measurements below represent **empirically validated benchmarks** collected via [`scripts/measure_env_matrix.py`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/scripts/measure_env_matrix.py), [`evaluation/scenario_runner.py`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/evaluation/scenario_runner.py), and [`tests/test_step_f9_data_changes.py`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/tests/test_step_f9_data_changes.py).
 

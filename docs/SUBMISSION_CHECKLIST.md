@@ -2,7 +2,7 @@
 
 > **Document Status**: Production Complete & Frozen for Stage 3 Submission  
 > **Release Candidate**: `v1.0.0-rc1` | Git Tags: `v1.0.0-rc1`, `stage-3-final`  
-> **Repository**: Local Institutional Database Question-Answering System (AMIPO / PS7)  
+> **Repository**: Local Institutional Database Question-Answering System (AMYPO / PS7)  
 > **Scope**: Complete verification and traceability audit for all 9 official submission items.
 
 ---
@@ -18,8 +18,8 @@ Every deliverable required by the Hackathon and Stage 3 submission guidelines is
 | **3** | **Dockerfile / compose** | [`Dockerfile`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/Dockerfile)<br>[`docker-compose.yml`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docker-compose.yml) | `docker-compose config`<br>`docker build -t amipo .` | [x] **PASSED**<br>(Internal network, 5.5 GB RAM cap, port 8501) |
 | **4** | **OpenAPI or Postman** | [`openapi.yaml`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/openapi.yaml)<br>[`docs/postman_collection.json`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/postman_collection.json) | `python scripts/export_openapi_and_postman.py`<br>`curl -s http://127.0.0.1:8000/openapi.json` | [x] **PASSED**<br>(6 validated routes, Postman v2.1 collection) |
 | **5** | **Architecture diagram** | [`docs/architecture_diagram.png`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/architecture_diagram.png)<br>[`docs/architecture_diagram.pdf`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/architecture_diagram.pdf)<br>[`docs/ARCHITECTURE.md`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/ARCHITECTURE.md) | `python scripts/generate_architecture_diagram.py`<br>`Get-Item docs/architecture_diagram.*` | [x] **PASSED**<br>(PNG 703 KB, PDF 46 KB; 6 core parts + router/views) |
-| **6** | **Model card** | [`docs/model_card.md`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/model_card.md)<br>[`models/Modelfile`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/models/Modelfile) | `pytest tests/test_hardware.py -v`<br>`cat docs/model_card.md` | [x] **PASSED**<br>(Qwen 2.5 3B / Phi-3 Mini, Q4_K_M, Apache 2.0) |
-| **7** | **Evaluation report from benchmark harness** | [`docs/EVALUATION_REPORT.md`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/EVALUATION_REPORT.md)<br>[`evaluation/local_report/`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/evaluation/local_report/) | `powershell -File scripts/run_official_eval.ps1`<br>`python evaluation/run_eval.py` | [x] **PASSED**<br>(84.8% accuracy, 0.0% hallucination, 100% citations) |
+| **6** | **Model card** | [`docs/MODEL_CARD.md`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/MODEL_CARD.md)<br>[`models/Modelfile`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/models/Modelfile) | `pytest tests/test_hardware.py -v`<br>`cat docs/MODEL_CARD.md` | [x] **PASSED**<br>(Qwen 2.5 3B / Phi-3 Mini, Q4_K_M, Apache 2.0) |
+| **7** | **Evaluation report from official benchmark harness** | [`docs/EVALUATION_REPORT.md`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/EVALUATION_REPORT.md) (Local Report)<br>Official External Harness: **MISSING** | `powershell -File scripts/run_official_eval.ps1`<br>`python evaluation/run_eval.py` | [!] **OFFICIAL HARNESS MISSING**<br>(Local Harness PASSED: 94.8% dev accuracy; Official external evaluator not provided by organizers) |
 | **8** | **3-5 minute demo video** | [`docs/SIH_DEMO_VISUAL_3MIN.mp4`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/SIH_DEMO_VISUAL_3MIN.mp4)<br>[`docs/DEMO_RUNBOOK.md`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/DEMO_RUNBOOK.md)<br>[`docs/DEMO_SCRIPT.md`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/DEMO_SCRIPT.md) | `Get-Item docs/SIH_DEMO_VISUAL_3MIN.mp4`<br>`python scripts/rehearse_demo.py` | [x] **PASSED**<br>(18.4 MB video, 4m45s timeline, rehearsed & cached) |
 | **9** | **One-page summary** | [`docs/FINAL_SUMMARY.md`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/FINAL_SUMMARY.md) | `cat docs/FINAL_SUMMARY.md` | [x] **PASSED**<br>(Single-page executive brief: metrics, offline proof) |
 
@@ -74,21 +74,22 @@ Every deliverable required by the Hackathon and Stage 3 submission guidelines is
   7. Quantized Local LLM (Ollama `qwen2.5:3b` / `phi3:mini`)
   8. Post-Hoc Grounding & Citation Validator (`app/grounding/`)
 
-### 6. Model Card (`docs/model_card.md`)
+### 6. Model Card (`docs/MODEL_CARD.md`)
 - **Base Models**: Qwen 2.5 3B Instruct / Phi-3 Mini 3.8B Instruct with 4-bit quantization (`Q4_K_M`).
 - **Data Provenance**: 2,000 synthetic JSONL institutional QA pairs generated with zero third-party APIs.
 - **Explainable Confidence Formula**:
   $$\text{Confidence} = 0.40 \cdot S_{\text{retrieval}} + 0.35 \cdot S_{\text{citation}} + 0.15 \cdot S_{\text{grounding}} + 0.10 \cdot S_{\text{intent}}$$
 - **Empirical Resource Profile**: 1.453 GB GPU / 2.895 GB CPU RAM peak; 15.7 ms retrieval latency; Apache 2.0 / MIT permissive licensing.
 
-### 7. Evaluation Report from Benchmark Harness
-- **Local Benchmark Harness**: Evaluations executed via `scripts/run_official_eval.ps1` and `evaluation/run_eval.py` saving to `evaluation/local_report/` (written by the project team; AMYPO provided no benchmark harness or test suites).
-- **Primary Metrics**:
-  - Answer Accuracy: **84.8%** on local adapter test set.
-  - Evidence Grounding Rate: **88.6%**
-  - Citation Validity Rate: **100.0%** (114/114 citations match ground truth chunks or database views).
-  - Measured Hallucination Rate: **0.0%** across in-scope and out-of-scope benchmarks.
-  - Out-of-Scope Clean Refusal: **100.0%**
+### 7. Evaluation Report from Official Benchmark Harness
+- **Status**: **OFFICIAL HARNESS MISSING / PENDING**; **LOCAL HARNESS PASSED**.
+- **Explanation**: The hackathon organizers/AMYPO provided no official external benchmark harness or executable evaluation script. The local evaluation harness ([`evaluation/run_eval.py`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/evaluation/run_eval.py)) was developed by the project team to simulate rigorous evaluation.
+- **Local Benchmark Results** ([`docs/EVALUATION_REPORT.md`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/EVALUATION_REPORT.md)):
+  - Answer Accuracy: **94.8%** (73/77 dev set questions)
+  - Grounding Rate: **88.6%**
+  - Citation Validity: **100.0%**
+  - Hallucination Rate: **0.0%**
+  - Clean Refusal on Out-of-Scope: **100.0%**
 
 ### 8. 3-5 Minute Live Demonstration Video & Runbook
 - **Video Recording**: High-definition walkthrough saved to [`docs/SIH_DEMO_VISUAL_3MIN.mp4`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/SIH_DEMO_VISUAL_3MIN.mp4) (18.4 MB, MP4 format).

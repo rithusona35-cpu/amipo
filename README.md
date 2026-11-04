@@ -1,6 +1,6 @@
-# Local Institutional Database Question-Answering System (PS7)
+# AMYPO — Local Institutional Database Question-Answering System (PS7)
 
-A production-grade, 100% offline, privacy-preserving question-answering system combining semantic document retrieval (RAG) with template-constrained SQL querying over institutional records and policy regulations.
+**AMYPO** (Institutional Academic & Placement Intelligence Assistant) is a production-grade, 100% offline, privacy-preserving question-answering system combining semantic document retrieval (RAG) with template-constrained SQL querying over institutional records and policy regulations.
 
 Built with **zero cloud APIs**, **zero telemetry**, and an audited **< 8GB RAM ceiling** (measured peak under continuous load: **2.89 GB / 36.2%** of budget; clean-room steady-state: **1.65 GB / 20.6%**).
 
