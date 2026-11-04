@@ -649,6 +649,7 @@ def _answer_question_pipeline(
     confidence_fn: Callable[..., float] = compute_confidence_score,
     enable_nl_to_sql: Optional[bool] = None,
     is_subquery: bool = False,
+    user_context: Optional[UserContext] = None,
 ) -> AskResponse:
     """Internal implementation of the full Question-Answering pipeline."""
     t_start = time.perf_counter()
@@ -713,7 +714,8 @@ def _answer_question_pipeline(
     # Stateless by default: conversation memory is enabled ONLY when an explicit session_id / X-Session-Id is provided
     effective_session_id = str(session_id).strip() if (session_id and str(session_id).strip()) else None
 
-    user_context = get_user_context(clean_user_id)
+    if user_context is None:
+        user_context = get_user_context(clean_user_id)
     logger.info(
         "[%s] Incoming question: '%s' (session=%s, user_id=%s, role=%s, linked_student=%s, access_mode=%s)",
         req_id,
@@ -2210,6 +2212,7 @@ def answer_question(
     validator_fn: Callable[[str, Dict[str, str]], ValidationResult] = validate_grounding,
     confidence_fn: Callable[..., float] = compute_confidence_score,
     enable_nl_to_sql: Optional[bool] = None,
+    user_context: Optional[UserContext] = None,
 ) -> AskResponse:
     """Executes the full Question-Answering pipeline with end-to-end evidence grounding,
     automatic runtime_query_log persistence, privacy masking, and information leakage prevention.
@@ -2234,6 +2237,7 @@ def answer_question(
             validator_fn=validator_fn,
             confidence_fn=confidence_fn,
             enable_nl_to_sql=enable_nl_to_sql,
+            user_context=user_context,
         )
         if response is not None and getattr(response, "closest_topics", None) is None:
             try:

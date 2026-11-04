@@ -172,7 +172,7 @@ class AppConfig:
                 return float(env_val)
             except ValueError:
                 pass
-        return float(self.raw.get("abstention", {}).get("threshold", 0.05))
+        return float(self.raw.get("abstention", {}).get("threshold", 0.30))
 
     @property
     def access_mode(self) -> str:

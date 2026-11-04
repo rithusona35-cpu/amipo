@@ -71,6 +71,10 @@ async def ask_question(request: AskRequest, raw_request: Request, response: Resp
         enable_nl_to_sql,
     )
 
+    # Authenticate and authorize request, enforcing ownership and anti-impersonation
+    from app.core.auth import authenticate_and_authorize_request
+    user_context = authenticate_and_authorize_request(raw_request, claimed_user_id=request.user_id)
+
     # Step E3: Request size guard
     if len(request.question) > 2000:
         logger.warning("[%s] Question exceeds 2000 character limit (%d chars)", request_id, len(request.question))
@@ -107,6 +111,7 @@ async def ask_question(request: AskRequest, raw_request: Request, response: Resp
                 request_id=request_id,
                 session_id=session_id,
                 enable_nl_to_sql=enable_nl_to_sql,
+                user_context=user_context,
             ),
             timeout=float(req_timeout),
         )
@@ -199,7 +204,15 @@ async def ask_question(request: AskRequest, raw_request: Request, response: Resp
         valid_reasons = {"out_of_scope", "no_evidence", "ambiguous", "needs_clarification", "access_denied", "degraded"}
         if refusal_reason and refusal_reason in valid_reasons:
             response.headers["X-Refusal-Reason"] = refusal_reason
-            logger.info("[%s] Refusal reason set: %s", request_id, refusal_reason)
+            # Distinguish missing evidence from low-confidence evidence
+            ret_sources = getattr(result, "sources", [])
+            has_retrieved_evidence = len(ret_sources) > 0
+            if refusal_reason in ("no_evidence", "out_of_scope") and result.confidence == 0.0:
+                if has_retrieved_evidence:
+                    response.headers["X-Refusal-Detail"] = "low_confidence_evidence"
+                else:
+                    response.headers["X-Refusal-Detail"] = "missing_evidence"
+            logger.info("[%s] Refusal reason set: %s (detail: %s)", request_id, refusal_reason, response.headers.get("X-Refusal-Detail", ""))
 
         # STEP REFUSALS Requirement 2: Expose dynamic closest topics
         closest_topics = getattr(result, "_closest_topics", None) or getattr(result, "closest_topics", None)

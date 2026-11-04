@@ -65,7 +65,7 @@ confidence_caps:
   partial_support: 0.50
   refusal_or_blocked: 0.00
 abstention:
-  threshold: 0.05
+  threshold: 0.30
   refusal_message: I could not find sufficient information in the available institutional
     data.
 paths:

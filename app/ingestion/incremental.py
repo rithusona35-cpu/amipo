@@ -10,6 +10,9 @@ Features:
 """
 
 from datetime import datetime, timezone
+import gc
+import shutil
+import tempfile
 import hashlib
 import json
 import logging
@@ -22,6 +25,7 @@ from app.core.config import settings
 from app.ingestion.chunker import ChunkRecord, chunk_documents
 from app.ingestion.embed_and_store import (
     DEFAULT_COLLECTION_NAME,
+    clear_collection_cache,
     embed_and_store_chunks,
     get_chroma_client,
     get_or_create_collection,
@@ -123,6 +127,132 @@ def delete_file_chunks_from_chroma(
     return 0
 
 
+def _safe_staged_rebuild(
+    documents_dir: Optional[Path | str] = None,
+    persist_dir: Optional[Path | str] = None,
+    collection_name: str = DEFAULT_COLLECTION_NAME,
+    manifest_path: Optional[Path] = None,
+    chunks_path: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Safely stages a complete rebuild into an isolated temporary directory, validates
+    the newly generated index (chunk count + probe query), and performs an atomic replacement
+    with rollback capability.
+
+    Never destroys the existing live vectorstore before the replacement is verified.
+    """
+    start_time = time.time()
+    docs_dir = Path(documents_dir) if documents_dir else settings.documents_dir
+    target_chroma_dir = Path(persist_dir) if persist_dir else settings.vectorstore_path
+    target_manifest_path = manifest_path or DEFAULT_MANIFEST_PATH
+    target_chunks_path = chunks_path or DEFAULT_CHUNKS_PATH
+
+    logger.info("Initiating safe staged vector-store rebuild for: %s", target_chroma_dir)
+    stage_dir = Path(tempfile.mkdtemp(prefix="amipo_vstore_stage_"))
+    backup_dir = None
+    try:
+        stage_chroma = stage_dir / "vectorstore"
+        stage_manifest = stage_dir / "ingestion_manifest.json"
+        stage_chunks = stage_dir / "chunks.json"
+
+        # 1. Run full ingestion into the isolated staging directory (force_rebuild=False in fresh dir)
+        summary = _run_incremental_internal(
+            documents_dir=docs_dir,
+            persist_dir=stage_chroma,
+            collection_name=collection_name,
+            force_rebuild=False,
+            manifest_path=stage_manifest,
+            chunks_path=stage_chunks,
+        )
+
+        # 2. Validation step: check chunk count and run probe query
+        staged_col = get_or_create_collection(persist_dir=stage_chroma, collection_name=collection_name)
+        staged_count = staged_col.count()
+
+        if staged_count == 0 and summary.get("document_count", 0) > 0:
+            raise RuntimeError(f"Rebuild validation failed: Staged collection has 0 chunks despite {summary.get('document_count')} documents.")
+
+        # Probe query to ensure embeddings and similarity search work
+        if staged_count > 0:
+            probe_res = staged_col.query(query_texts=["institutional policy academic regulations"], n_results=1)
+            if not probe_res or not probe_res.get("ids") or len(probe_res["ids"][0]) == 0:
+                raise RuntimeError("Rebuild validation failed: Probe query returned no results against staged vector store.")
+
+        logger.info("Staged vector-store validated successfully: %d chunks indexed.", staged_count)
+
+        # 3. Safe replacement with rollback backup
+        clear_collection_cache()
+        gc.collect()
+
+        backup_dir = Path(tempfile.mkdtemp(prefix="amipo_vstore_bak_"))
+
+        # Backup live files if they exist
+        if target_chroma_dir.exists():
+            shutil.copytree(target_chroma_dir, backup_dir / "vectorstore")
+        if target_manifest_path.exists():
+            shutil.copy2(target_manifest_path, backup_dir / target_manifest_path.name)
+        if target_chunks_path.exists():
+            shutil.copy2(target_chunks_path, backup_dir / target_chunks_path.name)
+
+        try:
+            # Replace target directories and files
+            target_chroma_dir.parent.mkdir(parents=True, exist_ok=True)
+            if target_chroma_dir.exists():
+                shutil.rmtree(target_chroma_dir, ignore_errors=True)
+            shutil.copytree(stage_chroma, target_chroma_dir)
+
+            if stage_manifest.exists():
+                target_manifest_path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(stage_manifest, target_manifest_path)
+
+            if stage_chunks.exists():
+                target_chunks_path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(stage_chunks, target_chunks_path)
+
+        except Exception as replace_exc:
+            logger.error("Error during vectorstore replacement; triggering automatic rollback: %s", replace_exc)
+            # Rollback from backup
+            if (backup_dir / "vectorstore").exists():
+                if target_chroma_dir.exists():
+                    shutil.rmtree(target_chroma_dir, ignore_errors=True)
+                shutil.copytree(backup_dir / "vectorstore", target_chroma_dir)
+            if (backup_dir / target_manifest_path.name).exists():
+                shutil.copy2(backup_dir / target_manifest_path.name, target_manifest_path)
+            if (backup_dir / target_chunks_path.name).exists():
+                shutil.copy2(backup_dir / target_chunks_path.name, target_chunks_path)
+            raise RuntimeError(f"Vector store replacement failed; rollback restored. Original error: {replace_exc}") from replace_exc
+
+        # Refresh caches & in-memory state
+        clear_collection_cache()
+        gc.collect()
+        try:
+            from app.core.orchestrator import reset_cached_bm25_index, get_cached_bm25_index
+            from app.core.cache import invalidate_all_caches
+            reset_cached_bm25_index()
+            get_cached_bm25_index()
+            invalidate_all_caches()
+            from app.core.entities import get_entity_registry
+            get_entity_registry(force_reload=True)
+        except Exception as exc:
+            logger.warning("Could not refresh BM25 index, caches, or entity registry after rebuild: %s", exc)
+
+        summary["force_rebuild"] = True
+        summary["safe_staged"] = True
+        summary["duration_seconds"] = round(time.time() - start_time, 2)
+        return summary
+
+    finally:
+        # Cleanup staging and backup dirs
+        try:
+            clear_collection_cache()
+            gc.collect()
+            if stage_dir.exists():
+                shutil.rmtree(stage_dir, ignore_errors=True)
+            if backup_dir and backup_dir.exists():
+                shutil.rmtree(backup_dir, ignore_errors=True)
+        except Exception as cleanup_err:
+            logger.debug("Staging cleanup notice: %s", cleanup_err)
+
+
 def run_incremental_ingestion(
     documents_dir: Optional[Path | str] = None,
     persist_dir: Optional[Path | str] = None,
@@ -132,6 +262,36 @@ def run_incremental_ingestion(
     chunks_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Runs incremental document ingestion using SHA-256 file hashes.
+
+    When force_rebuild=True, delegates to safe staging and validation before replacement.
+    """
+    if force_rebuild:
+        return _safe_staged_rebuild(
+            documents_dir=documents_dir,
+            persist_dir=persist_dir,
+            collection_name=collection_name,
+            manifest_path=manifest_path,
+            chunks_path=chunks_path,
+        )
+    return _run_incremental_internal(
+        documents_dir=documents_dir,
+        persist_dir=persist_dir,
+        collection_name=collection_name,
+        force_rebuild=False,
+        manifest_path=manifest_path,
+        chunks_path=chunks_path,
+    )
+
+
+def _run_incremental_internal(
+    documents_dir: Optional[Path | str] = None,
+    persist_dir: Optional[Path | str] = None,
+    collection_name: str = DEFAULT_COLLECTION_NAME,
+    force_rebuild: bool = False,
+    manifest_path: Optional[Path] = None,
+    chunks_path: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Internal incremental document ingestion execution.
 
     Workflow:
     1. Loads current manifest and cached chunks.

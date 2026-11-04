@@ -53,58 +53,70 @@ def require_admin_role(
     user_id: Optional[str] = Query(None, alias="user_id"),
     authorization: Optional[str] = Header(None, alias="Authorization"),
     x_service_token: Optional[str] = Header(None, alias="X-Service-Token"),
+    x_auth_token: Optional[str] = Header(None, alias="X-Auth-Token"),
 ) -> UserContext:
-    """Dependency ensuring admin endpoints are enabled, authenticated via SERVICE_TOKEN, and role verified from DB."""
+    """Dependency ensuring admin endpoints are enabled, authenticated via token, and verified as admin."""
     if not settings.enable_admin:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Admin endpoints are disabled by default (ENABLE_ADMIN=false). Set ENABLE_ADMIN=true to enable.",
         )
 
-    expected_token = settings.service_token
-    token_provided = None
-    if authorization and authorization.startswith("Bearer "):
-        token_provided = authorization.replace("Bearer ", "").strip()
+    token = None
+    if authorization and authorization.lower().startswith("bearer "):
+        token = authorization[7:].strip()
     elif authorization:
-        token_provided = authorization.strip()
-    elif x_service_token:
-        token_provided = x_service_token.strip()
+        token = authorization.strip()
+    elif x_service_token and x_service_token.strip():
+        token = x_service_token.strip()
+    elif x_auth_token and x_auth_token.strip():
+        token = x_auth_token.strip()
 
-    if expected_token:
-        if not token_provided or token_provided != expected_token:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Unauthorized: Admin endpoints require a valid SERVICE_TOKEN.",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-    else:
-        # If no explicit SERVICE_TOKEN is set in settings, require a non-empty token header
-        if not token_provided:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Unauthorized: Admin endpoints require SERVICE_TOKEN via Authorization: Bearer <token> or X-Service-Token header.",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unauthorized: Admin endpoints require an administrative authentication token via Authorization: Bearer <token> or X-Service-Token header.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
+    expected_svc = settings.service_token
     effective_id = x_user_id or user_id
-    if not effective_id or not effective_id.strip():
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Forbidden: Authentication required. Please provide X-User-Id header or user_id query parameter.",
-        )
 
-    user_ctx = get_user_context(effective_id.strip())
-    if user_ctx.role != "admin":
-        logger.warning(
-            "Access denied to /api/v1/admin: User '%s' has role '%s' in users table (admin required)",
-            effective_id,
-            user_ctx.role,
-        )
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Forbidden: Admin role required. User has role '{user_ctx.role}' in institutional records.",
-        )
-    return user_ctx
+    # 1. If verified via configured SERVICE_TOKEN
+    if expected_svc and token == expected_svc:
+        target_uid = effective_id.strip() if (effective_id and effective_id.strip()) else "admin_user"
+        user_ctx = get_user_context(target_uid)
+        if user_ctx.role != "admin":
+            logger.warning("Access denied to /api/v1/admin: User '%s' has role '%s' (admin required)", target_uid, user_ctx.role)
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Forbidden: Admin role required. User has role '{user_ctx.role}' in institutional records.",
+            )
+        return user_ctx
+
+    # 2. If verified via cryptographic token or demo token
+    from app.core.auth import verify_offline_token
+    verified_ctx = verify_offline_token(token)
+    if verified_ctx:
+        if verified_ctx.role != "admin":
+            logger.warning("Access denied to /api/v1/admin: Token belongs to user '%s' with role '%s'", verified_ctx.user_id, verified_ctx.role)
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Forbidden: Admin role required. User has role '{verified_ctx.role}' in institutional records.",
+            )
+        if effective_id and effective_id.strip() and effective_id.strip().lower() != (verified_ctx.user_id or "").lower():
+            logger.warning("Admin impersonation blocked: authenticated as '%s', claimed '%s'", verified_ctx.user_id, effective_id)
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Forbidden: Impersonation detected. Admin role required for '{effective_id}'.",
+            )
+        return verified_ctx
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Unauthorized: Invalid administrative credentials or token.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
 
 
 @router.post(

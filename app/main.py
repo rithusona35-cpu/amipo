@@ -171,6 +171,9 @@ class ServiceTokenMiddleware(BaseHTTPMiddleware):
         incoming = svc_header.strip() or bearer_token
 
         if incoming != token:
+            from app.core.auth import verify_offline_token
+            if incoming and verify_offline_token(incoming):
+                return await call_next(request)
             req_id = getattr(request.state, "request_id", "unknown")
             logger.warning("[%s] Unauthorized service request: missing or invalid service token", req_id)
             return JSONResponse(

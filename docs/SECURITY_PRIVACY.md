@@ -120,6 +120,58 @@ The system supports three distinct operational access modes configured via `ACCE
 
 ---
 
+### 5.3 Local Offline Authentication & Anti-Impersonation (Step R-C)
+To enforce strict zero-trust access control without introducing external cloud identity provider dependencies:
+1. **Local Offline Cryptographic Tokens (`app/core/auth.py`)**:
+   - Mints and verifies HMAC-SHA256 signed bearer tokens (`HS256`) locally using `AUTH_SECRET_KEY` (or `SERVICE_TOKEN`).
+   - Tokens embed user identity (`sub`), institutional role (`role`), issue timestamp (`iat`), and expiration (`exp`).
+   - Signature tampering, payload alterations, or expired tokens are cryptographically rejected with `401 Unauthorized`.
+2. **Pre-Seeded Demonstration Tokens**:
+   - For offline evaluation without requiring manual token issuance:
+     - `demo_token_admin` -> `admin_user` (role: `admin`)
+     - `demo_token_staff` -> `staff_user` (role: `staff`)
+     - `demo_token_dean` -> `staff_dean` (role: `staff`)
+     - `demo_token_aarav` -> `student_aarav` (linked student: `STU001`)
+     - `demo_token_diya` -> `student_diya` (linked student: `STU002`)
+     - `demo_token_rohan` -> `student_rohan` (linked student: `STU003`)
+3. **Student Ownership Checks & Anti-Impersonation**:
+   - A client-controlled `user_id` or `X-User-Id` header is **never** treated as proof of identity.
+   - When a caller authenticates via bearer token, any payload claiming a different `user_id` is detected as an impersonation attempt and blocked with `403 Forbidden` (`"Impersonation detected"`).
+   - Authenticated students can access only their own records (`linked_student_id`) or institutional policy aggregates. Any attempt to query another student's record returns `AccessDeniedError` and refuses without data leakage.
+4. **Denial by Default**:
+   - Unauthenticated or guest callers cannot access private student records. Unauthenticated queries for private student data receive clean refusal with zero student information disclosed.
+
+### 5.4 Safe Vector-Store Rebuild with Staged Validation & Rollback
+To prevent data loss or index corruption during index rebuilds:
+1. **Administrative Authorization**:
+   - Rebuilding the vector store requires explicit administrative authentication and role verification from the database.
+2. **Explicit Confirmation (`confirm: true`)**:
+   - Reindexing with `force_rebuild: true` strictly requires `"confirm": true` in the request body; otherwise returns `400 Bad Request`.
+3. **Isolated Temporary Staging (`mkdtemp`)**:
+   - Rebuilding never destroys or purges the active live vectorstore in-place.
+   - A fresh index is built inside an isolated temporary directory (`tempfile.mkdtemp(prefix="amipo_vstore_stage_")`).
+4. **Automated Index Validation**:
+   - Before any live files are touched, the staged index is validated:
+     - **Chunk Count Check**: Ensures the collection is non-empty when documents are present.
+     - **Probe Query Check**: Runs a test retrieval query against the staged collection to verify embeddings and vector similarity search functionality.
+5. **Pre-Replacement Backup & Rollback**:
+   - A backup copy of the active vectorstore, manifest, and cached chunks is created in a temporary backup directory.
+   - If an error occurs during replacement, the system automatically triggers a complete rollback from backup, restoring the active vector store without downtime.
+
+### 5.5 Calibrated Abstention & Refusal Distinction
+1. **Calibrated Threshold ($T^* = 0.30$)**:
+   - Calibrated against empirical evaluation on the held-out institutional validation dataset:
+     - Minimum positive grounded answer confidence: $0.60$.
+     - Setting `abstention.threshold: 0.30` reliably filters weak/noisy evidence while guaranteeing zero false refusals on valid grounded answers.
+2. **Standardized Refusal Contract**:
+   - Fixed refusal string: `"I could not find sufficient information in the available institutional data."`
+   - Confidence: strictly `0.0`.
+   - Sources: strictly `[]` (empty list).
+3. **Evidence Distinction Header (`X-Refusal-Detail`)**:
+   - The API distinguishes between:
+     - `missing_evidence`: Zero relevant documents or database records retrieved.
+     - `low_confidence_evidence`: Evidence was retrieved but fell below the calibrated confidence floor.
+
 ## 6. Administrative Document Upload Security (N4)
 
 When administrators upload policy documents via `POST /api/v1/admin/documents`:
@@ -168,3 +220,21 @@ The privacy and misuse mitigations are continuously verified by the test suite:
 > All operational datasets, relational database files (`data/database/*.db`), vector embeddings (`data/chroma/`), and cached chunks (`data/processed/`) must reside exclusively on local, non-synced physical storage (e.g., `C:\dev\amypo` or dedicated institutional server mount points).
 > 
 > Under no circumstances should operational databases or vector stores be placed within cloud-synchronized directories (e.g., OneDrive, Dropbox, Google Drive, iCloud). Cloud file synchronization engines introduce database file lock contention, cause race conditions with SQLite WAL mode, and risk inadvertently synchronizing protected institutional data and student nominal rolls to commercial cloud endpoints outside air-gapped security boundaries.
+
+---
+
+## 10. Production Prerequisites & Decisions Requiring Human Approval
+
+> [!IMPORTANT]
+> **Pre-Production Human Approval Requirements**:
+> This system is designed for secure, offline institutional demonstration and evaluation. Prior to connecting the system to a live institutional network or exposing it to students in production, the following architectural decisions require formal review and human sign-off:
+> 
+> 1. **Enterprise Identity Provider Integration (SSO)**:
+>    - The current local HMAC-SHA256 token and demo token system is designed for standalone, air-gapped evaluation.
+>    - Transitioning to production requires integrating with the institution's real identity provider (SAML 2.0 / OpenID Connect / Active Directory / LDAP) with multi-factor authentication (MFA).
+> 2. **Independent Penetration Audit**:
+>    - Before formal institutional deployment, an independent third-party security audit and penetration test must be performed. Do not claim certified production compliance without third-party audit verification.
+> 3. **Database Write Permissions & Service Accounts**:
+>    - Verify that database credentials utilized by the backend process OS user are restricted at the file-system and SQLite file permissions level (`chmod 400` or read-only OS ACLs).
+> 4. **Institutional Data Retention Compliance**:
+>    - Confirm institutional policy approval for the `30`-day default retention period in `runtime_query_log`.

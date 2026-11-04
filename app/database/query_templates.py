@@ -27,6 +27,9 @@ class UserContext:
     role: str  # "student", "staff", "admin", "guest"
     linked_student_id: Optional[str] = None
     name: Optional[str] = None
+    is_authenticated: bool = True
+    is_authenticated: bool = True
+    is_authenticated: bool = True
 
 
 class AccessDeniedError(PermissionError):
@@ -68,10 +71,11 @@ def check_aggregate_group_size(count: int, user_context: Optional[UserContext]) 
 def get_user_context(
     user_id: Optional[str] = None,
     conn: Optional[sqlite3.Connection] = None,
+    is_authenticated: bool = True,
 ) -> UserContext:
     """Resolves user_id into a UserContext. Absent or unrecognized user_id defaults to role 'guest'."""
     if not user_id or not str(user_id).strip():
-        return UserContext(user_id=None, role="guest", linked_student_id=None)
+        return UserContext(user_id=None, role="guest", linked_student_id=None, is_authenticated=False)
 
     clean_uid = str(user_id).strip()
     db = conn or get_readonly_db_connection()
@@ -97,6 +101,7 @@ def get_user_context(
             name=row["name"],
             role=row["role"].lower(),
             linked_student_id=row["student_id"],
+            is_authenticated=is_authenticated,
         )
     finally:
         if close_conn:
@@ -134,9 +139,23 @@ def check_template_access(
         if user_context is None or not user_context.user_id:
             return
 
+    # Unauthenticated client-controlled user_id check
+    if user_context and not user_context.is_authenticated:
+        if template_name in {
+            "student_by_id", "student_attendance", "student_grades",
+            "student_skill_gap", "company_eligibility_check", "admitted_student_lookup",
+            "students_by_cgpa_threshold", "students_by_attendance_threshold",
+            "students_eligible_for_company", "top_students", "student_range",
+        }:
+            raise AccessDeniedError(
+                "Access Denied: Unauthenticated user. A client-controlled user_id cannot access private student records without valid authentication credentials.",
+                required_role="student",
+                reason="access_denied",
+            )
+
     # In pure strict mode: unauthenticated or callers without user_id
     if mode == "strict":
-        if user_context is None or not user_context.user_id:
+        if user_context is None or not user_context.user_id or not user_context.is_authenticated:
             # Public institutional info allowed
             if template_name in {
                 "course_schedule", "working_days_summary", "all_class_schedules", "company_info",

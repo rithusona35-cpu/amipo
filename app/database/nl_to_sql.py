@@ -357,11 +357,27 @@ def execute_guarded_nl_to_sql(
     # Ensure canonical views exist in database
     ensure_canonical_views(db_path)
 
-    # Strict mode access control check
+    # Role-based and ownership access control check
+    from app.database.query_templates import AccessDeniedError
+    role = (user_context.role if user_context else "guest").lower()
+    linked_stu = (user_context.linked_student_id if user_context else None)
+
     if settings.access_mode == "strict":
-        if user_context is None or not user_context.user_id or (user_context.role or "guest").lower() == "guest":
-            # In strict mode, unknown users cannot issue arbitrary database queries
+        if user_context is None or not user_context.user_id or not getattr(user_context, "is_authenticated", True) or role == "guest":
+            # In strict mode, unauthenticated or guest users cannot issue arbitrary database queries
             check_template_access("student_by_id", user_context)
+
+    # Student ownership check: student cannot query another student's data via NL-to-SQL
+    if role == "student":
+        student_matches = re.findall(r"\b(STU\d{3}|STU_\d{4}_\d{3})\b", question, re.IGNORECASE)
+        for s_match in student_matches:
+            if linked_stu and s_match.upper() != linked_stu.upper():
+                logger.warning("Student '%s' attempted to query records for student '%s' via NL-to-SQL", user_context.user_id, s_match)
+                raise AccessDeniedError(
+                    f"Access Denied: You do not have permission to access records for student {s_match}. Students may only access their own records or institutional aggregates.",
+                    required_role="student",
+                    target_student_id=s_match,
+                )
 
     client = llm_client or OllamaClient()
     schema = link_schema(question, top_k_views=2)
@@ -409,16 +425,38 @@ def execute_guarded_nl_to_sql(
             previous_error = plausibility_msg
             continue
 
-        # Success!
-        columns = list(rows[0].keys()) if rows else []
-        logger.info("NL-to-SQL executed successfully: %d rows returned.", len(rows))
+        # Row-level and sensitive column security filtering
+        filtered_rows = []
+        sens_cols = set(settings.sensitive_columns)
+        for r in rows:
+            r_copy = dict(r)
+            # Mask sensitive columns for non-staff
+            if role not in ("staff", "admin"):
+                for sc in sens_cols:
+                    r_copy.pop(sc, None)
+            # Row-level ownership check for students
+            if role == "student" and linked_stu:
+                row_stu = r_copy.get("student_id")
+                if row_stu and str(row_stu).upper() != linked_stu.upper():
+                    continue
+            filtered_rows.append(r_copy)
+
+        if role == "student" and rows and not filtered_rows:
+            logger.warning("All NL-to-SQL rows filtered out due to student ownership mismatch")
+            raise AccessDeniedError(
+                "Access Denied: You do not have permission to access student records belonging to other students.",
+                required_role="student",
+            )
+
+        columns = list(filtered_rows[0].keys()) if filtered_rows else (list(rows[0].keys()) if rows else [])
+        logger.info("NL-to-SQL executed successfully: %d rows returned (%d after security filter).", len(rows), len(filtered_rows))
         return QueryResult(
             template_name="nl_to_sql",
             sql_executed=safe_sql,
             parameters=(),
             columns=columns,
-            rows=rows,
-            row_count=len(rows),
+            rows=filtered_rows,
+            row_count=len(filtered_rows),
         )
 
     logger.warning("NL-to-SQL fallback failed after all retries. Refusing with standard message.")
