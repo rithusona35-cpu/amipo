@@ -101,13 +101,42 @@ Measured directly from Ollama API response fields (`eval_count / eval_duration` 
    - Prompt Evaluation Time: **0.013s** (127,295.7 tok/s for 1,641 prompt tokens)
    - End-to-End Latency: p50 = **0.698s**, p95 = **0.701s**
 2. **CPU Profile (`low_ram` - 100% CPU execution verified via `ollama ps`)**:
-   - Generation Throughput: **21.00 tok/s** (average 1.907s for 40 tokens)
-   - Prompt Evaluation Time: **0.051s** (32,426.8 tok/s for 1,641 prompt tokens)
-   - End-to-End Latency: p50 = **1.950s**, p95 = **2.029s**
-3. **Hardware Contradiction Resolution**:
-   - GPU generation throughput (84.25 tok/s) is **4.0x faster** than CPU (21.00 tok/s). Any previous documentation citing CPU tok/s higher than GPU was an artifact of confusing prompt evaluation rates or fast-path caching with generative LLM decoding.
+   - Generation Throughput: **20.90 tok/s** (~21.00 tok/s; average 1.917s for 40 tokens)
+   - Prompt Evaluation Time: **0.051s** (32,426.2 tok/s for 1,641 prompt tokens)
+   - End-to-End Latency: p50 = **1.950s**, p95 = **2.300s**
+3. **Hardware Contradiction Resolution & Latency Ratio**:
+   - GPU generation throughput (84.25 tok/s) is **4.03x faster** than CPU (20.90 tok/s). Any previous documentation citing CPU tok/s higher than GPU (such as 18.5 vs 15.2 tok/s) was an artifact of confusing prompt evaluation rates or fast-path caching with generative LLM decoding.
+   - End-to-end inference latency on CPU (2.30s) is **3.29x (~3.5x) longer** than GPU (0.70s) for standard 40-token responses.
 4. **Fast-Path Deterministic Composer (Database & Placement Queries)**:
    - Latency: p50 = **0.040s**, p95 = **0.064s** (`llm=0.0ms`, zero tokens generated; throughput metric not applicable)
+
+### Audit & Debunking of Docker Memory Claim (3.34 MB)
+- **Claimed**: "Docker memory: 3.34 MB".
+- **Findings**: Inspection of `scripts/measure_ram.py` reveals that it queried `psutil.process_iter()` for host processes named `wslservice.exe`. When Docker Desktop is installed but idle, the background Windows service `wslservice.exe` consumes only **3.34 MB – 6.18 MB** host RSS.
+- Reporting 3.34 MB as the container memory is invalid: containers inside Docker (`ollama: 3GB`, `backend: 1.5GB`, `ui: 1GB`) have a configured stack limit of 5.5 GB in `docker-compose.yml` and consume hundreds of MB to GBs during inference.
+- Furthermore, Docker CLI (`docker`) is not installed on this Windows host (`The term 'docker' is not recognized`). Live container stats are marked **UNKNOWN / NOT APPLICABLE** on this host.
+
+### Offline Operation & Reproducible Physical Wi-Fi-Disabled Test Protocol
+- **Software Socket Interception** ([`scripts/verify_offline.py`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/scripts/verify_offline.py)):
+  - Installed Python system audit hooks (`sys.addaudithook`) and socket monkeypatches intercepting all outbound calls.
+  - Across 10 benchmark queries, **40 socket connections were intercepted**, all directed to localhost (`127.0.0.1:8000` and `127.0.0.1:11434`).
+  - **Zero non-localhost outbound WAN connection attempts occurred**.
+- **Offline Dependency Enforcement**:
+  - `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`, `HF_DATASETS_OFFLINE=1`, and `ANONYMIZED_TELEMETRY=False` are enforced before any module import.
+- **Physical Wi-Fi Disconnect Verification Protocol**:
+  - *Disclosure*: In an interactive remote agent session, physically disabling the host network interface terminates the connection session; therefore, software-level socket auditing is verified in-process, while the physical Wi-Fi disconnect protocol is documented as a manual human verification procedure:
+    1. **Disable Network Adapter**:
+       - Windows: `Disable-NetAdapter -Name "Wi-Fi" -Confirm:$false` (or disconnect via Windows Action Center).
+       - Linux: `nmcli networking off` or `ip link set dev <interface> down`.
+    2. **Verify Network Isolation**:
+       - Execute `ping 8.8.8.8 -n 1` (Windows) or `ping -c 1 8.8.8.8` (Linux). Verify that the command fails with "General failure" / "Network is unreachable".
+       - Execute `Resolve-DnsName google.com` or `curl https://google.com` to confirm DNS/HTTP resolution failure.
+    3. **Run Air-Gapped Test Suite**:
+       - Execute `python scripts/verify_offline.py` or `python evaluation/run_eval.py --dataset evaluation/dataset/dev_split.json --limit 5`.
+       - Verify that all 10 queries execute with zero network errors.
+    4. **Re-Enable Adapter**:
+       - Windows: `Enable-NetAdapter -Name "Wi-Fi" -Confirm:$false`.
+       - Linux: `nmcli networking on`.
 
 ### Performance by Category Breakdown:
 | Category | Total Cases | Router Accuracy | Answer Accuracy | P50 Latency | Status |

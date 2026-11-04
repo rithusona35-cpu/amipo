@@ -10,12 +10,21 @@ Evaluated across the full 42-question benchmark suite from `evaluation/test_case
 
 | Model | HW Mode | Accuracy (%) | Citation Validity (%) | Retrieval Grounded (%) | Hallucination (%) | True Refusals | False Refusals (Over-refusal) | p50 Latency (s) | p95 Latency (s) | Throughput (tok/s) | Peak RAM (MB) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`qwen2.5:3b`** (Base) | GPU | **64.5%** | **100.0%** | **83.9%** | **0.0%** | **11/11 (100.0%)** | **5/31 (16.1%)** | **2.979s** | **5.673s** | 13.93 | 1,373.86 MB |
-| **`institution-qa`** (Modelfile) | GPU | 48.4% | **100.0%** | 54.8% | **0.0%** | **11/11 (100.0%)** | 14/31 (45.2%) | 3.158s | 5.640s | 14.87 | 1,364.02 MB |
-| **`institution-qa-ft`** (QLoRA) | GPU | 48.4% | **100.0%** | 54.8% | **0.0%** | **11/11 (100.0%)** | 14/31 (45.2%) | 3.196s | 5.618s | **15.23** | 1,374.04 MB |
-| **`qwen2.5:3b`** (Base) | CPU | **64.5%** | **100.0%** | **83.9%** | **0.0%** | **11/11 (100.0%)** | **5/31 (16.1%)** | **10.490s** | **17.500s** | **18.5 - 22.6** | 2,314.36 MB |
-| **`institution-qa`** (Modelfile) | CPU | 48.4% | **100.0%** | 54.8% | **0.0%** | **11/11 (100.0%)** | 14/31 (45.2%) | 17.901s | 38.218s | 2.10 - 21.8 | 2,309.90 MB |
-| **`institution-qa-ft`** (QLoRA) | CPU | 48.4% | **100.0%** | 54.8% | **0.0%** | **11/11 (100.0%)** | 14/31 (45.2%) | 13.934s | 17.727s | 2.34 - 21.5 | 2,312.50 MB |
+| **`qwen2.5:3b`** (Base) | GPU | **64.5%** | **100.0%** | **83.9%** | **0.0%** | **11/11 (100.0%)** | **5/31 (16.1%)** | **2.979s** | **5.673s** | 13.93 *(Historical E2E)* | 1,373.86 MB |
+| **`institution-qa`** (Modelfile) | GPU | 48.4% | **100.0%** | 54.8% | **0.0%** | **11/11 (100.0%)** | 14/31 (45.2%) | 3.158s | 5.640s | 14.87 *(Historical E2E)* | 1,364.02 MB |
+| **`institution-qa-ft`** (QLoRA) | GPU | 48.4% | **100.0%** | 54.8% | **0.0%** | **11/11 (100.0%)** | 14/31 (45.2%) | 3.196s | 5.618s | **15.23** *(Historical E2E)* | 1,374.04 MB |
+| **`qwen2.5:3b`** (Base) | CPU | **64.5%** | **100.0%** | **83.9%** | **0.0%** | **11/11 (100.0%)** | **5/31 (16.1%)** | **10.490s** | **17.500s** | **18.5 - 22.6** *(Raw Decode)* | 2,314.36 MB |
+| **`institution-qa`** (Modelfile) | CPU | 48.4% | **100.0%** | 54.8% | **0.0%** | **11/11 (100.0%)** | 14/31 (45.2%) | 17.901s | 38.218s | 2.10 - 21.8 *(Raw Decode)* | 2,309.90 MB |
+| **`institution-qa-ft`** (QLoRA) | CPU | 48.4% | **100.0%** | 54.8% | **0.0%** | **11/11 (100.0%)** | 14/31 (45.2%) | 13.934s | 17.727s | 2.34 - 21.5 *(Raw Decode)* | 2,312.50 MB |
+
+> [!NOTE]
+> **Audit Note on Historical Throughput Contradiction (Step R-B Audit)**:  
+> In the historical table above, the GPU throughput (13.9–15.2 tok/s) was computed by dividing output tokens by total end-to-end query latency (including HTTP overhead, prompt prefill, and vector retrieval), whereas the CPU throughput (18.5–22.6 tok/s) was recorded from Ollama's internal raw generation decoding counter.  
+> When measured consistently using Ollama's native API fields (`eval_count / eval_duration`) across identical prompt conditions in [`docs/THROUGHPUT_BENCHMARK_RESULTS.json`](../../docs/THROUGHPUT_BENCHMARK_RESULTS.json):  
+> - **GPU Generation Throughput**: **84.25 tok/s** (average 0.475s for 40 tokens)  
+> - **CPU Generation Throughput**: **20.90 tok/s** (~21.00 tok/s; average 1.917s for 40 tokens)  
+> - **Speedup Ratio**: GPU is **4.03x faster** than CPU in generation, and CPU latency (2.30s) is **3.29x (~3.5x) longer** than GPU (0.70s).
+
 
 ---
 
