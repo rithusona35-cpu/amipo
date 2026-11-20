@@ -108,6 +108,9 @@ def hybrid_search(
     w_vec = vector_weight if vector_weight is not None else settings.vector_weight
     w_bm25 = bm25_weight if bm25_weight is not None else settings.bm25_weight
 
+    if not query or not query.strip():
+        return TimedResultList([])
+
     # Normalize query with abbreviations and glossary terms
     try:
         from app.core.normalize import normalize_query_text
@@ -141,6 +144,10 @@ def hybrid_search(
     sparse_map: Dict[str, RetrievalResult] = {r.chunk_id: r for r in sparse_results}
     all_chunk_ids = set(dense_map.keys()).union(set(sparse_map.keys()))
 
+    from app.retrieval.bm25_search import tokenize
+    meta_tokens = {"policy", "document", "guidelines", "regulations", "rule", "rules", "institutional"}
+    content_query_tokens = [t for t in tokenize(search_query) if t not in meta_tokens]
+
     fused_candidates: List[RetrievalResult] = []
 
     for cid in all_chunk_ids:
@@ -153,10 +160,23 @@ def hybrid_search(
         # Weighted score fusion
         if s_v > 0 and s_b > 0:
             base_fused = (w_vec * s_v) + (w_bm25 * s_b)
+        elif s_v > 0:
+            base_fused = s_v
         else:
-            base_fused = max(s_v, s_b)
+            base_fused = w_bm25 * s_b
 
-        fused_score = round(max(base_fused, s_v, s_b), 4)
+        base = dense_match if dense_match else sparse_match
+        assert base is not None
+
+        # If dense score is below similarity floor, require minimum query content term overlap
+        if s_v < floor and content_query_tokens:
+            chunk_tokens = set(tokenize(base.text))
+            matched_terms = [t for t in content_query_tokens if t in chunk_tokens]
+            term_overlap = len(matched_terms) / len(set(content_query_tokens))
+            if term_overlap < 0.35:
+                base_fused = min(base_fused, s_v)
+
+        fused_score = round(base_fused, 4)
 
         # Enforce strict similarity floor
         if fused_score < floor:

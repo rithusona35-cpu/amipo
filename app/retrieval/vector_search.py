@@ -59,6 +59,9 @@ def vector_search(
 
     Filters out any results with similarity score < similarity_floor.
     """
+    if not query or not query.strip():
+        return []
+
     k = top_k or settings.retrieval_k
     floor = similarity_floor if similarity_floor is not None else settings.similarity_floor
 

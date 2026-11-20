@@ -1,5 +1,16 @@
-"""Unit tests for document chunking module."""
+"""Unit tests for document chunking module.
 
+Verifies:
+1. ChunkRecord schema integrity and metadata preservation.
+2. Section header detection across patterns.
+3. Overlapping paragraph and large text splitting.
+4. Heading-aware chunking and section propagation.
+5. Markdown table boundary and column preservation.
+6. Chunk ID stability, uniqueness, and document identifier preservation.
+7. Graceful handling of empty documents.
+"""
+
+from pathlib import Path
 import pytest
 
 from app.ingestion.chunker import (
@@ -7,6 +18,8 @@ from app.ingestion.chunker import (
     chunk_document,
     chunk_documents,
     detect_section_header,
+    is_markdown_table,
+    chunk_markdown_table,
     split_large_text,
 )
 from app.ingestion.pdf_loader import LoadedDocument
@@ -95,6 +108,79 @@ def test_chunk_document_heading_awareness():
         assert chunk.chunk_index == i
         assert chunk.chunk_id == f"policy_test_p1_c{i}"
         assert chunk.char_count == len(chunk.text)
+
+
+def test_chunk_preserves_document_id_and_filename():
+    """Verifies every chunk retains the original document identifier, source filename, and page number."""
+    doc = LoadedDocument(
+        document_id="placement_policy_2024",
+        source_file="placement_policy_2024.pdf",
+        document_type="pdf",
+        page=3,
+        text="Placement Drive Procedures:\nAll students must register in advance for campus interview rounds.",
+    )
+    chunks = chunk_document(doc, chunk_size=300, chunk_overlap=50)
+    assert len(chunks) > 0
+    for c in chunks:
+        assert c.document_id == "placement_policy_2024"
+        assert c.source_file == "placement_policy_2024.pdf"
+        assert c.page == 3
+        assert c.document_type == "policy"
+        assert c.chunk_id.startswith("placement_policy_2024_p3_c")
+
+
+def test_chunk_id_stability_and_uniqueness():
+    """Verifies chunk IDs are strictly unique, stable, and deterministic."""
+    docs = [
+        LoadedDocument(
+            document_id="doc_alpha",
+            source_file="doc_alpha.pdf",
+            document_type="pdf",
+            page=1,
+            text="Section 1: Academic Calendar.\nTerm dates from August to December.",
+        ),
+        LoadedDocument(
+            document_id="doc_alpha",
+            source_file="doc_alpha.pdf",
+            document_type="pdf",
+            page=2,
+            text="Section 2: Examination Schedule.\nMid-term exams commence in October.",
+        ),
+        LoadedDocument(
+            document_id="doc_beta",
+            source_file="doc_beta.pdf",
+            document_type="pdf",
+            page=1,
+            text="Section 1: Hostel Rules.\nHostel curfew is strictly 8:30 PM.",
+        ),
+    ]
+    chunks = chunk_documents(docs, chunk_size=200, chunk_overlap=30)
+    chunk_ids = [c.chunk_id for c in chunks]
+    assert len(chunk_ids) == len(set(chunk_ids)), f"Duplicate chunk IDs found: {chunk_ids}"
+    assert "doc_alpha_p1_c0" in chunk_ids
+    assert "doc_alpha_p2_c0" in chunk_ids
+    assert "doc_beta_p1_c0" in chunk_ids
+
+
+def test_markdown_table_chunking_preserves_headers():
+    """Verifies markdown tables retain column headers on all split chunks."""
+    table_text = (
+        "| Course Code | Course Name | Credits | Minimum Pass Marks |\n"
+        "| :--- | :--- | :---: | :---: |\n"
+        "| CS101 | Intro to Programming | 4 | 40 |\n"
+        "| CS201 | Data Structures | 4 | 40 |\n"
+        "| CS301 | Database Systems | 4 | 40 |\n"
+        "| CS302 | Operating Systems | 4 | 40 |\n"
+        "| CS401 | Computer Networks | 3 | 40 |"
+    )
+    assert is_markdown_table(table_text)
+    table_chunks = chunk_markdown_table(table_text, max_size=150)
+    assert len(table_chunks) >= 2
+    for chunk in table_chunks:
+        lines = chunk.strip().split("\n")
+        assert len(lines) >= 3
+        assert "Course Code" in lines[0]
+        assert "---" in lines[1]
 
 
 def test_chunk_empty_document():

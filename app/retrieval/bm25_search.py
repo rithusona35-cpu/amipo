@@ -44,12 +44,27 @@ INSTITUTIONAL_SYNONYMS = {
     "dream": ["tier", "12", "lpa"],
 }
 
+ENGLISH_STOPWORDS = {
+    "a", "about", "above", "after", "again", "against", "all", "am", "an", "and", "any", "are",
+    "as", "at", "be", "because", "been", "before", "being", "below", "between", "both", "but",
+    "by", "can", "could", "did", "do", "does", "doing", "down", "during", "each", "few", "for",
+    "from", "further", "had", "has", "have", "having", "he", "her", "here", "hers", "herself",
+    "him", "himself", "his", "how", "i", "if", "in", "into", "is", "it", "its", "itself", "just",
+    "me", "more", "most", "my", "myself", "no", "nor", "not", "now", "of", "off", "on", "once",
+    "only", "or", "other", "our", "ours", "ourselves", "out", "over", "own", "s", "same", "she",
+    "should", "so", "some", "such", "than", "that", "the", "their", "theirs", "them", "themselves",
+    "then", "there", "these", "they", "this", "those", "through", "to", "too", "under", "until",
+    "up", "very", "was", "we", "were", "what", "when", "where", "which", "while", "who", "whom",
+    "why", "will", "with", "would", "you", "your", "yours", "yourself", "yourselves"
+}
+
 
 def tokenize(text: str) -> List[str]:
-    """Tokenizes text into lowercase alphanumeric words with domain synonym expansion and stemming."""
+    """Tokenizes text into lowercase alphanumeric words with domain synonym expansion, stemming, and stopword filtering."""
     raw_tokens = TOKEN_PATTERN.findall(text.lower())
-    expanded = list(raw_tokens)
-    for t in raw_tokens:
+    content_tokens = [t for t in raw_tokens if t not in ENGLISH_STOPWORDS]
+    expanded = list(content_tokens if content_tokens else raw_tokens)
+    for t in list(expanded):
         # 1. Domain Synonyms
         if t in INSTITUTIONAL_SYNONYMS:
             for syn in INSTITUTIONAL_SYNONYMS[t]:
@@ -84,6 +99,8 @@ class BM25Index:
         min_score: float = 0.0,
     ) -> List[RetrievalResult]:
         """Performs lexical search and returns top-K results with scores normalized to [0.0, 1.0]."""
+        if not query or not query.strip():
+            return []
         if not self.bm25 or not self.chunks:
             return []
 
@@ -94,6 +111,8 @@ class BM25Index:
 
         raw_scores = self.bm25.get_scores(query_tokens)
         max_score = float(max(raw_scores)) if len(raw_scores) > 0 else 0.0
+        if max_score <= 0.0:
+            return []
 
         scored_items: List[RetrievalResult] = []
         for chunk, raw_score in zip(self.chunks, raw_scores):
