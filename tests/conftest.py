@@ -1,8 +1,12 @@
 """Pytest configuration and session fixtures for institutional QA test suite."""
 
+import os
 import re
 import sys
 import pytest
+
+os.environ.setdefault("APP_ENV", "test")
+
 from app.llm.ollama_client import OllamaClient
 
 try:

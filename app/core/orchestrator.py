@@ -1485,27 +1485,13 @@ def _answer_question_pipeline(
                             return _finalize_response(resp, t_start, timings, refusal_reason="needs_clarification")
                     elif entity_res.status == ResolutionStatus.NOT_FOUND:
                         logger.info("[%s] Entity '%s' is NOT_FOUND in institutional data.", req_id, entity_res.raw_query)
-                        from app.core.entities import EntityType
-                        if entity_res.entity_type == EntityType.STUDENT:
-                            target_sid = entity_res.raw_query
-                            not_found_ans = f"No student record found with ID '{target_sid}' in institutional databases [db:students]. Verified active student IDs range from STU001 through STU016."
-                            resp = AskResponse(
-                                answer=not_found_ans,
-                                sources=[SourceCitation(record_id="db:students", snippet=f"Student ID '{target_sid}' was not found in institutional databases.", document_type="database")],
-                                confidence=0.0,
-                                query_type=decision.query_type.value,
-                            )
-                            return _finalize_response(resp, t_start, timings, refusal_reason="no_evidence")
-                        elif entity_res.entity_type == EntityType.COMPANY:
-                            target_comp = entity_res.raw_query
-                            not_found_ans = f"Company '{target_comp}' is not a recognized recruiting company in institutional records [db:companies]. Verified active recruiting companies are: TechNova Systems, CoreMech Dynamics, QuantFin Analytics, and Apex Innovations."
-                            resp = AskResponse(
-                                answer=not_found_ans,
-                                sources=[SourceCitation(record_id="db:companies", snippet=f"Company '{target_comp}' was not found in institutional recruitment records.", document_type="database")],
-                                confidence=0.0,
-                                query_type=decision.query_type.value,
-                            )
-                            return _finalize_response(resp, t_start, timings, refusal_reason="no_evidence")
+                        resp = AskResponse(
+                            answer=STANDARD_INSUFFICIENT_EVIDENCE_MSG,
+                            sources=[],
+                            confidence=0.0,
+                            query_type=decision.query_type.value,
+                        )
+                        return _finalize_response(resp, t_start, timings, refusal_reason="no_evidence")
 
         # ---------------------------------------------------------------------
         # Step 2: Short-circuit for UNSUPPORTED_QUERY (LLM is NEVER called)
