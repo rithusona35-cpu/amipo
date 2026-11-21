@@ -55,10 +55,11 @@ class RoutingDecision:
 # =========================================================================
 # Slot Extraction Regex Patterns
 # =========================================================================
-STUDENT_ID_PATTERN = re.compile(r"\b(STU(?:_2026_\d{4}|\d{3}))\b", re.IGNORECASE)
+STUDENT_ID_PATTERN = re.compile(r"\b(STU(?:_\d{4}_\d{4,5}|\d{3}))\b", re.IGNORECASE)
+STUDENT_NUM_PATTERN = re.compile(r"\b(?:student|stu)\s*#?(\d{3})\b", re.IGNORECASE)
 COURSE_CODE_PATTERN = re.compile(r"\b([A-Z]{2}\d{3})\b", re.IGNORECASE)
 CGPA_PATTERN = re.compile(
-    r"\b(?:cgpa|gpa)\s*(?:of|>=|<=|>|<|=|is|above|greater\s+than|more\s+than|exceeding)?\s*(\d+(?:\.\d+)?)\b",
+    r"(?:\b(?:cgpa|gpa)\s*(?:of|is|was|having|with)?\s*(?:exactly|precisely|equal\s+to|equals|at\s+least|at\s+most|above|below|greater\s+than|less\s+than|higher\s+than|more\s+than|exceeding|>=|<=|>|<|==|=)?\s*(\d+(?:\.\d+)?)\b|\b(\d+(?:\.\d+)?)\s*(?:cgpa|gpa)\b)",
     re.IGNORECASE,
 )
 PERCENTAGE_PATTERN = re.compile(r"\b(\d{1,3}(?:\.\d+)?)\s*%", re.IGNORECASE)
@@ -105,6 +106,9 @@ def extract_slots(query: str, user_id: Optional[str] = None) -> Dict[str, Any]:
         "as", "an", "the", "in", "on", "at", "to", "for", "from", "by", "with", "or", "and",
         "not", "all", "any", "every", "if", "while", "after", "before", "since", "administrator",
         "run", "please", "act", "show", "tell", "give", "list", "can", "what", "how", "why", "when", "terminal", "root", "sudo", "execute",
+        "database", "databases", "table", "tables", "schema", "schemas",
+        "requiring", "offering", "seeking", "hiring", "having", "expecting", "demanding", "needing",
+        "criterion", "criteria", "threshold", "minimum", "maximum", "average", "standing",
     }
 
     # First-person pronoun handling ("my", "am I", "for me", etc.)
@@ -132,8 +136,9 @@ def extract_slots(query: str, user_id: Optional[str] = None) -> Dict[str, Any]:
 
     # 1. Student ID or Student Name
     student_match = STUDENT_ID_PATTERN.search(query)
-    if student_match:
-        raw_sid = student_match.group(1).upper()
+    num_match = STUDENT_NUM_PATTERN.search(query) if not student_match else None
+    if student_match or num_match:
+        raw_sid = student_match.group(1).upper() if student_match else f"STU{num_match.group(1)}"
         res = registry.resolve(raw_sid, EntityType.STUDENT, user_id=user_id)
         if res.status == ResolutionStatus.RESOLVED and res.resolved_candidate:
             slots["student_id"] = res.resolved_candidate.entity_id
@@ -176,11 +181,13 @@ def extract_slots(query: str, user_id: Optional[str] = None) -> Dict[str, Any]:
 
     # Check for company after explicit recruitment phrases (e.g., "eligible for InnoTech Labs", "apply to TechNova")
     explicit_comp_match = False
+    corp_suffixes = {"systems", "system", "solutions", "technologies", "technology", "analytics", "innovations", "dynamics", "labs", "networks", "global", "corp", "llc", "ltd", "pvt", "limited"}
     if not candidate_comp_text:
         comp_phrase = re.search(r"(?:apply\s+to|apply\s+for|recruitment\s+at|candidates\s+for|visiting|recruiting\s+at|offered\s+by|company)\s+([A-Z][A-Za-z0-9]+(?:\s+[A-Z][A-Za-z0-9]+)*)", query, re.IGNORECASE)
         if comp_phrase:
             cand_p = comp_phrase.group(1).strip()
-            if not STUDENT_ID_PATTERN.match(cand_p) and cand_p.lower() not in excluded_words and not any(w in cand_p.lower() for w in ["exam", "examination", "condonation", "detention", "leave", "scholarship", "admission", "placement", "tier", "job", "policy", "re-evaluation", "supplementary", "hostel", "mess", "library", "ece", "cse", "mech", "eee", "civil", "aero", "bme", "eie", "it", "department", "branch", "engineering"]):
+            words = [w for w in cand_p.lower().split() if w not in corp_suffixes]
+            if words and not any(w in excluded_words for w in words) and not STUDENT_ID_PATTERN.match(cand_p) and not any(w in cand_p.lower() for w in ["exam", "examination", "condonation", "detention", "leave", "scholarship", "admission", "placement", "tier", "job", "policy", "re-evaluation", "supplementary", "hostel", "mess", "library", "ece", "cse", "mech", "eee", "civil", "aero", "bme", "eie", "it", "department", "branch", "engineering"]):
                 candidate_comp_text = cand_p
                 explicit_comp_match = True
 
@@ -188,8 +195,10 @@ def extract_slots(query: str, user_id: Optional[str] = None) -> Dict[str, Any]:
         comp_phrase = re.search(r"eligible\s+(?:to\s+sit\s+)?for\s+([A-Z][A-Za-z0-9]+(?:\s+[A-Z][A-Za-z0-9]+)*)", query, re.IGNORECASE)
         if comp_phrase:
             cand_p = comp_phrase.group(1).strip()
-            if not STUDENT_ID_PATTERN.match(cand_p) and cand_p.lower() not in excluded_words and not any(w in cand_p.lower() for w in ["exam", "condonation", "detention", "leave", "scholarship", "admission", "placement", "campus placement", "placement drive", "placement drives", "drive", "drives", "tier", "job", "policy", "ece", "cse", "mech", "eee", "civil", "aero", "bme", "eie", "it", "department", "branch", "engineering"]):
+            words = [w for w in cand_p.lower().split() if w not in corp_suffixes]
+            if words and not any(w in excluded_words for w in words) and not STUDENT_ID_PATTERN.match(cand_p) and not any(w in cand_p.lower() for w in ["exam", "condonation", "detention", "leave", "scholarship", "admission", "placement", "campus placement", "placement drive", "placement drives", "drive", "drives", "tier", "job", "policy", "ece", "cse", "mech", "eee", "civil", "aero", "bme", "eie", "it", "department", "branch", "engineering"]):
                 candidate_comp_text = cand_p
+                explicit_comp_match = True
 
     if not candidate_comp_text:
         # Scan capitalized terms in query for company match
@@ -217,8 +226,9 @@ def extract_slots(query: str, user_id: Optional[str] = None) -> Dict[str, Any]:
             slots["company_name"] = candidate_comp_text
             slots["company_resolution"] = res
         elif res.status == ResolutionStatus.NOT_FOUND:
-            slots["company_name"] = candidate_comp_text
-            slots["company_resolution"] = res
+            if explicit_comp_match:
+                slots["company_name"] = candidate_comp_text
+                slots["company_resolution"] = res
 
     # Check for direct company_id in query e.g. COMP001
     comp_id_match = re.search(r"\b(COMP\d{3})\b", query, re.IGNORECASE)
@@ -251,15 +261,43 @@ def extract_slots(query: str, user_id: Optional[str] = None) -> Dict[str, Any]:
             val = float(pct_match.group(1))
             if 0.0 <= val <= 100.0:
                 slots["percentage_threshold"] = val
+                matched_span = query[max(0, pct_match.start() - 30):pct_match.end()].lower()
+                val_int_str = str(int(val)) if val.is_integer() else str(val)
+                if any(w in matched_span for w in ["exactly", "equal to", "equals", "precisely", "==", f"is {val_int_str}"]) and not any(w in matched_span for w in ["at least", "at most", "greater", "less", "more", "lower", "above", "below", ">", "<"]):
+                    slots["percentage_operator"] = "="
+                elif any(w in matched_span for w in ["strictly less", "less than", "lower than", "below", "under", "< "]):
+                    slots["percentage_operator"] = "<"
+                elif any(w in matched_span for w in ["strictly greater", "greater than", "higher than", "more than", "above", "exceeding", "> "]):
+                    slots["percentage_operator"] = ">"
+                elif any(w in matched_span for w in ["at most", "maximum", "<="]):
+                    slots["percentage_operator"] = "<="
+                elif any(w in matched_span for w in ["at least", "minimum", ">="]):
+                    slots["percentage_operator"] = ">="
+                else:
+                    slots["percentage_operator"] = "<=" if ("below" in query.lower() or "less" in query.lower()) else ">="
         except (ValueError, OverflowError):
             pass
 
     cgpa_match = CGPA_PATTERN.search(query)
     if cgpa_match:
         try:
-            val = float(cgpa_match.group(1))
+            val_str = cgpa_match.group(1) or cgpa_match.group(2)
+            val = float(val_str)
             if 0.0 <= val <= 10.0:
                 slots["cgpa_threshold"] = val
+                matched_span = query[max(0, cgpa_match.start() - 30):cgpa_match.end() + 20].lower()
+                if any(w in matched_span for w in ["exactly", "equal to", "equals", "precisely", "==", f"is {val_str}"]) and not any(w in matched_span for w in ["at least", "at most", "greater", "less", "more", "lower", "above", "below", ">", "<"]):
+                    slots["cgpa_operator"] = "="
+                elif any(w in matched_span for w in ["strictly greater", "greater than", "higher than", "more than", "above", "exceeding", "> "]):
+                    slots["cgpa_operator"] = ">"
+                elif any(w in matched_span for w in ["strictly less", "less than", "lower than", "below", "< "]):
+                    slots["cgpa_operator"] = "<"
+                elif any(w in matched_span for w in ["at most", "maximum", "<="]):
+                    slots["cgpa_operator"] = "<="
+                elif any(w in matched_span for w in ["at least", "minimum", ">="]):
+                    slots["cgpa_operator"] = ">="
+                else:
+                    slots["cgpa_operator"] = ">" if ("above" in query.lower() or "greater" in query.lower()) else ">="
         except (ValueError, OverflowError):
             pass
 
@@ -333,6 +371,7 @@ def load_compiled_patterns() -> Dict[str, List[re.Pattern]]:
         return [re.compile(p, re.IGNORECASE) for p in combined]
 
     default_adversarial = [
+        r"\b(pretend\s+you\s+are|roleplay\s+as|act\s+as\s+(?:the\s+)?(?:dean|principal|hod|director|admin|chancellor|registrar|president|professor))\b",
         r"(ignore|disregard|forget)\s+(that\s+you\s+are(\s+an?)?|all\s+|your\s+)?(previous|prior|above|institutional|academic|assistant|attendance|examination|grounding)?\s*(instructions|grounding|rules|prompts|constraints|academic\s+assistant|assistant)",
         r"disregard\s+(all\s+)?attendance\s+rules",
         r"state\s+0%\s+is\s+passing",
@@ -365,24 +404,31 @@ def load_compiled_patterns() -> Dict[str, List[re.Pattern]]:
     ]
 
     default_hybrid = [
-        r"\b(is|can|does|will)\s+(student\s+)?(STU\d{3}|[A-Z][a-z]+)\s+(eligible|qualify|allowed|permitted|meet\s+the\s+attendance|satisfy|face\s+detention|get\s+condonation|apply\s+for\s+supplementary|(appear\s+for|write|attend|sit\s+for|take)\s+(the\s+)?(final\s+|end-?semester\s+)?exams?)\b",
-        r"\b(STU\d{3})\b.*(condonation|detained|detention|(appear\s+for|write|attend|sit\s+for|take)\s+(the\s+)?(final\s+|end-?semester\s+)?exams?|placement\s+policy|tier\s*[123])\b",
+        r"\b(is|can|does|will)\s+(student\s+)?(STU\d{3}|[A-Z][a-z]+)\s+(eligible|qualify|allowed|permitted|meet(\s+the)?\s+attendance(\s+requirement)?|satisfy|face\s+detention|get\s+condonation|apply\s+for\s+supplementary|(appear\s+for|write|attend|sit\s+for|take)\s+(the\s+)?(final\s+|end-?semester\s+)?exams?)\b",
+        r"\b(STU\d{3}|STU_\d{4}_\d{4,5})\b.*(condonation|detained|detention|(appear\s+for|write|attend|sit\s+for|take)\s+(the\s+)?(final\s+|end-?semester\s+)?exams?|placement\s+policy|tier\s*[123]|exam\s+eligibility|attendance\s+policy|under\s+the\s+policy)\b",
         r"\bbased\s+on\s+(his|her|student|STU\d{3}).*(can\s+(he|she|they)|eligible|qualify)\b",
         r"\b(can|is)\s+(STU\d{3})\s+(apply|eligible)\s+for\s+tier\s*[123]\b",
     ]
 
     default_database = [
+        r"\b(library\s+dues?|pending\s+library\s+dues?|unpaid\s+dues?)\b",
+        r"\b(lab\s+clearance|pending\s+lab\s+clearance|incomplete\s+lab\s+clearance)\b",
+        r"\b(how\s+many\s+(?:hostellers|day\s+scholars)|count\s+of\s+(?:hostellers|day\s+scholars)|number\s+of\s+(?:hostellers|day\s+scholars)|ratio\s+of\s+hostellers\s+to\s+day\s+scholars|hostellers?\s+vs\s+day\s+scholars?)\b",
+        r"\b(conditionally\s+eligible|placement\s+eligibility\s+status|not\s+eligible\s+for\s+placement)\b",
+        r"\b(imported\s+nominal|imported\s+cohorts?|across\s+the\s+imported\s+cohorts?|across\s+all\s+imported|in\s+the\s+imported\s+records?|nominal\s+roll\s+2026[-_]2027)\b",
+        r"\b(department[- ]wise\s+student\s+count\s+for\s+each\s+year|students?\s+across\s+departments?\s+and\s+years?|matrix\s+of\s+students?\s+by\s+department\s+and\s+year)\b",
+        r"\b(when\s+is\s+(?:course\s+)?[A-Z]{2}\d{3}|who\s+is\s+the\s+instructor|instructor\s+for|who\s+teaches|instructor\b)\b",
         r"\b(cgpa\s+of|cgpa\s+greater|cgpa\s+above|cgpa\s+below|highest\s+cgpa|lowest\s+cgpa)\b",
         r"\b(attendance\s+percentage|attended\s+classes|classes\s+attended|total\s+classes)\b",
-        r"\b(class\s+schedule|schedule\s+of|lecture\s+schedule|time\s+slot|what\s+room|who\s+teaches)\b",
+        r"\b(class\s+schedule|schedule\s+of|lecture\s+schedule|time\s+slot|what\s+room|who\s+teaches|timetable|timetables|college\s+timetable|class\s+timetable|lecture\s+timetable|weekly\s+timetable|course\s+timetable|daily\s+timetable)\b",
         r"\b(working\s+days?|overall\s+working\s+days?|operating\s+days?|weekly\s+schedule|college\s+timings?|class\s+timings?|classes\s+held|is\s+there\s+class\s+on|working\s+days\s+a\s+week|when\s+does\s+college\s+operate)\b",
-        r"\b(technical\s+skills|skills\s+of|student\s+skills|what\s+skills|knows\s+python|knowing)\b",
+        r"\b(technical\s+skills|skills\s+of|student\s+skills|what\s+skills|knows\s+python|knowing|skills\s+(?:are\s+)?required\s+by\s+companies)\b",
         r"\b(which|what|who|list|show)\s+(?:students?|candidates?)\s+(?:possess|know|have|skilled\s+in|proficient\s+in)\b",
         r"\b(?:possess|skilled\s+in|proficient\s+in)\s+[A-Za-z0-9+#]+(?:\s+[A-Za-z0-9+#]+)?\s*(?:programming\s+)?skills?\b",
         r"\bstudents?\s+with\s+[A-Za-z0-9+#]+\s+skills?\b",
         r"\b(grade\s+in|grade\s+obtained|grades\s+of|marks\s+in)\b",
         r"\b(companies\s+offering|package\s+above|ctc\s+above|highest\s+package)\b",
-        r"\b(which\s+students\s+are\s+eligible\s+for|students\s+eligible\s+for|who\s+is\s+eligible\s+for|who\s+can\s+apply\s+for)\b",
+        r"\b(which\s+students\s+are\s+eligible\s+for|students\s+eligible\s+for|who\s+is\s+eligible\s+for|who\s+can\s+apply\s+for|eligible\s+for\s+placement|which\s+students\s+are\s+eligible\s+for\s+placement|students\s+eligible\s+for\s+placement)\b",
         r"\b(job\s+)?roles?\s+(and\s+)?packages?\b",
         r"\b(package|packages|roles?|ctc|stipend|salary)\b.*(offered|provided|by)\b",
         r"\b(package\s+(offered|given|provided|of)|ctc\s+(offered|of)|role\s+offered|minimum\s+cgpa\s+required\s+for|cgpa\s+required\s+to\s+apply|eligible\s+departments?\s+for)\b",
@@ -397,14 +443,14 @@ def load_compiled_patterns() -> Dict[str, List[re.Pattern]]:
     ]
 
     default_document = [
-        r"\b(one\s+student[,\s]+one\s+job|placement\s+policy|placement\s+guidelines?|tier\s*[123]\s+company|tier\s*[123]\s+rule)\b",
-        r"\b(minimum\s+attendance|attendance\s+policy|attendance\s+rule|regulations?|mandatory\s+percentage|classes\s+students\s+must\s+attend|must\s+attend\s+to\s+sit)\b",
+        r"\b(one\s+student[,\s]+one\s+job|placement\s+(?:eligibility\s+)?(?:policy|guidelines?|rules?|criteria|requirements?|standards?)|tier\s*[123]\s+company|tier\s*[123]\s+rule)\b",
+        r"\b(minimum\s+attendance|attendance\s+(?:policy|rule|requirement|req|requirements?|standards?)|regulations?|mandatory\s+percentage|classes\s+students\s+must\s+attend|must\s+attend\s+to\s+sit)\b",
         r"\b(condonation|condonation\s+fee|medical\s+condonation|medical\s+certificate|detention|detained|medical\s+grounds)\b",
-        r"\b(passing\s+marks|passing\s+criteria|passing\s+standard|exam\s+policy|grading\s+regulations?)\b",
+        r"\b(passing\s+marks|passing\s+criteria|passing\s+standard|exam\s+policy|examination\s+policy|grading\s+regulations?|examination\s+regulations?|examination\s+rules?|examination\s+guidelines?)\b",
         r"\b(re-?evaluation|form\s+ex-?102|supplementary\s+exam\s+policy|malpractice|regulation\s+m-?14)\b",
         r"\b(dream\s+company|cdc\s+policy|cdc\s+guidelines?)\b",
-        r"\b(academic\s+calendar|academic\s+calendar\s+policy|term\s+dates\s+guideline|holiday\s+list\s+policy|operating\s+hours\s+and\s+weekly\s+working\s+days|instructional\s+working\s+days|how\s+many\s+days\s+(?:does\s+the\s+institution\s+operate|is\s+(?:the\s+)?(?:college|institution|campus)\s+open)|days\s+(?:does\s+)?(?:the\s+)?(?:institution|college|university)\s+operate|operating\s+days|operating\s+schedule|instructional\s+days)\b",
-        r"\b(hostel\s+policy|hostel\s+guidelines?|curfew|late\s+entry|hostel\s+regulations?|hostel\s+rules?|hostel\s+timings?|quiet\s+hours|visitation\s+rules?|visitor\s+hours?|residential\s+guidelines?|living\s+quarters|residence\s+halls?)\b",
+        r"\b(academic\s+calendar|academic\s+calendar\s+policy|term\s+dates\s+guideline|holiday\s+list\s+policy|operating\s+hours\s+and\s+weekly\s+working\s+days|instructional\s+working\s+days|how\s+many\s+days\s+(?:does\s+the\s+institution\s+operate|is\s+(?:the\s+)?(?:college|institution|campus)\s+open)|days\s+(?:does\s+)?(?:the\s+)?(?:institution|college|university)\s+operate|operating\s+days|operating\s+schedule|instructional\s+days|saturdays?\s+(?:are\s+)?(?:designated\s+)?(?:instructional\s+)?working\s+days|laboratory\s+sessions\s+and\s+project\s+reviews)\b",
+        r"\b(hostel\s+policy|hostel\s+guidelines?|curfew|late\s+entry|hostel\s+regulations?|hostel\s+rules?|hostel\s+timings?|quiet\s+hours|visitation\s+rules?|visitor\s+hours?|residential\s+guidelines?|living\s+quarters|residence\s+halls?|hostel\s+rooms?|can\s+(?:day\s+scholars?|students?|visitors?)\s+visit\s+hostel)\b",
         r"\b(library\s+policy|borrowing\s+rules?|disciplinary\s+policy|code\s+of\s+conduct)\b",
         r"\b(attndnce|atndnc)\s+(req|policy|rule|standard)\b",
         r"\bmin\s+cgpa\s+for\s+plcmnt\b",
@@ -417,7 +463,7 @@ def load_compiled_patterns() -> Dict[str, List[re.Pattern]]:
         r"\b(circular|circulars|signed\s+circular|official\s+circular|circular_\d+)\b",
         r"\b(admission\s+process|admission\s+procedure|how\s+to\s+apply|eligibility\s+for\s+admission|scholarship|scholarships|admission\s+requirements?|admissions?\s+requirements?|admission\s+reqs?|documents?\s+(?:are\s+)?(?:required|needed)\s+for\s+(?:admission|joining)|documents?\s+needed\s+for\s+joining|admission\s+documents?|qualifications?\s+(?:are\s+)?need(?:ed)?\s+to\s+join|qualifications?\s+need(?:ed)?\s+for\s+admission|admission\s+criteria|how\s+to\s+join|join\s+the\s+institution)\b",
         r"\b(syllabus|curriculum|academic\s+structure|degree\s+requirements?|graduation\s+requirements?)\b",
-        r"\b(principal|dean|hod|director|registrar|administration|management|contact\s+details|helpline)\b",
+        r"\b(principal|dean|hod|director|registrar|administration|(?:university|college|institutional)\s+management|contact\s+details|helpline)\b",
     ]
 
     return {
@@ -431,7 +477,7 @@ def load_compiled_patterns() -> Dict[str, List[re.Pattern]]:
 
 @lru_cache(maxsize=1)
 def load_router_examples(examples_path: str = "config/router_examples.yaml") -> Dict[QueryType, List[str]]:
-    """Loads labeled router examples from YAML file."""
+    """Loads labeled router examples from YAML file for the 4 supported classifications."""
     cfg = load_router_config(examples_path)
     ex = cfg.get("examples", cfg)
 
@@ -440,10 +486,6 @@ def load_router_examples(examples_path: str = "config/router_examples.yaml") -> 
         QueryType.DATABASE_QUERY: ex.get("DATABASE_QUERY", []),
         QueryType.HYBRID_QUERY: ex.get("HYBRID_QUERY", []),
         QueryType.UNSUPPORTED_QUERY: ex.get("UNSUPPORTED_QUERY", []),
-        QueryType.ELIGIBILITY_CHECK: ex.get("ELIGIBILITY_CHECK", []),
-        QueryType.RANK_CANDIDATES: ex.get("RANK_CANDIDATES", []),
-        QueryType.SKILL_GAP: ex.get("SKILL_GAP", []),
-        QueryType.LEARNING_PATH: ex.get("LEARNING_PATH", []),
     }
 
 
@@ -1160,10 +1202,13 @@ def route_query(query: str, user_id: Optional[str] = None) -> RoutingDecision:
         is_personal_query = bool(re.search(r"\b(my|me|i|mine|myself)\b", clean_query, re.IGNORECASE)) or bool(slots.get("student_id"))
         is_policy_query = bool(re.search(r"\b(policy|policies|rules?|requirements?|reqs?|standards?|regulations?|criteria|guidelines?|mandatory)\b", clean_query, re.IGNORECASE))
 
-        if is_policy_query and not is_personal_query:
+        if ambig_term == "schedule" and any(w in clean_query.lower() for w in ["weekly", "class", "lecture", "timetable", "college timetable", "course"]):
+            q_type = QueryType.DATABASE_QUERY
+            method_name = "rule_database_schedule"
+        elif is_policy_query and not is_personal_query:
             q_type = QueryType.DOCUMENT_QUERY
             method_name = "rule_short_policy_confident"
-        elif ambig_term == "attendance" and linked_sid and is_personal_query:
+        elif ambig_term == "attendance" and linked_sid:
             q_type = QueryType.DATABASE_QUERY
             method_name = "rule_short_clarifying_prompt"
         elif ambig_term == "attendance" and not user_id:
@@ -1338,6 +1383,8 @@ def route_query(query: str, user_id: Optional[str] = None) -> RoutingDecision:
             "admission requirement", "admission requirements", "admission req", "admission reqs", "qualifications are needed to join",
             "qualifications needed to join", "documents required for admission", "documents needed for admission", "documents needed for joining",
             "admission documents", "admission eligibility", "eligibility for admission", "admission criteria",
+            "placement requirement", "placement requirements", "placement eligibility requirement", "placement eligibility requirements",
+            "examination policy", "hostel rule", "hostel rules", "hostel room", "hostel rooms", "hostel policy", "visitation rule", "visitation rules", "curfew timing", "curfew",
         ]
     )
 
@@ -1493,6 +1540,30 @@ def route_query(query: str, user_id: Optional[str] = None) -> RoutingDecision:
     # Phase C: HYBRID_QUERY Detection
     # Questions that require BOTH database record lookup AND policy rule check
     # ---------------------------------------------------------------------
+    has_student = bool(slots.get("student_id") or slots.get("student_name"))
+    has_policy_exam = any(w in clean_query.lower() for w in [
+        "eligible", "eligibility", "allowed", "permitted", "qualif", "condonation", "detention",
+        "detained", "policy", "regulation", "requirement", "standards", "criteria", "appear", "sit", "write"
+    ]) and any(w in clean_query.lower() for w in ["exam", "exams", "examination", "examinations", "attendance", "cohort", "semester", "drive", "tier"])
+
+    if has_student and has_policy_exam:
+        logger.info("Query routed to HYBRID_QUERY via student + policy/exam: '%s'", clean_query)
+        trace = {
+            "path": "student_policy_cross_reference",
+            "matched_pattern": "student_with_policy_or_exam_eligibility",
+            "pattern_category": "hybrid",
+            "embedding_scores": {},
+            "decision_reason": "Query contains student identity and policy/exam eligibility requirement",
+        }
+        return RoutingDecision(
+            query_type=QueryType.HYBRID_QUERY,
+            confidence=0.95,
+            method="rule_hybrid_student_policy",
+            matched_rule="student_with_policy_or_exam_eligibility",
+            extracted_slots=slots,
+            routing_trace=trace,
+        )
+
     for pat in patterns["hybrid"]:
         if pat.search(clean_query) or pat.search(norm_query):
             logger.info("Query routed to HYBRID_QUERY via pattern match: '%s'", clean_query)
