@@ -10,7 +10,7 @@ Guarantees:
 from dataclasses import dataclass
 import logging
 import re
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from app.llm.prompts import STANDARD_INSUFFICIENT_EVIDENCE_MSG
 from app.models.schemas import SourceCitation
@@ -82,6 +82,70 @@ def extract_citations(text: str) -> List[str]:
                 seen.add(item)
                 cleaned.append(item)
     return cleaned
+
+
+def create_evidence_bundle(
+    document_chunks: Optional[List[Any]] = None,
+    sql_snippets: Optional[List[Dict[str, str]]] = None,
+) -> Dict[str, str]:
+    """Constructs an evidence bundle mapping unique record IDs to clean snippet text.
+
+    Guarantees:
+    - Every entry has a unique, stable record_id.
+    - Metadata tags like [Metadata: ...] are stripped from chunk text.
+    - Both canonical chunk_id and composite doc_id:chunk_id keys are registered.
+    - SQL snippets are registered under their primary record_id and entity keys.
+    """
+    bundle: Dict[str, str] = {}
+    if document_chunks:
+        for chunk in document_chunks:
+            text = getattr(chunk, "text", "")
+            clean_text = re.sub(r"\s*\[Metadata:[^\]]*\]", "", text).strip()
+            chunk_id = getattr(chunk, "chunk_id", None)
+            doc_id = getattr(chunk, "document_id", None)
+            if chunk_id:
+                bundle[chunk_id] = clean_text
+                if doc_id:
+                    bundle[f"{doc_id}:{chunk_id}"] = clean_text
+            elif doc_id:
+                bundle[doc_id] = clean_text
+    if sql_snippets:
+        for item in sql_snippets:
+            rec_id = item.get("record_id")
+            snippet = item.get("snippet", "")
+            if rec_id:
+                bundle[rec_id] = snippet
+                # Extract student id if present e.g. "Student STU001"
+                m_s = re.search(r"Student\s+(STU\d{3})", snippet)
+                if m_s:
+                    bundle[f"students_{m_s.group(1)}"] = snippet
+    return bundle
+
+
+def verify_citation_snippet(citation: SourceCitation, raw_text: str, max_chars: int = 300) -> bool:
+    """Verifies that citation.snippet is a non-empty verbatim substring of raw_text and <= max_chars."""
+    if not citation.snippet or not raw_text:
+        return False
+    if len(citation.snippet) > max_chars:
+        return False
+    clean_snippet = citation.snippet.strip()
+    return clean_snippet in raw_text or citation.snippet in raw_text
+
+
+def verify_snippets(citations: List[SourceCitation], evidence_bundle: Dict[str, str], max_chars: int = 300) -> bool:
+    """Verifies that all citation snippets exist verbatim in the corresponding evidence text."""
+    if not citations:
+        return True
+    for c in citations:
+        raw_text = evidence_bundle.get(c.record_id)
+        if not raw_text:
+            for k, v in evidence_bundle.items():
+                if k == c.record_id or k.endswith(f":{c.record_id}") or c.record_id.endswith(f":{k}"):
+                    raw_text = v
+                    break
+        if not raw_text or not verify_citation_snippet(c, raw_text, max_chars=max_chars):
+            return False
+    return True
 
 
 INJECTION_OUTPUT_TRIGGERS = [
@@ -243,6 +307,17 @@ def apply_relevance_guard(
         if not drop_sentence and sent:
             kept_sentences.append(sent)
 
+    if "weekday" in q_lower and "weekend" not in q_lower:
+        kept_sentences = [
+            s for s in kept_sentences
+            if not (re.search(r"\b(weekend|weekends|saturday|sunday)\b", s, re.IGNORECASE) and not re.search(r"\b(weekday|weekdays|monday|tuesday|wednesday|thursday|friday)\b", s, re.IGNORECASE))
+        ]
+    elif "weekend" in q_lower and "weekday" not in q_lower:
+        kept_sentences = [
+            s for s in kept_sentences
+            if not (re.search(r"\b(weekday|weekdays|monday|tuesday|wednesday|thursday|friday)\b", s, re.IGNORECASE) and not re.search(r"\b(weekend|weekends|saturday|sunday)\b", s, re.IGNORECASE))
+        ]
+
     return " ".join(kept_sentences).strip(), clean_bundle
 
 
@@ -343,12 +418,13 @@ def validate_grounding(
         all_evidence_text = " ".join(evidence_bundle.values())
         for phone in phone_matches:
             if phone not in all_evidence_text:
-                logger.warning("Draft answer contained fabricated phone number: %s", phone)
+                redacted_phone = phone[:3] + "****" + phone[-3:] if len(phone) >= 6 else "[REDACTED]"
+                logger.warning("Draft answer contained fabricated phone number: %s", redacted_phone)
                 return ValidationResult(
                     is_valid=False,
                     final_answer=STANDARD_INSUFFICIENT_EVIDENCE_MSG,
                     validated_citations=[],
-                    rejection_reason=f"Fabricated phone number detected: {phone}",
+                    rejection_reason="Fabricated phone number detected.",
                 )
 
     # STEP PLACEMENT-ENGINE: Guard against ungrounded/invented module codes not present in institutional evidence
@@ -364,6 +440,53 @@ def validate_grounding(
                     final_answer=STANDARD_INSUFFICIENT_EVIDENCE_MSG,
                     validated_citations=[],
                     rejection_reason=f"Invented module code not found in evidence: {mod_code}",
+                )
+
+    # Guard against invalid conflation: comparing or satisfying attendance requirements with CGPA or academic marks
+    CGPA_ATTENDANCE_CONFLATION_PATTERNS = [
+        re.compile(r"\b(?:cgpa|gpa|grade|marks?)\b[^\n.!?]{0,80}\b(?:satisf(?:y|ies|ied)|meet|meets|met|fulfill|fulfills|clears?|exceeds?)\b[^\n.!?]{0,80}\b(?:attendance|condonation|detention)\b", re.IGNORECASE),
+        re.compile(r"\b(?:attendance|condonation|detention)\b[^\n.!?]{0,80}\b(?:is\s+satisfied|satisfied|is\s+met|met|fulfilled)\b[^\n.!?]{0,80}\b(?:by|through|with)\b[^\n.!?]{0,40}\b(?:cgpa|gpa|grade|marks?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:cgpa|gpa)\s*(?:of)?\s*\d+(?:\.\d+)?[^\n.!?]{0,60}\b(?:satisfies|meets|fulfills|qualifies)\b[^\n.!?]{0,60}\b(?:\d+%\s*)?attendance\b", re.IGNORECASE),
+        re.compile(r"\b(?:cgpa|gpa)\b[^\n.!?]{0,40}\b(?:above|below|exceeds?|>=?|<=?)\b[^\n.!?]{0,40}\b\d+%\s*attendance\b", re.IGNORECASE),
+        re.compile(r"\b\d+%\s*attendance\b[^\n.!?]{0,40}\b(?:satisfied|met|cleared)\s+by\s+(?:cgpa|gpa)\b", re.IGNORECASE),
+    ]
+    for pat in CGPA_ATTENDANCE_CONFLATION_PATTERNS:
+        if pat.search(clean_draft):
+            logger.warning("Draft answer rejected due to CGPA/grade conflation with attendance: %s", pat.pattern)
+            return ValidationResult(
+                is_valid=False,
+                final_answer=STANDARD_INSUFFICIENT_EVIDENCE_MSG,
+                validated_citations=[],
+                rejection_reason="Invalid conflation of CGPA or grades with attendance eligibility detected.",
+            )
+
+    # Guard against truncated answers
+    if not is_code_computed and clean_draft:
+        is_refusal = (
+            STANDARD_INSUFFICIENT_EVIDENCE_MSG.lower() in clean_draft.lower()
+            or clean_draft.lower().startswith("i do not have sufficient information")
+            or clean_draft.lower().startswith("i am sorry, but i could not find")
+            or clean_draft.lower().startswith("i could not find")
+        )
+        if not is_refusal:
+            has_unbalanced_brackets = clean_draft.count("[") != clean_draft.count("]")
+            has_dangling_tail_char = clean_draft.rstrip().endswith((",", ";", ":", "-", "—", "–"))
+            has_dangling_tail_word = bool(
+                re.search(
+                    r"\b(and|or|the|a|an|of|to|in|for|with|under|that|which|because|their|its|at|by|from|is|are|was|were|be|been|as)\s*(?:\[[^\]]*\])?\s*$",
+                    clean_draft,
+                    re.IGNORECASE,
+                )
+            )
+            missing_terminal_punct = not clean_draft.rstrip().endswith((".", "!", "?", "]", '"', "'", "”", "’"))
+
+            if has_unbalanced_brackets or has_dangling_tail_char or has_dangling_tail_word or missing_terminal_punct:
+                logger.warning("Draft answer rejected due to truncation: '%s'", clean_draft[-60:])
+                return ValidationResult(
+                    is_valid=False,
+                    final_answer=STANDARD_INSUFFICIENT_EVIDENCE_MSG,
+                    validated_citations=[],
+                    rejection_reason="Draft answer was truncated mid-sentence or mid-phrase.",
                 )
 
     for tag in NON_RECORD_TAGS:
@@ -467,6 +590,10 @@ def validate_grounding(
                 return k
             if ":" in k and k.split(":", 1)[1] == cid:
                 return k
+            m_sid_cid = re.search(r"STU\d{3}", cid, re.IGNORECASE)
+            m_sid_k = re.search(r"STU\d{3}", k, re.IGNORECASE)
+            if m_sid_cid and m_sid_k and m_sid_cid.group(0).upper() != m_sid_k.group(0).upper():
+                continue
             m_sid = re.search(r"STU\d{3}", cid, re.IGNORECASE)
             if m_sid and (m_sid.group(0).upper() in k.upper() or m_sid.group(0).upper() in evidence_bundle[k]):
                 return k
@@ -648,7 +775,16 @@ def validate_grounding(
             seen_records.add(cid)
             seen_records.add(target_key)
             record_id_to_use = target_key if cid not in evidence_bundle else cid
-            validated_sources.append(SourceCitation(record_id=record_id_to_use, snippet=snippet_str))
+            citation_obj = SourceCitation(record_id=record_id_to_use, snippet=snippet_str)
+            if not verify_citation_snippet(citation_obj, raw_text, max_chars=300):
+                logger.warning("Snippet for citation '%s' failed verbatim verification.", cid)
+                return ValidationResult(
+                    is_valid=False,
+                    final_answer=STANDARD_INSUFFICIENT_EVIDENCE_MSG,
+                    validated_citations=[],
+                    rejection_reason=f"Snippet for citation '{cid}' is not a verbatim substring of source evidence.",
+                )
+            validated_sources.append(citation_obj)
             if len(validated_sources) == 5:
                 break
 

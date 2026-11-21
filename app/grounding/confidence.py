@@ -11,11 +11,30 @@ Confidence Formula:
         0.0, 1.0
     )
 
-DISCLAIMER & NOTICE:
-This metric is a transparent, explainable heuristic system confidence estimate derived from
-retrieval similarity scores, source corroboration density, deterministic schema execution,
-and entity catalog validation. It is explicitly NOT a calibrated Bayesian or frequentist
-probability guarantee.
+Components and Default Weights (from settings.yaml):
+    - retrieval_similarity (w = 0.20): Average vector/BM25 similarity of retrieved document chunks (1.0 for valid SQL).
+    - source_agreement (w = 0.15): Ratio of supporting sources to expected k (min(1.0, count / k_expected)).
+    - validator_result (w = 0.20): 1.0 if citations are validated and grounded in evidence, else 0.0.
+    - intent_match (w = 0.15): Classification confidence and query route alignment (0.0 to 1.0).
+    - interpretation_certainty (w = 0.15): Slot extraction and institutional entity grounding certainty (0.0 to 1.0).
+    - numeric_support (w = 0.15): Proportion of factual numbers in the answer present in supporting evidence.
+
+Hard Zero Preconditions:
+    - If is_grounded is False (unverified citations, hallucinated IDs, ungrounded entities): confidence = 0.0
+    - If is_refusal is True (standard fallback response): confidence = 0.0
+    - If supporting_sources_count == 0 and not sql_valid: confidence = 0.0
+
+Penalties & Caps:
+    - Unknown / ungrounded entity penalty: raw_score * 0.20 if entity_grounding < 0.5.
+    - Partial support cap: min(raw_score, 0.50) if numeric support < 1.0 or marked partial.
+    - Assumed interpretation cap: min(raw_score, 0.70) if ambiguous query assumptions were made.
+
+DISCLAIMER & LIMITATIONS:
+    This confidence score is an explainable heuristic corroboration metric derived from
+    retrieval similarity scores, source corroboration density, deterministic schema execution,
+    and entity catalog validation. It is explicitly NOT a calibrated Bayesian or frequentist
+    probability guarantee. It represents structural and empirical support within the closed
+    institutional boundary.
 """
 
 import logging
