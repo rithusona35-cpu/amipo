@@ -11,9 +11,11 @@ Features:
 """
 
 import datetime
+import html
 import json
 import os
 import re
+import secrets
 import time
 from typing import Any, Dict, List, Optional
 import urllib.error
@@ -32,6 +34,28 @@ FEEDBACK_ENDPOINT = f"{BACKEND_URL}/api/v1/feedback"
 ADMIN_DOCUMENTS_ENDPOINT = f"{BACKEND_URL}/api/v1/admin/documents"
 ADMIN_REINDEX_ENDPOINT = f"{BACKEND_URL}/api/v1/admin/reindex"
 ADMIN_STATUS_ENDPOINT = f"{BACKEND_URL}/api/v1/admin/ingestion-status"
+ADMIN_EXCEL_PREVIEW_ENDPOINT = f"{BACKEND_URL}/api/v1/admin/excel/preview"
+ADMIN_EXCEL_COMMIT_ENDPOINT = f"{BACKEND_URL}/api/v1/admin/excel/commit"
+ADMIN_EXCEL_HISTORY_ENDPOINT = f"{BACKEND_URL}/api/v1/admin/excel/history"
+
+# Administrative Service Token (kept strictly server-side, never exposed to browser)
+ADMIN_SERVICE_TOKEN = (os.environ.get("SERVICE_TOKEN") or os.environ.get("ADMIN_SERVICE_TOKEN") or "").strip()
+
+
+def _build_admin_headers(user_id: str, extra_headers: Optional[Dict[str, str]] = None) -> Dict[str, str]:
+    """Constructs server-side administrative request headers.
+
+    Attaches X-Service-Token and Authorization headers only when operating under an administrative identity.
+    Keeps credentials server-side without exposing token values to client UI, HTML, or logs.
+    """
+    headers: Dict[str, str] = {"X-User-Id": user_id}
+    # Only attach administrative credentials when caller is operating as an authenticated admin
+    if user_id in ("admin_user", "DIR001") and ADMIN_SERVICE_TOKEN:
+        headers["X-Service-Token"] = ADMIN_SERVICE_TOKEN
+        headers["Authorization"] = f"Bearer {ADMIN_SERVICE_TOKEN}"
+    if extra_headers:
+        headers.update(extra_headers)
+    return headers
 
 # Demo Users Specification
 DEMO_USERS = {
@@ -83,11 +107,14 @@ DEMO_USERS = {
 }
 
 CONFIDENCE_TOOLTIP = (
-    "Confidence Score Formula: "
-    "0.35 * Vector Similarity + "
-    "0.35 * Citation Exact Match + "
-    "0.15 * Groundedness Score + "
-    "0.15 * Template Syntactic Validity"
+    "Explainable Confidence Formula: "
+    "0.20 * Retrieval Sim + "
+    "0.15 * Source Agreement + "
+    "0.20 * Validator Result + "
+    "0.15 * Intent Match + "
+    "0.15 * Interpretation Certainty + "
+    "0.15 * Numeric Support "
+    "(Hard zero on refusals, unverified citations, or zero evidence)"
 )
 
 # Page configuration
@@ -404,14 +431,21 @@ def submit_question(question_text: str, user_id: Optional[str] = None) -> Option
             msg = err_body
         if http_err.code == 503:
             st.error(f"🔴 **Local LLM Offline (Ollama down)**: {msg}")
+        elif http_err.code == 422:
+            st.error(f"⚠️ **Validation Error (422)**: {msg}")
+        elif http_err.code == 413:
+            st.error(f"⚠️ **Request Too Large (413)**: {msg}")
         else:
             st.error(f"⚠️ **Backend Error ({http_err.code})**: {msg}")
         return None
     except urllib.error.URLError:
         st.error(
             f"❌ **Backend Unreachable**: Could not connect to QA backend at `{BACKEND_URL}`. "
-            f"Please verify that `uvicorn app.main:app --port 8000` is active."
+            f"Please verify that `uvicorn app.main:app --host 127.0.0.1 --port 8000` is active and running."
         )
+        return None
+    except TimeoutError:
+        st.error("⏱️ **Request Timeout**: Backend took longer than 120 seconds to respond. The system may be under heavy load.")
         return None
     except Exception as exc:
         st.error(f"⚠️ Communication error: {exc}")
@@ -454,10 +488,10 @@ def upload_admin_document(file_bytes: bytes, filename: str, user_id: str) -> Dic
     req = urllib.request.Request(
         ADMIN_DOCUMENTS_ENDPOINT,
         data=body,
-        headers={
-            "Content-Type": f"multipart/form-data; boundary={boundary}",
-            "X-User-Id": user_id,
-        },
+        headers=_build_admin_headers(
+            user_id,
+            {"Content-Type": f"multipart/form-data; boundary={boundary}"},
+        ),
         method="POST",
     )
     try:
@@ -480,10 +514,10 @@ def trigger_admin_reindex(user_id: str, force_rebuild: bool = False) -> Dict[str
     req = urllib.request.Request(
         ADMIN_REINDEX_ENDPOINT,
         data=payload,
-        headers={
-            "Content-Type": "application/json",
-            "X-User-Id": user_id,
-        },
+        headers=_build_admin_headers(
+            user_id,
+            {"Content-Type": "application/json"},
+        ),
         method="POST",
     )
     try:
@@ -504,7 +538,7 @@ def fetch_admin_ingestion_status(user_id: str) -> Dict[str, Any]:
     """Retrieves document manifest and ingestion state from GET /api/v1/admin/ingestion-status."""
     req = urllib.request.Request(
         ADMIN_STATUS_ENDPOINT,
-        headers={"X-User-Id": user_id},
+        headers=_build_admin_headers(user_id),
         method="GET",
     )
     try:
@@ -519,6 +553,87 @@ def fetch_admin_ingestion_status(user_id: str) -> Dict[str, Any]:
             return {"status": "error", "error": err_msg or str(err), "code": err.code}
     except Exception as exc:
         return {"status": "error", "error": str(exc)}
+
+
+def preview_admin_excel(file_bytes: bytes, filename: str, user_id: str) -> Dict[str, Any]:
+    """Uploads Excel file to POST /api/v1/admin/excel/preview using multipart/form-data."""
+    boundary = "----FormBoundary" + uuid.uuid4().hex
+    body = bytearray()
+    body.extend(f"--{boundary}\r\n".encode("utf-8"))
+    body.extend(f'Content-Disposition: form-data; name="file"; filename="{filename}"\r\n'.encode("utf-8"))
+    body.extend(b"Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\r\n\r\n")
+    body.extend(file_bytes)
+    body.extend(f"\r\n--{boundary}--\r\n".encode("utf-8"))
+
+    req = urllib.request.Request(
+        ADMIN_EXCEL_PREVIEW_ENDPOINT,
+        data=body,
+        headers=_build_admin_headers(
+            user_id,
+            {"Content-Type": f"multipart/form-data; boundary={boundary}"},
+        ),
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60.0) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as err:
+        err_msg = err.read().decode("utf-8", errors="replace")
+        try:
+            parsed = json.loads(err_msg)
+            return {"status": "error", "error": parsed.get("detail", err_msg), "code": err.code}
+        except Exception:
+            return {"status": "error", "error": err_msg or str(err), "code": err.code}
+    except Exception as exc:
+        return {"status": "error", "error": str(exc)}
+
+
+def commit_admin_excel(file_bytes: bytes, filename: str, update_policy: str, user_id: str) -> Dict[str, Any]:
+    """Commits Excel file to POST /api/v1/admin/excel/commit?update_policy=... using multipart/form-data."""
+    boundary = "----FormBoundary" + uuid.uuid4().hex
+    body = bytearray()
+    body.extend(f"--{boundary}\r\n".encode("utf-8"))
+    body.extend(f'Content-Disposition: form-data; name="file"; filename="{filename}"\r\n'.encode("utf-8"))
+    body.extend(b"Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\r\n\r\n")
+    body.extend(file_bytes)
+    body.extend(f"\r\n--{boundary}--\r\n".encode("utf-8"))
+
+    url = f"{ADMIN_EXCEL_COMMIT_ENDPOINT}?update_policy={urllib.parse.quote(update_policy)}"
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers=_build_admin_headers(
+            user_id,
+            {"Content-Type": f"multipart/form-data; boundary={boundary}"},
+        ),
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=90.0) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as err:
+        err_msg = err.read().decode("utf-8", errors="replace")
+        try:
+            parsed = json.loads(err_msg)
+            return {"status": "error", "error": parsed.get("detail", err_msg), "code": err.code}
+        except Exception:
+            return {"status": "error", "error": err_msg or str(err), "code": err.code}
+    except Exception as exc:
+        return {"status": "error", "error": str(exc)}
+
+
+def fetch_admin_excel_history(user_id: str) -> List[Dict[str, Any]]:
+    """Retrieves Excel upload audit log from GET /api/v1/admin/excel/history."""
+    req = urllib.request.Request(
+        ADMIN_EXCEL_HISTORY_ENDPOINT,
+        headers=_build_admin_headers(user_id),
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10.0) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        return []
 
 
 def is_doc_record(rec_id: str) -> bool:
@@ -594,23 +709,25 @@ def parse_citation(rec_id: str, snippet: str) -> Dict[str, str]:
 def highlight_cited_sentence(snippet: str, answer: str) -> str:
     """Highlights key phrases, numbers, or sentences from the answer that appear inside the snippet."""
     if not snippet or not answer:
-        return snippet
+        return html.escape(snippet or "")
 
-    highlighted = snippet
+    highlighted = html.escape(snippet)
 
     # 1. Look for sentences in the answer with >= 20 characters
     sentences = re.split(r"[.!?\n]+", answer)
     for sent in sentences:
         clean = sent.strip()
-        if len(clean) >= 20 and clean.lower() in snippet.lower():
-            pattern = re.compile(re.escape(clean), re.IGNORECASE)
+        clean_escaped = html.escape(clean)
+        if len(clean) >= 20 and clean_escaped.lower() in highlighted.lower():
+            pattern = re.compile(re.escape(clean_escaped), re.IGNORECASE)
             highlighted = pattern.sub(lambda m: f'<span class="highlight-cite">{m.group(0)}</span>', highlighted)
             return highlighted
 
     # 2. Look for specific factual entities: percentages (75%), student IDs (STU001), CGPA numbers, course codes
     facts = re.findall(r"\b(?:STU\d+|\d+(?:\.\d+)?%|\b(?:CGPA\s*(?:is\s*)?\d+(?:\.\d+)?)|[A-Z]{2,4}\d{3,4})\b", answer)
     for fact in set(facts):
-        pattern = re.compile(rf"\b{re.escape(fact)}\b", re.IGNORECASE)
+        fact_escaped = html.escape(fact)
+        pattern = re.compile(rf"\b{re.escape(fact_escaped)}\b", re.IGNORECASE)
         highlighted = pattern.sub(lambda m: f'<span class="highlight-cite">{m.group(0)}</span>', highlighted)
 
     return highlighted
@@ -664,7 +781,12 @@ def check_sources_coverage(answer: str, sources: List[Dict[str, Any]]) -> tuple[
     return True, "All factual numbers and cited claims are fully covered by verified source records."
 
 
-def determine_route(sources: List[Dict[str, Any]], confidence: float, answer: str) -> Dict[str, str]:
+def determine_route(
+    sources: List[Dict[str, Any]],
+    confidence: float,
+    answer: str,
+    query_type: Optional[str] = None,
+) -> Dict[str, str]:
     """Determines route classification, badge style, and label for UI presentation."""
     ans_lower = answer.lower()
 
@@ -680,7 +802,26 @@ def determine_route(sources: List[Dict[str, Any]], confidence: float, answer: st
             "label": "💬 Route: CLARIFICATION",
             "css": "badge-route-clarify",
         }
-    if confidence == 0.0 or "could not find sufficient information" in ans_lower or not sources:
+    if confidence == 0.0 or "could not find sufficient information" in ans_lower:
+        return {
+            "type": "REFUSAL",
+            "label": "🛡️ Route: UNSUPPORTED / REFUSAL",
+            "css": "badge-route-unsupported",
+        }
+
+    # Respect explicit backend metadata header if available
+    if query_type:
+        qt = query_type.upper()
+        if "HYBRID" in qt:
+            return {"type": "HYBRID", "label": "⚡ Route: HYBRID_QUERY", "css": "badge-route-hybrid"}
+        if "DATABASE" in qt:
+            return {"type": "DATABASE", "label": "🗄️ Route: DATABASE_QUERY", "css": "badge-route-db"}
+        if "DOCUMENT" in qt:
+            return {"type": "DOCUMENT", "label": "📚 Route: DOCUMENT_QUERY", "css": "badge-route-doc"}
+        if "UNSUPPORTED" in qt:
+            return {"type": "REFUSAL", "label": "🛡️ Route: UNSUPPORTED / REFUSAL", "css": "badge-route-unsupported"}
+
+    if not sources:
         return {
             "type": "REFUSAL",
             "label": "🛡️ Route: UNSUPPORTED / REFUSAL",
@@ -858,24 +999,28 @@ def main():
                     # 1. Confidence badge with tooltip explaining formula
                     if conf >= 0.70:
                         conf_class = "badge-confidence-high"
-                        conf_text = f"Confidence: {int(conf * 100)}% (High)"
+                        conf_text = f"Confidence: {conf:.2f} ({int(conf * 100)}% - High)"
                     elif conf >= 0.40:
                         conf_class = "badge-confidence-med"
-                        conf_text = f"Confidence: {int(conf * 100)}% (Moderate)"
+                        conf_text = f"Confidence: {conf:.2f} ({int(conf * 100)}% - Moderate)"
                     else:
                         conf_class = "badge-confidence-low"
-                        conf_text = f"Confidence: {int(conf * 100)}% (Refusal / Low)"
+                        conf_text = f"Confidence: {conf:.2f} ({int(conf * 100)}% - Low/Refusal)"
 
                     conf_badge = f'<span class="badge-confidence {conf_class}" title="{CONFIDENCE_TOOLTIP}">{conf_text}</span>'
 
-                    # 2. Route badge
-                    route_info = determine_route(sources, conf, ans)
+                    # 2. Route badge (informed by X-Query-Type metadata header)
+                    route_info = determine_route(sources, conf, ans, query_type=msg.get("query_type"))
                     route_badge = f'<span class="badge-route {route_info["css"]}">{route_info["label"]}</span>'
 
-                    # 3. Latency badge
+                    # 3. Intent badge (from X-Intent metadata header when present)
+                    intent_val = msg.get("intent")
+                    intent_badge = f'<span class="badge-route" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;">🎯 Intent: {intent_val}</span>' if intent_val else ""
+
+                    # 4. Latency badge
                     latency_badge = f'<span class="badge-latency">⏱️ {lat_ms:.0f}ms</span>' if lat_ms > 0 else ""
 
-                    st.markdown(f"{route_badge}{conf_badge}{latency_badge}", unsafe_allow_html=True)
+                    st.markdown(f"{route_badge}{intent_badge}{conf_badge}{latency_badge}", unsafe_allow_html=True)
 
                     # STEP REFUSAL-UX 4: Collapsible Details row with route, refusal reason and X-Timing breakdown
                     refusal_reason = msg.get("refusal_reason")
@@ -886,6 +1031,10 @@ def main():
                         d_c1, d_c2 = st.columns(2)
                         with d_c1:
                             st.markdown(f"**Route**: `{q_type_str}`")
+                            if msg.get("intent"):
+                                st.markdown(f"**Intent**: `{msg.get('intent')}`")
+                            if msg.get("request_id"):
+                                st.markdown(f"**Request ID**: `{msg.get('request_id')}`")
                             st.markdown(f"**Refusal Reason**: `{refusal_reason or 'None (In-Scope / Answered)'}`")
                             is_cov_verified, cov_diag_reason = check_sources_coverage(ans, sources)
                             st.markdown(f"**Source Coverage**: `{'Verified Sources' if is_cov_verified else 'Sources (partial)'}`")
@@ -1105,6 +1254,8 @@ def main():
                         "refusal_reason": response_data.get("refusal_reason"),
                         "timing": response_data.get("timing"),
                         "query_type": response_data.get("query_type"),
+                        "intent": response_data.get("intent"),
+                        "request_id": response_data.get("request_id"),
                         "degraded": response_data.get("degraded"),
                         "closest_topics": response_data.get("closest_topics", []),
                     })
@@ -1117,12 +1268,41 @@ def main():
         is_admin = (active_user.get("role") == "admin")
 
         if not is_admin:
+            st.session_state["admin_authenticated"] = False
             st.warning(
                 f"🔒 **Admin Role Required**: Currently active as **{active_user['name']}** (`role={active_user['role']}`). "
                 "To upload policy documents or trigger reindexing, select **🛡️ Administrator** in the sidebar."
             )
+        elif ADMIN_SERVICE_TOKEN and not st.session_state.get("admin_authenticated", False):
+            st.info(f"🛡️ **Administrator Persona**: Operating as `{active_user['user_id']}` ({active_user['name']}).")
+            st.warning(
+                "🔒 **Administrative Passkey Required**: Selecting the Administrator demo persona in the sidebar establishes role context, but privileged ingestion, reindexing, and database modification actions require entering the administrative service key."
+            )
+            c_auth1, c_auth2 = st.columns([3, 1])
+            with c_auth1:
+                entered_token = st.text_input(
+                    "Enter Administrative Passkey",
+                    type="password",
+                    placeholder="Enter SERVICE_TOKEN to unlock privileged actions...",
+                    key="admin_unlock_passkey",
+                )
+            with c_auth2:
+                st.write("")
+                st.write("")
+                if st.button("🔓 Authenticate Session", key="btn_unlock_admin"):
+                    if ADMIN_SERVICE_TOKEN and secrets.compare_digest(entered_token.strip(), ADMIN_SERVICE_TOKEN):
+                        st.session_state["admin_authenticated"] = True
+                        st.success("Administrative session authenticated.")
+                        st.rerun()
+                    else:
+                        st.error("Invalid administrative passkey.")
         else:
             st.success(f"🛡️ **Admin Authenticated**: Operating with administrative privileges as `{active_user['user_id']}`.")
+            c_l1, c_l2 = st.columns([4, 1])
+            with c_l2:
+                if ADMIN_SERVICE_TOKEN and st.button("🔒 Lock Admin Session", key="btn_relock_admin"):
+                    st.session_state["admin_authenticated"] = False
+                    st.rerun()
 
             # 1. Ingestion Status Section
             st.markdown("#### 📊 Document Ingestion Status")
@@ -1202,6 +1382,85 @@ def main():
                     st.rerun()
                 else:
                     st.error(f"❌ Reindexing failed: {reindex_res.get('error', 'Unknown error')}")
+
+            st.divider()
+
+            # 4. Nominal Roll Excel Ingestion (AY 2026-2027)
+            st.markdown("#### 📊 Nominal Roll Excel Ingestion (AY 2026–2027)")
+            st.caption(
+                "Upload and ingest multi-sheet nominal roll workbooks (.xlsx, .xls) across all 12 branches for Years 1–4. "
+                "Inspect sheet previews, detect duplicates, and commit verified student records directly into the institutional database."
+            )
+            excel_file = st.file_uploader(
+                "Choose an Excel nominal roll workbook",
+                type=["xlsx", "xls"],
+                key="admin_excel_uploader",
+            )
+            if excel_file is not None:
+                c_prev_btn, c_pol_sel = st.columns([1.5, 3])
+                with c_pol_sel:
+                    update_pol = st.selectbox(
+                        "Deduplication Update Policy",
+                        options=["skip", "update", "reject_all"],
+                        index=0,
+                        help="'skip': preserve existing rows; 'update': overwrite existing rows with uploaded values; 'reject_all': abort batch if duplicates found.",
+                        key="excel_update_policy",
+                    )
+                with c_prev_btn:
+                    if st.button("🔍 Inspect & Preview Workbook", key="btn_preview_excel"):
+                        with st.spinner("Parsing sheets and analyzing rows..."):
+                            st.session_state["excel_preview_data"] = preview_admin_excel(
+                                file_bytes=excel_file.getvalue(),
+                                filename=excel_file.name,
+                                user_id=active_user["user_id"],
+                            )
+
+                prev_data = st.session_state.get("excel_preview_data")
+                if prev_data:
+                    if "error" in prev_data or prev_data.get("status") == "error":
+                        st.error(f"❌ Preview Error: {prev_data.get('error', 'Unknown parsing error')}")
+                    else:
+                        st.success(f"Workbook verified: `{prev_data.get('filename')}` (SHA-256: `{prev_data.get('sha256', '')[:12]}...`)")
+                        mc1, mc2, mc3, mc4 = st.columns(4)
+                        mc1.metric("Total Rows", prev_data.get("total_rows", 0))
+                        mc2.metric("Valid Rows", prev_data.get("valid_rows", 0))
+                        mc3.metric("Invalid Rows", prev_data.get("invalid_rows", 0))
+                        mc4.metric("Existing Duplicates", len(prev_data.get("existing_duplicates", [])))
+
+                        with st.expander(f"📑 Sheets Overview ({len(prev_data.get('sheets', []))} sheets)", expanded=False):
+                            for s in prev_data.get("sheets", []):
+                                st.markdown(f"- **{s.get('sheet_name')}**: {s.get('valid_rows', 0)} valid rows / {s.get('row_count', 0)} total rows")
+
+                        if st.button("📥 Commit Verified Records to Database", key="btn_commit_excel"):
+                            with st.spinner("Committing records inside transactional boundary..."):
+                                commit_res = commit_admin_excel(
+                                    file_bytes=excel_file.getvalue(),
+                                    filename=excel_file.name,
+                                    update_policy=update_pol,
+                                    user_id=active_user["user_id"],
+                                )
+                            if commit_res.get("status") == "committed":
+                                st.success(f"🎉 {commit_res.get('message', 'Import completed successfully!')}")
+                                c_m1, c_m2, c_m3 = st.columns(3)
+                                c_m1.metric("Inserted", commit_res.get("inserted_count", 0))
+                                c_m2.metric("Updated", commit_res.get("updated_count", 0))
+                                c_m3.metric("Skipped", commit_res.get("skipped_count", 0))
+                                st.session_state.pop("excel_preview_data", None)
+                                st.rerun()
+                            else:
+                                st.error(f"❌ Commit Failed: {commit_res.get('error', 'Unknown error')}")
+
+            # 5. Ingestion Audit History
+            hist = fetch_admin_excel_history(active_user["user_id"])
+            if hist:
+                with st.expander(f"📜 Excel Ingestion Audit Log ({len(hist)} batches)", expanded=False):
+                    for h in hist:
+                        st.markdown(
+                            f"- **`{h.get('filename')}`** ({h.get('academic_year')}) — "
+                            f"Inserted: **{h.get('inserted_count')}**, Updated: **{h.get('updated_count')}**, "
+                            f"Skipped: **{h.get('skipped_count')}** • Status: **{h.get('status')}** • "
+                            f"Admin: `{h.get('uploaded_by')}` • Time: `{str(h.get('upload_timestamp', ''))[:19]}`"
+                        )
 
 
 if __name__ == "__main__" or (hasattr(st, "runtime") and st.runtime.exists()):
