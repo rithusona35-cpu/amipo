@@ -332,6 +332,41 @@ class AppConfig:
         return float(self.raw.get("circuit_breaker", {}).get("recovery_timeout_seconds", 15.0))
 
     @property
+    def env(self) -> str:
+        import os
+        return (
+            os.environ.get("APP_ENV")
+            or os.environ.get("ENVIRONMENT")
+            or self.raw.get("app", {}).get("env", "production")
+        ).strip().lower()
+
+    @property
+    def is_production(self) -> bool:
+        return self.env in ("production", "prod")
+
+    @property
+    def allow_demo_tokens(self) -> bool:
+        # Enforce: demo authentication CANNOT silently activate in production!
+        if self.is_production:
+            return False
+        import os
+        val = os.environ.get("ALLOW_DEMO_TOKENS")
+        if val is not None:
+            return val.lower() in ("true", "1", "yes")
+        return bool(self.raw.get("security", {}).get("allow_demo_tokens", False))
+
+    @property
+    def auth_secret_key(self) -> Optional[str]:
+        import os
+        val = os.environ.get("AUTH_SECRET_KEY")
+        if val and val.strip():
+            return val.strip()
+        sec = self.raw.get("security", {}).get("auth_secret_key")
+        if sec and str(sec).strip():
+            return str(sec).strip()
+        return None
+
+    @property
     def service_token(self) -> Optional[str]:
         import os
         tok = os.environ.get("SERVICE_TOKEN") or self.raw.get("security", {}).get("service_token")

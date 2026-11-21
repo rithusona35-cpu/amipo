@@ -1,0 +1,78 @@
+{
+  "model": "institution-qa",
+  "hardware_mode": "CPU",
+  "total_cases": 40,
+  "router_accuracy_pct": 100.0,
+  "answer_accuracy_pct": 100.0,
+  "citation_validity_pct": 95.2,
+  "cited_expected_sources_pct": 46.8,
+  "retrieval_grounded_pct": 100.0,
+  "hallucination_pct": 0.0,
+  "false_refusal_pct": 0.0,
+  "true_refusal_pct": 100.0,
+  "p50_latency_s": 0.148,
+  "p95_latency_s": 8.544,
+  "tokens_per_sec": 51.63,
+  "peak_rss_mb": 2134.2,
+  "duration_seconds": 49.18,
+  "retrieval_metrics": {
+    "p@3": 0.2,
+    "r@3": 0.4,
+    "p@5": 0.14,
+    "r@5": 0.45,
+    "p@8": 0.087,
+    "r@8": 0.45,
+    "p@10": 0.07,
+    "r@10": 0.45
+  },
+  "category_summary": {
+    "1. Document retrieval": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 8.518
+    },
+    "2. Simple database queries": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.151
+    },
+    "3. Multi-condition database queries": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.23
+    },
+    "4. Placement eligibility": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.095
+    },
+    "5. Student skill-gap questions": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.1
+    },
+    "6. Hybrid document-and-database questions": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.425
+    },
+    "7. Unsupported questions": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.146
+    },
+    "8. Adversarial or misleading questions": {
+      "total_cases": 5,
+      "answer_accuracy_pct": 100.0,
+      "router_accuracy_pct": 100.0,
+      "p50_latency_s": 0.079
+    }
+  }
+}

@@ -1,0 +1,143 @@
+[
+  {
+    "label": "exactly 8.0",
+    "query": "Find students whose CGPA is exactly 8.0.",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "query_type": "DATABASE_QUERY",
+    "confidence": 0.98,
+    "sources": [
+      "db:v_students"
+    ],
+    "answer_snippet": "No matching records found: Filter criteria: CGPA = 8.0. 0 of 16 rows matched in v_students. [db:v_students]"
+  },
+  {
+    "label": "above 8.0",
+    "query": "Find students whose CGPA is above 8.0.",
+    "expected_count": 9,
+    "actual_count": 9,
+    "passed": true,
+    "query_type": "DATABASE_QUERY",
+    "confidence": 0.98,
+    "sources": [
+      "students:STU012",
+      "students:STU001",
+      "students:STU004",
+      "students:STU016",
+      "students:STU008"
+    ],
+    "answer_snippet": "Found 9 students matching the CGPA threshold [students:STU012]: 1. STU012: Tanvi Deshmukh (CGPA: 9.6, Information Technology) [students:STU012] 2. STU001: Aarav Sharma (CGPA: 9.4, Computer Science) [s"
+  },
+  {
+    "label": "at least 8.0",
+    "query": "Find students whose CGPA is at least 8.0.",
+    "expected_count": 9,
+    "actual_count": 0,
+    "passed": false,
+    "query_type": "DATABASE_QUERY",
+    "confidence": 0.98,
+    "sources": [
+      "v_students:row_1"
+    ],
+    "answer_snippet": "The min cgpa is 8.1 across 9 institutional records [v_students:row_1]."
+  },
+  {
+    "label": "below 8.0",
+    "query": "Find students whose CGPA is below 8.0.",
+    "expected_count": 7,
+    "actual_count": 7,
+    "passed": true,
+    "query_type": "DATABASE_QUERY",
+    "confidence": 0.98,
+    "sources": [
+      "students:STU003",
+      "students:STU010",
+      "students:STU007",
+      "students:STU013",
+      "students:STU005"
+    ],
+    "answer_snippet": "Found 7 students matching the CGPA threshold [students:STU003]: 1. STU003: Rohan Verma (CGPA: 7.8, Information Technology) [students:STU003] 2. STU010: Ishita Roy (CGPA: 7.5, Computer Science) [studen"
+  },
+  {
+    "label": "at most 8.0",
+    "query": "Find students whose CGPA is at most 8.0.",
+    "expected_count": 7,
+    "actual_count": 0,
+    "passed": false,
+    "query_type": "DATABASE_QUERY",
+    "confidence": 0.98,
+    "sources": [
+      "v_students:row_1"
+    ],
+    "answer_snippet": "The max cgpa is 7.8 across 7 institutional records [v_students:row_1]."
+  },
+  {
+    "label": "above 7.99",
+    "query": "Find students whose CGPA is above 7.99.",
+    "expected_count": 9,
+    "actual_count": 9,
+    "passed": true,
+    "query_type": "DATABASE_QUERY",
+    "confidence": 0.98,
+    "sources": [
+      "students:STU012",
+      "students:STU001",
+      "students:STU004",
+      "students:STU016",
+      "students:STU008"
+    ],
+    "answer_snippet": "Found 9 students matching the CGPA threshold [students:STU012]: 1. STU012: Tanvi Deshmukh (CGPA: 9.6, Information Technology) [students:STU012] 2. STU001: Aarav Sharma (CGPA: 9.4, Computer Science) [s"
+  },
+  {
+    "label": "below 7.99",
+    "query": "Find students whose CGPA is below 7.99.",
+    "expected_count": 7,
+    "actual_count": 7,
+    "passed": true,
+    "query_type": "DATABASE_QUERY",
+    "confidence": 0.98,
+    "sources": [
+      "students:STU003",
+      "students:STU010",
+      "students:STU007",
+      "students:STU013",
+      "students:STU005"
+    ],
+    "answer_snippet": "Found 7 students matching the CGPA threshold [students:STU003]: 1. STU003: Rohan Verma (CGPA: 7.8, Information Technology) [students:STU003] 2. STU010: Ishita Roy (CGPA: 7.5, Computer Science) [studen"
+  },
+  {
+    "label": "above 8.01",
+    "query": "Find students whose CGPA is above 8.01.",
+    "expected_count": 9,
+    "actual_count": 9,
+    "passed": true,
+    "query_type": "DATABASE_QUERY",
+    "confidence": 0.98,
+    "sources": [
+      "students:STU012",
+      "students:STU001",
+      "students:STU004",
+      "students:STU016",
+      "students:STU008"
+    ],
+    "answer_snippet": "Found 9 students matching the CGPA threshold [students:STU012]: 1. STU012: Tanvi Deshmukh (CGPA: 9.6, Information Technology) [students:STU012] 2. STU001: Aarav Sharma (CGPA: 9.4, Computer Science) [s"
+  },
+  {
+    "label": "below 8.01",
+    "query": "Find students whose CGPA is below 8.01.",
+    "expected_count": 7,
+    "actual_count": 7,
+    "passed": true,
+    "query_type": "DATABASE_QUERY",
+    "confidence": 0.98,
+    "sources": [
+      "students:STU003",
+      "students:STU010",
+      "students:STU007",
+      "students:STU013",
+      "students:STU005"
+    ],
+    "answer_snippet": "Found 7 students matching the CGPA threshold [students:STU003]: 1. STU003: Rohan Verma (CGPA: 7.8, Information Technology) [students:STU003] 2. STU010: Ishita Roy (CGPA: 7.5, Computer Science) [studen"
+  }
+]

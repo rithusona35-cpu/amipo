@@ -1,31 +1,28 @@
+
 # ==============================================================================
 # PS7: Local Institutional Database QA System - Production Docker Compose
 # ==============================================================================
-# Step PACKAGE Specifications:
-# 1. Services:
-#    - ollama: Local on-device LLM inference engine with named volume for models
-#    - backend: FastAPI REST service with SQLite & ChromaDB named volumes
-#    - ui: Streamlit user interface (only port published to host: 8501)
-# 2. Air-Gapped Network Isolation:
-#    - internal_net with internal: true (no outbound WAN routing)
-# 3. Named Volumes:
-#    - ollama_models: Persists custom GGUF and Ollama model weights
-#    - vectorstore_data: Persists ChromaDB dense embeddings collection
-#    - sqlite_data: Persists relational database and view tables
-# 4. Strict Resource Allocation (< 6.0 GB Total Stack Limit):
-#    - ollama:  3072 MB (3.0 GB)
-#    - backend: 1536 MB (1.5 GB)
-#    - ui:      1024 MB (1.0 GB)
-#    Total Stack Sum = 5,632 MB (5.5 GB) <= 6.0 GB Target (Hard limit 8.0 GB)
-# 5. Healthchecks & Startup Dependency Graph:
-#    - ui -> backend (service_healthy) -> ollama (service_healthy)
+# Services:
+#   - ollama: Local LLM inference engine with persistent model volume
+#   - backend: FastAPI REST service with SQLite and ChromaDB volumes
+#   - ui: Streamlit user interface
+#
+# Named Volumes:
+#   - ollama_models
+#   - vectorstore_data
+#   - sqlite_data
+#
+# Resource Allocation:
+#   - ollama:  3072 MB
+#   - backend: 1536 MB
+#   - ui:      1024 MB
 # ==============================================================================
+
 version: '3.8'
 
 networks:
   internal_net:
     driver: bridge
-    internal: true
 
 volumes:
   ollama_models:
@@ -36,23 +33,36 @@ volumes:
     name: local_qa_sqlite_data
 
 services:
+
+  # ---------------------------------------------------------------------------
+  # OLLAMA SERVICE
+  # ---------------------------------------------------------------------------
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.3.14
     container_name: local_qa_ollama
+
     networks:
-      - internal_net
+      internal_net:
+        aliases:
+          - ollama
+
     expose:
       - "11434"
+
     volumes:
       - ollama_models:/root/.ollama
       - ./models:/app/models:ro
+
     environment:
       - OLLAMA_MAX_LOADED_MODELS=${OLLAMA_MAX_LOADED_MODELS:-1}
       - OLLAMA_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:-5m}
+
     mem_limit: 3072m
     mem_reservation: 1024m
     cpus: 4.0
+
     restart: unless-stopped
+
     healthcheck:
       test: ["CMD-SHELL", "ollama list || exit 1"]
       interval: 10s
@@ -60,72 +70,117 @@ services:
       retries: 3
       start_period: 5s
 
+
+  # ---------------------------------------------------------------------------
+  # FASTAPI BACKEND SERVICE
+  # ---------------------------------------------------------------------------
   backend:
     build:
       context: .
       dockerfile: Dockerfile
       target: backend
+
     container_name: local_qa_backend
+
     networks:
-      - internal_net
+      internal_net:
+        aliases:
+          - backend
+
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+
     expose:
       - "8000"
+
     volumes:
       - sqlite_data:/app/data/database
-      - vectorstore_data:/app/vectorstore
+      - vectorstore_data:/app/data/chroma
       - ./config:/app/config:ro
       - ./models:/app/models:ro
-      - ./data:/app/data
+      - ./data/documents:/app/data/documents
+
     environment:
-      - APP_ENV=${APP_ENV:-production}
-      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://ollama:11434}
+      - APP_ENV=${APP_ENV:-development}
+      - AUTH_SECRET_KEY=${AUTH_SECRET_KEY:-}
+      - ALLOW_DEMO_TOKENS=${ALLOW_DEMO_TOKENS:-false}
+      - SERVICE_TOKEN=${SERVICE_TOKEN:-}
+
+      # Enable admin endpoints for local development
+      - ENABLE_ADMIN=true
+
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - CHROMA_DIR=/app/data/chroma
+      - VECTORSTORE_PATH=/app/data/chroma
+
       - OLLAMA_MAX_LOADED_MODELS=${OLLAMA_MAX_LOADED_MODELS:-1}
       - OLLAMA_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:-5m}
+
       - HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-1}
       - TRANSFORMERS_OFFLINE=${TRANSFORMERS_OFFLINE:-1}
       - HF_DATASETS_OFFLINE=${HF_DATASETS_OFFLINE:-1}
       - ANONYMIZED_TELEMETRY=${ANONYMIZED_TELEMETRY:-False}
+
     mem_limit: 1536m
     mem_reservation: 512m
     cpus: 2.0
+
     restart: unless-stopped
+
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://127.0.0.1:8000/api/v1/ready || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 3
       start_period: 5s
+
     depends_on:
       ollama:
         condition: service_healthy
 
+
+  # ---------------------------------------------------------------------------
+  # STREAMLIT UI SERVICE
+  # ---------------------------------------------------------------------------
   ui:
     build:
       context: .
       dockerfile: Dockerfile
       target: ui
+
     container_name: local_qa_ui
+
     networks:
-      - internal_net
+      internal_net:
+        aliases:
+          - ui
+
     ports:
       - "${UI_PORT:-8501}:8501"
+
     volumes:
       - ./config:/app/config:ro
       - ./.streamlit:/app/.streamlit:ro
+
     environment:
       - BACKEND_URL=${BACKEND_URL:-http://backend:8000}
+      - SERVICE_TOKEN=${SERVICE_TOKEN:-}
       - STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
       - ANONYMIZED_TELEMETRY=False
+
     mem_limit: 1024m
     mem_reservation: 256m
     cpus: 1.0
+
     restart: unless-stopped
+
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://127.0.0.1:8501/_stcore/health || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 3
       start_period: 5s
+
     depends_on:
       backend:
         condition: service_healthy

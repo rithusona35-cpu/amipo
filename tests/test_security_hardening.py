@@ -51,6 +51,9 @@ def configure_security_env(monkeypatch):
     monkeypatch.setenv("ENABLE_ADMIN", "true")
     monkeypatch.setenv("SERVICE_TOKEN", "")
     monkeypatch.setenv("NL_TO_SQL_ENABLED", "false")
+    monkeypatch.setenv("APP_ENV", "test")
+    monkeypatch.setenv("AUTH_SECRET_KEY", "test-secure-offline-hmac-key-2026-sha256-institutional")
+    monkeypatch.setenv("ALLOW_DEMO_TOKENS", "true")
 
 
 # =========================================================================

@@ -1,0 +1,218 @@
+{
+  "Defect_A": {
+    "ground_truth_unique_students": [
+      "STU005",
+      "STU009",
+      "STU015"
+    ],
+    "min_attendance_per_student": {
+      "STU005": 65.0,
+      "STU009": 62.5,
+      "STU015": 67.5
+    },
+    "boundary_at_75_records": [
+      {
+        "student_id": "STU003",
+        "course_code": "IT302",
+        "attendance_percentage": 75.0
+      },
+      {
+        "student_id": "STU013",
+        "course_code": "EC201",
+        "attendance_percentage": 75.0
+      }
+    ],
+    "app_answer": "Found 3 unique student(s) whose attendance is below the threshold [db:v_attendance:STU009]:\n1. STU009: Karan Malhotra (Electronics) - Shortage in: EC301 (62.5%) (Lowest: 62.5%, Average: 62.5%) [db:v_attendance:STU009]\n2. STU005: Vikram Singh (Electronics) - Shortage in: EC301 (65.0%), EC302 (70.0%) (Lowest: 65.0%, Average: 67.5%) [db:v_attendance:STU005]\n3. STU015: Siddharth Rao (Information Technology) - Shortage in: IT201 (67.5%) (Lowest: 67.5%, Average: 67.5%) [db:v_attendance:STU015]",
+    "app_sources": [
+      "db:v_attendance:STU009",
+      "db:v_attendance:STU005",
+      "db:v_attendance:STU015"
+    ],
+    "verified_all_ids_present": true,
+    "verified_at_75_excluded": true,
+    "verified_no_duplicates": true
+  },
+  "Defect_B": {
+    "ground_truth_senior_students": 16,
+    "ground_truth_admitted_students": 1096,
+    "app_answer": "An authoritative overall student total cannot currently be confirmed because institutional records are incomplete across cohorts and academic years.\nThe institutional database records two separately verified student populations:\n- 16 active senior student records in v_students [agg:v_students:count]\n- 1096 first-year nominal roll admissions in v_admitted_students [agg:v_admitted_students:count]\nBecause unrecorded intermediate semesters and senior cohorts for unlisted departments are not present in the database, a single overall total cannot currently be confirmed.",
+    "contains_senior_count": true,
+    "contains_database_department": false
+  },
+  "Defect_C": {
+    "ground_truth_companies": {
+      "CoreMech Dynamics": 6.5,
+      "Apex Innovations": 7.0,
+      "QuantFin Analytics": 8.0,
+      "TechNova Systems": 8.5
+    },
+    "student_min_cgpa_not_expected": 6.4,
+    "app_answer": "Minimum CGPA requirements by recruiting company (4 companies) [db:v_companies:COMP004]:\n1. CoreMech Dynamics: Minimum CGPA 6.5 (Role: Graduate Engineer Trainee, Package: 6.5 LPA, Eligible Departments: Mechanical;Electronics) [db:v_companies:COMP004]\n2. Apex Innovations: Minimum CGPA 7.0 (Role: Systems Associate, Package: 8.5 LPA, Eligible Departments: Computer Science;Information Technology;Electronics;Mechanical) [db:v_companies:COMP003]\n3. QuantFin Analytics: Minimum CGPA 8.0 (Role: Data Engineer, Package: 15.0 LPA, Eligible Departments: Computer Science;Information Technology;Electronics) [db:v_companies:COMP002]\n4. TechNova Systems: Minimum CGPA 8.5 (Role: Software Development Engineer, Package: 18.5 LPA, Eligible Departments: Computer Science;Information Technology) [db:v_companies:COMP001]",
+    "verified_all_companies_present": true,
+    "verified_cutoffs_present": true,
+    "verified_student_min_excluded": true
+  },
+  "Defect_D": {
+    "ground_truth_above_8_5": [
+      {
+        "student_id": "STU012",
+        "name": "Tanvi Deshmukh",
+        "cgpa": 9.6
+      },
+      {
+        "student_id": "STU001",
+        "name": "Aarav Sharma",
+        "cgpa": 9.4
+      },
+      {
+        "student_id": "STU004",
+        "name": "Ananya Iyer",
+        "cgpa": 9.1
+      },
+      {
+        "student_id": "STU016",
+        "name": "Kavya Murthy",
+        "cgpa": 9.0
+      },
+      {
+        "student_id": "STU008",
+        "name": "Diya Nair",
+        "cgpa": 8.9
+      },
+      {
+        "student_id": "STU002",
+        "name": "Priya Patel",
+        "cgpa": 8.7
+      }
+    ],
+    "count_above_8_5": 6,
+    "app_answer": "Found 6 students matching the CGPA threshold [students:STU012]:\n1. STU012: Tanvi Deshmukh (CGPA: 9.6, Information Technology) [students:STU012]\n2. STU001: Aarav Sharma (CGPA: 9.4, Computer Science) [students:STU001]\n3. STU004: Ananya Iyer (CGPA: 9.1, Computer Science) [students:STU004]\n4. STU016: Kavya Murthy (CGPA: 9.0, Computer Science) [students:STU016]\n5. STU008: Diya Nair (CGPA: 8.9, Computer Science) [students:STU008]\n6. STU002: Priya Patel (CGPA: 8.7, Computer Science) [students:STU002]",
+    "verified_all_above_present": true,
+    "verified_below_excluded": true
+  },
+  "Defect_E": {
+    "ground_truth_multi_crit_students": [
+      {
+        "student_id": "STU012",
+        "name": "Tanvi Deshmukh",
+        "cgpa": 9.6,
+        "avg_attendance": 97.5
+      },
+      {
+        "student_id": "STU001",
+        "name": "Aarav Sharma",
+        "cgpa": 9.4,
+        "avg_attendance": 92.5
+      },
+      {
+        "student_id": "STU004",
+        "name": "Ananya Iyer",
+        "cgpa": 9.1,
+        "avg_attendance": 96.25
+      },
+      {
+        "student_id": "STU016",
+        "name": "Kavya Murthy",
+        "cgpa": 9.0,
+        "avg_attendance": 92.5
+      },
+      {
+        "student_id": "STU008",
+        "name": "Diya Nair",
+        "cgpa": 8.9,
+        "avg_attendance": 92.5
+      },
+      {
+        "student_id": "STU002",
+        "name": "Priya Patel",
+        "cgpa": 8.7,
+        "avg_attendance": 86.25
+      },
+      {
+        "student_id": "STU006",
+        "name": "Sneha Reddy",
+        "cgpa": 8.4,
+        "avg_attendance": 88.75
+      },
+      {
+        "student_id": "STU014",
+        "name": "Pooja Bansal",
+        "cgpa": 8.2,
+        "avg_attendance": 85.0
+      },
+      {
+        "student_id": "STU011",
+        "name": "Nikhil Gupta",
+        "cgpa": 8.1,
+        "avg_attendance": 87.5
+      }
+    ],
+    "count_multi_crit": 9,
+    "app_answer": "Found 9 student(s) meeting both the CGPA and attendance criteria [db:v_students:STU012]:\n1. STU012: Tanvi Deshmukh (CGPA: 9.6, Average Attendance: 97.5%, Department: Information Technology) [db:v_students:STU012]\n2. STU001: Aarav Sharma (CGPA: 9.4, Average Attendance: 92.5%, Department: Computer Science) [db:v_students:STU001]\n3. STU004: Ananya Iyer (CGPA: 9.1, Average Attendance: 96.3%, Department: Computer Science) [db:v_students:STU004]\n4. STU016: Kavya Murthy (CGPA: 9.0, Average Attendance: 92.5%, Department: Computer Science) [db:v_students:STU016]\n5. STU008: Diya Nair (CGPA: 8.9, Average Attendance: 92.5%, Department: Computer Science) [db:v_students:STU008]\n6. STU002: Priya Patel (CGPA: 8.7, Average Attendance: 86.3%, Department: Computer Science) [db:v_students:STU002]\n7. STU006: Sneha Reddy (CGPA: 8.4, Average Attendance: 88.8%, Department: Information Technology) [db:v_students:STU006]\n8. STU014: Pooja Bansal (CGPA: 8.2, Average Attendance: 85.0%, Department: Computer Science) [db:v_students:STU014]\n9. STU011: Nikhil Gupta (CGPA: 8.1, Average Attendance: 87.5%, Department: Mechanical) [db:v_students:STU011]",
+    "verified_all_matches_present": true,
+    "verified_non_matches_excluded": true
+  },
+  "Defect_F": {
+    "exists_in_raw_db": false,
+    "app_answer": "No student record found with ID 'STU101' in institutional databases [db:students]. Verified active student IDs range from STU001 through STU016.",
+    "clean_not_found": true,
+    "mentions_target_id": true,
+    "mentions_active_range": true,
+    "sources": [
+      "db:students"
+    ]
+  },
+  "Defect_G": {
+    "ground_truth_cgpa_ge_8_0": [
+      {
+        "student_id": "STU012",
+        "name": "Tanvi Deshmukh",
+        "cgpa": 9.6
+      },
+      {
+        "student_id": "STU001",
+        "name": "Aarav Sharma",
+        "cgpa": 9.4
+      },
+      {
+        "student_id": "STU004",
+        "name": "Ananya Iyer",
+        "cgpa": 9.1
+      },
+      {
+        "student_id": "STU016",
+        "name": "Kavya Murthy",
+        "cgpa": 9.0
+      },
+      {
+        "student_id": "STU008",
+        "name": "Diya Nair",
+        "cgpa": 8.9
+      },
+      {
+        "student_id": "STU002",
+        "name": "Priya Patel",
+        "cgpa": 8.7
+      },
+      {
+        "student_id": "STU006",
+        "name": "Sneha Reddy",
+        "cgpa": 8.4
+      },
+      {
+        "student_id": "STU014",
+        "name": "Pooja Bansal",
+        "cgpa": 8.2
+      },
+      {
+        "student_id": "STU011",
+        "name": "Nikhil Gupta",
+        "cgpa": 8.1
+      }
+    ],
+    "count_ge_8_0": 9,
+    "app_answer": "Students meeting academic placement criteria for a company requiring CGPA >= 8.0 (9 candidates) [db:v_students:STU012]:\n  1. STU012: Tanvi Deshmukh (CGPA: 9.6, Department: Information Technology) [db:v_students:STU012]\n  2. STU001: Aarav Sharma (CGPA: 9.4, Department: Computer Science) [db:v_students:STU001]\n  3. STU004: Ananya Iyer (CGPA: 9.1, Department: Computer Science) [db:v_students:STU004]\n  4. STU016: Kavya Murthy (CGPA: 9.0, Department: Computer Science) [db:v_students:STU016]\n  5. STU008: Diya Nair (CGPA: 8.9, Department: Computer Science) [db:v_students:STU008]\n  6. STU002: Priya Patel (CGPA: 8.7, Department: Computer Science) [db:v_students:STU002]\n  7. STU006: Sneha Reddy (CGPA: 8.4, Department: Information Technology) [db:v_students:STU006]\n  8. STU014: Pooja Bansal (CGPA: 8.2, Department: Computer Science) [db:v_students:STU014]\n  9. STU011: Nikhil Gupta (CGPA: 8.1, Department: Mechanical) [db:v_students:STU011]\nNote: This roster evaluates academic eligibility based solely on the specified 8.0 CGPA threshold. Final eligibility for a specific company also depends on company-specific department restrictions and technical skill assessments [db:v_students:STU012].",
+    "verified_all_ge_8_0_present": true,
+    "verified_caveat_present": true
+  }
+}

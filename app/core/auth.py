@@ -27,10 +27,22 @@ from app.database.query_templates import AccessDeniedError, UserContext, get_use
 
 logger = logging.getLogger(__name__)
 
-# Default offline signing secret (can be overridden by AUTH_SECRET_KEY or SERVICE_TOKEN)
-DEFAULT_OFFLINE_SECRET = ("amypo_offline_" + "institutional_hmac_secret_key_2026")
+import secrets
+
+# Ephemeral in-memory secret generated once per process if AUTH_SECRET_KEY is omitted in non-production
+_EPHEMERAL_DEV_SECRET: Optional[bytes] = None
+
+MIN_SECRET_LENGTH = 32
+KNOWN_INSECURE_SECRETS = {
+    "changeme",
+    "secret",
+    "default_secret",
+    "amypo_offline_institutional_hmac_secret_key_2026",
+    "12345678901234567890123456789012",
+}
 
 # Pre-seeded offline demo tokens for local offline demonstration without cloud IdP
+# Strictly gated by settings.allow_demo_tokens (disabled by default, impossible in production)
 DEMO_TOKENS: Dict[str, str] = {
     "demo_token_admin": "admin_user",
     "demo_token_staff": "staff_user",
@@ -44,9 +56,47 @@ DEMO_TOKENS: Dict[str, str] = {
 
 
 def get_auth_secret() -> bytes:
-    """Returns the cryptographic secret key for offline token verification."""
-    sec = os.environ.get("AUTH_SECRET_KEY") or settings.service_token or DEFAULT_OFFLINE_SECRET
-    return sec.encode("utf-8")
+    """Returns the cryptographic secret key for offline token verification.
+
+    Security Guarantees:
+    1. In production, a strong AUTH_SECRET_KEY (>= 32 chars) must be provided in the environment.
+    2. Known default / placeholder strings are rejected with InsecureConfigurationError.
+    3. In non-production (dev/test/demo), if AUTH_SECRET_KEY is missing, an ephemeral
+       256-bit cryptographic secret is generated in-memory.
+    """
+    global _EPHEMERAL_DEV_SECRET
+    sec = settings.auth_secret_key or settings.service_token
+
+    if settings.is_production:
+        if not sec or not sec.strip():
+            raise RuntimeError(
+                "InsecureConfigurationError: AUTH_SECRET_KEY is required in production environment. "
+                "Set AUTH_SECRET_KEY in the environment to a cryptographically strong secret (minimum 32 characters)."
+            )
+        clean_sec = sec.strip()
+        if len(clean_sec) < MIN_SECRET_LENGTH:
+            raise RuntimeError(
+                f"InsecureConfigurationError: AUTH_SECRET_KEY must be at least {MIN_SECRET_LENGTH} characters in production (got {len(clean_sec)})."
+            )
+        if clean_sec.lower() in KNOWN_INSECURE_SECRETS:
+            raise RuntimeError(
+                "InsecureConfigurationError: Provided AUTH_SECRET_KEY is a known insecure placeholder."
+            )
+        return clean_sec.encode("utf-8")
+
+    # Non-production (dev / test / demo)
+    if sec and sec.strip():
+        clean_sec = sec.strip()
+        if clean_sec.lower() in KNOWN_INSECURE_SECRETS:
+            logger.warning("AUTH_SECRET_KEY matches an insecure placeholder in development mode.")
+        return clean_sec.encode("utf-8")
+
+    if _EPHEMERAL_DEV_SECRET is None:
+        _EPHEMERAL_DEV_SECRET = secrets.token_bytes(32)
+        logger.warning(
+            "AUTH_SECRET_KEY not set in non-production mode. Generated ephemeral in-memory secret; tokens will invalidate on restart."
+        )
+    return _EPHEMERAL_DEV_SECRET
 
 
 def _b64url_encode(data: bytes) -> str:
@@ -97,8 +147,13 @@ def verify_offline_token(token_str: str, secret: Optional[bytes] = None) -> Opti
     
     token = token_str.strip()
     
-    # 1. Check pre-seeded demo tokens
+    # 1. Check pre-seeded demo tokens (strictly gated by allow_demo_tokens)
     if token in DEMO_TOKENS:
+        if not settings.allow_demo_tokens:
+            logger.warning(
+                "Demo token rejected: demo tokens are disabled in current environment (allow_demo_tokens=false)."
+            )
+            return None
         seeded_uid = DEMO_TOKENS[token]
         ctx = get_user_context(seeded_uid)
         if ctx and ctx.user_id:

@@ -1,0 +1,21 @@
+# ==============================================================================
+# PS7: Docker Compose GPU Acceleration Overlay
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+#
+# Requirements:
+#   - Host: Windows 11 with Docker Desktop (WSL2 backend) & NVIDIA Driver 566.14+
+#     OR Linux host with NVIDIA Container Toolkit (nvidia-docker2) installed
+#   - Hardware: NVIDIA GeForce RTX 3050 Laptop GPU (4-6 GB VRAM)
+# ==============================================================================
+version: '3.8'
+
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

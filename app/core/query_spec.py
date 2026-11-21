@@ -223,6 +223,10 @@ ENTITY_TO_VIEW_MAP: Dict[str, str] = {
     "companies": "v_companies",
     "schedule": "v_schedules",
     "schedules": "v_schedules",
+    "course": "v_schedules",
+    "courses": "v_schedules",
+    "department": "v_students",
+    "departments": "v_students",
     "admitted_student": "v_admitted_students",
     "admitted_students": "v_admitted_students",
     "nominal_roll": "v_admitted_students",
@@ -254,7 +258,7 @@ def extract_question_entity(query: str) -> Tuple[str, float]:
         return "faculty", 0.98
 
     # 2. Distinct Department / Program inquiries
-    if re.search(r"\b(departments?|branches|branch|programs?|programmes?)\b", lower_q) and not any(w in lower_q for w in ["student", "students", "cgpa", "attendance", "grade", "hostel"]):
+    if re.search(r"\b(departments?|branches|branch|programs?|programmes?)\b", lower_q) and not any(w in lower_q for w in ["student", "students", "cgpa", "attendance", "grade", "hostel", "schedule", "sessions", "session", "course", "courses", "class", "classes"]):
         return "department", 0.95
     if re.search(r"\b(how\s+many\s+departments?|list\s+departments?|names?\s+of\s+(?:all\s+)?departments?|what\s+departments?|which\s+departments?)\b", lower_q):
         return "department", 0.98
@@ -274,7 +278,7 @@ def extract_question_entity(query: str) -> Tuple[str, float]:
         return "attendance", 0.95
 
     # 6. Schedules & Courses
-    if re.search(r"\b(courses?\s+offered|list\s+courses?|what\s+courses?|how\s+many\s+courses?|schedule|timetable|room|class\s+timing)\b", lower_q):
+    if re.search(r"\b(courses?\s+offered|list\s+courses?|what\s+courses?|how\s+many\s+courses?|schedule|timetable|room|class\s+timing|instructor|who\s+teaches|teacher|professor|when\s+is)\b", lower_q):
         return "course", 0.95
 
     # 7. Grades
@@ -332,9 +336,17 @@ def parse_query_to_spec(query: str, user_id: Optional[str] = None) -> QuerySpec:
                 detected_modifier = modifiers_cfg["group_by"].get("canonical", "group_by")
                 break
 
+    # Guard: "at least <num>" or "at most <num>" is a comparison threshold operator, not an aggregate min/max query
+    if detected_modifier in ("min", "max") and re.search(r"\bat\s+(?:least|most)\s+\d+", lower_q):
+        detected_modifier = None
+
     # STEP TOTALS: Detect unified total student inquiries without specific sub-filters
-    if not detected_modifier:
-        if re.search(r"\b(how\s+many\s+students|total\s+(?:number\s+of\s+)?students?|student\s+count|students?\s+altogether|students?\s+(?:are\s+)?enrolled|students?\s+(?:are\s+)?studying|student\s+population|student\s+strength|all\s+students\s+count|number\s+of\s+students\s+altogether)\b", lower_q):
+    has_sub_filters = bool(
+        re.search(r"\b(in\s+computer|in\s+cse|in\s+information|in\s+it|in\s+electronics|in\s+ece|in\s+mechanical|in\s+mech|in\s+civil|in\s+aero|in\s+eee)\b", lower_q)
+        or re.search(r"\b(cgpa|gpa|attendance|cutoff|semester|quota|seat\s+type)\b", lower_q)
+    )
+    if not detected_modifier and not has_sub_filters:
+        if re.search(r"\b(how\s+many\s+students\s+(?:are\s+)?there|how\s+many\s+students\s+(?:are\s+)?in\s+the\s+(?:college|university|campus|database)|total\s+(?:number\s+of\s+)?students?|student\s+count|students?\s+altogether|students?\s+(?:are\s+)?enrolled|students?\s+(?:are\s+)?studying|student\s+population|student\s+strength|all\s+students\s+count|number\s+of\s+students\s+altogether)\b", lower_q):
             detected_modifier = "total"
 
     has_grouping_intent = bool(
@@ -615,10 +627,19 @@ def parse_query_to_spec(query: str, user_id: Optional[str] = None) -> QuerySpec:
         spec.target_company = slots["company_name"]
 
     # Package threshold filter
-    m_pkg = re.search(r"package\s*(>=|<=|>|<|==|=|above|below)?\s*(\d+(?:\.\d+)?)\s*(?:lpa)?", lower_q)
+    m_pkg = re.search(r"package\s*(?:of\s+)?(>=|<=|>|<|==|=|above|below|at\s+least|at\s+most|greater\s+than|less\s+than)?\s*(\d+(?:\.\d+)?)\s*(?:lpa)?", lower_q)
     if m_pkg:
         raw_op = m_pkg.group(1) or ">="
-        sql_op = "<" if "below" in raw_op else (">" if "above" in raw_op else (">=" if (not raw_op or ">=" in raw_op) else raw_op))
+        if any(w in raw_op for w in ["at least", "greater", "above", ">="]):
+            sql_op = ">="
+        elif any(w in raw_op for w in ["at most", "less", "below", "<="]):
+            sql_op = "<="
+        elif "<" in raw_op:
+            sql_op = "<"
+        elif ">" in raw_op:
+            sql_op = ">"
+        else:
+            sql_op = raw_op
         spec.filters.append(QueryFilter(field="package_lpa", operator=sql_op, value=float(m_pkg.group(2))))
         spec.entity = "company"
 
@@ -627,10 +648,14 @@ def parse_query_to_spec(query: str, user_id: Optional[str] = None) -> QuerySpec:
     if m_course:
         course_val = m_course.group(1).upper()
         spec.filters.append(QueryFilter(field="course_code", operator="==", value=course_val))
-        if spec.entity not in ("grade", "schedule"):
+        if any(k in lower_q for k in ["instructor", "teacher", "professor", "who teaches", "schedule", "timetable", "room", "timing", "when is"]):
+            spec.entity = "schedule"
+        elif spec.entity not in ("grade", "schedule"):
             spec.entity = "attendance"
     elif "course_code" in slots:
         spec.filters.append(QueryFilter(field="course_code", operator="==", value=slots["course_code"]))
+        if any(k in lower_q for k in ["instructor", "teacher", "professor", "who teaches", "schedule", "timetable", "room", "timing", "when is"]):
+            spec.entity = "schedule"
 
     # Day of week filter for schedules
     m_day = re.search(r"\b(monday|tuesday|wednesday|thursday|friday|saturday)\b", lower_q)
@@ -659,10 +684,25 @@ def parse_query_to_spec(query: str, user_id: Optional[str] = None) -> QuerySpec:
             v1, v2 = float(m_cgpa_range.group(1)), float(m_cgpa_range.group(2))
             spec.filters.append(QueryFilter(field="cgpa", operator="between", value=(min(v1, v2), max(v1, v2))))
         else:
-            cgpa_matches = list(re.finditer(r"cgpa\s*(>=|<=|>|<|==|=|above|below)?\s*(\d+(?:\.\d+)?)", lower_q))
+            cgpa_matches = list(re.finditer(r"(?:cgpa|gpa)\s*(?:is|was|having|with)?\s*(>=|<=|>|<|==|=|exactly|precisely|equal\s+to|equals|above|below|greater\s+than|less\s+than|higher\s+than|more\s+than|exceeding|at\s+least|at\s+most)?\s*(\d+(?:\.\d+)?)", lower_q))
             for m_cgpa in cgpa_matches:
-                raw_op = m_cgpa.group(1) or ">="
-                op = "<" if "below" in raw_op else (">" if "above" in raw_op else (">=" if (not raw_op or ">=" in raw_op) else raw_op))
+                raw_op = (m_cgpa.group(1) or "").strip()
+                val_num_str = m_cgpa.group(2)
+                span_ctx = lower_q[max(0, m_cgpa.start() - 25):m_cgpa.end() + 15]
+                if "<=" in raw_op or "at most" in raw_op:
+                    op = "<="
+                elif ">=" in raw_op or "at least" in raw_op:
+                    op = ">="
+                elif "<" in raw_op or any(w in raw_op for w in ["below", "less", "under"]):
+                    op = "<"
+                elif ">" in raw_op or any(w in raw_op for w in ["above", "greater", "higher", "more", "exceeding"]):
+                    op = ">"
+                elif raw_op in ("==", "=") or any(w in raw_op for w in ["exactly", "precisely", "equal"]) or any(w in span_ctx for w in ["exactly", "precisely", "equal to", "equals"]):
+                    op = "="
+                elif f"is {val_num_str}" in span_ctx and not any(w in span_ctx for w in ["at least", "at most", "greater", "less", "above", "below"]):
+                    op = "="
+                else:
+                    op = ">="
                 spec.filters.append(QueryFilter(field="cgpa", operator=op, value=float(m_cgpa.group(2)), unit="grade_point"))
 
     if "attendance" in lower_q:
@@ -671,10 +711,25 @@ def parse_query_to_spec(query: str, user_id: Optional[str] = None) -> QuerySpec:
             v1, v2 = float(m_att_range.group(1)), float(m_att_range.group(2))
             spec.filters.append(QueryFilter(field="attendance_percentage", operator="between", value=(min(v1, v2), max(v1, v2))))
         else:
-            att_matches = list(re.finditer(r"attendance\s*(>=|<=|>|<|==|=|above|below)?\s*(\d+(?:\.\d+)?)\s*%", lower_q))
+            att_matches = list(re.finditer(r"attendance\s*(?:is|was|having|with)?\s*(>=|<=|>|<|==|=|exactly|precisely|equal\s+to|equals|above|below|greater\s+than|less\s+than|higher\s+than|more\s+than|exceeding|at\s+least|at\s+most)?\s*(\d+(?:\.\d+)?)\s*%", lower_q))
             for m_att in att_matches:
-                raw_op = m_att.group(1) or ">="
-                op = "<" if "below" in raw_op else (">" if "above" in raw_op else (">=" if (not raw_op or ">=" in raw_op) else raw_op))
+                raw_op = (m_att.group(1) or "").strip()
+                val_num_str = m_att.group(2)
+                span_ctx = lower_q[max(0, m_att.start() - 25):m_att.end() + 15]
+                if "<=" in raw_op or "at most" in raw_op:
+                    op = "<="
+                elif ">=" in raw_op or "at least" in raw_op:
+                    op = ">="
+                elif "<" in raw_op or any(w in raw_op for w in ["below", "less", "under"]):
+                    op = "<"
+                elif ">" in raw_op or any(w in raw_op for w in ["above", "greater", "higher", "more", "exceeding"]):
+                    op = ">"
+                elif raw_op in ("==", "=") or any(w in raw_op for w in ["exactly", "precisely", "equal"]) or any(w in span_ctx for w in ["exactly", "precisely", "equal to", "equals"]):
+                    op = "="
+                elif f"is {val_num_str}" in span_ctx and not any(w in span_ctx for w in ["at least", "at most", "greater", "less", "above", "below"]):
+                    op = "="
+                else:
+                    op = ">="
                 spec.filters.append(QueryFilter(field="attendance_percentage", operator=op, value=float(m_att.group(2)), unit="percentage"))
 
     # Negation filter: active arrears
@@ -751,7 +806,7 @@ def compile_and_execute_spec(
             or (spec.group_dimension and not spec.group_by and not spec.aggregate_field)
             or (spec.entity == "student" and spec.modifier == "total")
             or (spec.entity in ("student", "admitted_student") and spec.modifier in ("min", "max", "avg", "total", "group_by") and not spec.aggregate_field)
-        )
+        ) and not spec.group_by
 
         if is_strength_query:
             target_dim = spec.group_dimension or "department"
@@ -968,6 +1023,8 @@ def compile_and_execute_spec(
                 col_name = "department"
             elif col_name == "department" and "department" not in allowed_cols and "branch" in allowed_cols:
                 col_name = "branch"
+            elif col_name in ("active_arrears", "arrears") and "standing_arrears" in allowed_cols:
+                col_name = "standing_arrears"
 
             if col_name not in allowed_cols:
                 continue
@@ -976,8 +1033,8 @@ def compile_and_execute_spec(
             if op == "between" and isinstance(flt.value, (list, tuple)):
                 where_clauses.append(f"{col_name} BETWEEN ? AND ?")
                 sql_params.extend([flt.value[0], flt.value[1]])
-            elif op in (">=", ">", "<=", "<", "=="):
-                sql_op = "=" if op == "==" else op
+            elif op in (">=", ">", "<=", "<", "==", "="):
+                sql_op = "=" if op in ("==", "=") else op
                 where_clauses.append(f"{col_name} {sql_op} ?")
                 sql_params.append(flt.value)
             elif op == "in" and isinstance(flt.value, (list, tuple, set)):
@@ -1000,24 +1057,30 @@ def compile_and_execute_spec(
         elif spec.aggregate in (AggregateType.AVG, AggregateType.SUM, AggregateType.MIN, AggregateType.MAX):
             agg_fn = spec.aggregate.value.upper()
             agg_col = spec.aggregate_field or "cgpa"
-            if agg_col not in allowed_cols:
-                agg_col = next((c for c in allowed_cols if c in ("cgpa", "attendance_percentage", "cutoff", "package_lpa", "credits")), "cgpa")
+            if target_view == "v_companies" and agg_col in ("cgpa", "gpa"):
+                agg_col = "min_cgpa"
+            elif agg_col not in allowed_cols:
+                agg_col = next((c for c in allowed_cols if c in ("cgpa", "attendance_percentage", "cutoff", "min_cgpa", "package_lpa", "credits")), "cgpa")
             if spec.group_by and spec.group_by in allowed_cols:
                 select_sql = f"SELECT {spec.group_by}, ROUND({agg_fn}({agg_col}), 2) as aggregate_value, COUNT(*) as row_count FROM {target_view}"
             else:
                 select_sql = f"SELECT ROUND({agg_fn}({agg_col}), 2) as aggregate_value, COUNT(*) as total_records FROM {target_view}"
         else:
             if not where_clauses and not spec.group_by and not spec.limit:
-                # Requirement 1: Remove every "default" template that runs when nothing matched
-                return QueryResult(
-                    template_name="compilation_failure",
-                    sql_executed="",
-                    parameters=(),
-                    columns=[],
-                    rows=[],
-                    row_count=0,
-                    metadata={"compilation_error": "No matching canonical query plan or aggregate structure could be compiled for this request."},
-                )
+                if spec.period_defaulted or spec.system_date_used:
+                    spec.limit = 5
+                elif spec.filters:
+                    pass
+                else:
+                    return QueryResult(
+                        template_name="compilation_failure",
+                        sql_executed="",
+                        parameters=(),
+                        columns=[],
+                        rows=[],
+                        row_count=0,
+                        metadata={"compilation_error": "No matching canonical query plan or aggregate structure could be compiled for this request."},
+                    )
             select_sql = f"SELECT * FROM {target_view}"
 
         full_sql_base = select_sql + where_sql
@@ -1152,10 +1215,10 @@ def compose_spec_answer(qr: QueryResult, spec: Optional[QuerySpec] = None) -> Tu
         if len(qr.rows) < 2:
             return "Comparison could not be completed; fewer than two entity records were located in institutional data.", []
         r1, r2 = qr.rows[0], qr.rows[1]
-        cid1 = f"[students:{r1.get('student_id')}]"
-        cid2 = f"[students:{r2.get('student_id')}]"
-        citations.append(SourceCitation(record_id=f"students:{r1.get('student_id')}", snippet=format_canonical_row(r1)[:200]))
-        citations.append(SourceCitation(record_id=f"students:{r2.get('student_id')}", snippet=format_canonical_row(r2)[:200]))
+        cid1 = f"[v_students:{r1.get('student_id')}]"
+        cid2 = f"[v_students:{r2.get('student_id')}]"
+        citations.append(SourceCitation(record_id=f"v_students:{r1.get('student_id')}", snippet=format_canonical_row(r1)[:200]))
+        citations.append(SourceCitation(record_id=f"v_students:{r2.get('student_id')}", snippet=format_canonical_row(r2)[:200]))
 
         cgpa1, cgpa2 = float(r1.get("cgpa", 0.0)), float(r2.get("cgpa", 0.0))
         diff_cgpa = round(abs(cgpa1 - cgpa2), 2)
@@ -1178,8 +1241,8 @@ def compose_spec_answer(qr: QueryResult, spec: Optional[QuerySpec] = None) -> Tu
         sid = r["student_id"]
         sname = r["student_name"]
         comp = r["company_name"]
-        cid = f"[students:{sid}]"
-        citations.append(SourceCitation(record_id=f"students:{sid}", snippet=format_canonical_row(r)[:200]))
+        cid = f"[v_students:{sid}]"
+        citations.append(SourceCitation(record_id=f"v_students:{sid}", snippet=format_canonical_row(r)[:200]))
 
         lines = [f"Eligibility remediation analysis for student {sid} ({sname}) for recruitment at {comp} {cid}:"]
 
@@ -1210,8 +1273,8 @@ def compose_spec_answer(qr: QueryResult, spec: Optional[QuerySpec] = None) -> Tu
         lines = [f"Near-miss candidate list for {comp} (minimum required CGPA: {req}) - showing {len(qr.rows)} candidates:"]
         for i, r in enumerate(qr.rows[:5], 1):
             sid = r["student_id"]
-            cid = f"[students:{sid}]"
-            citations.append(SourceCitation(record_id=f"students:{sid}", snippet=format_canonical_row(r)[:200]))
+            cid = f"[v_students:{sid}]"
+            citations.append(SourceCitation(record_id=f"v_students:{sid}", snippet=format_canonical_row(r)[:200]))
             lines.append(f"{i}. {r['name']} ({sid}): CGPA {r['cgpa']} (narrow deficit of {r['cgpa_deficit']} grade points) {cid}")
         return "\n".join(lines), citations
 

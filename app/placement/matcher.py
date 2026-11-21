@@ -206,8 +206,20 @@ def check_eligibility(
             if cand:
                 comp_record = (cand[0], cand[1], None, None, cand[2], None)
 
+        if not comp_record and company_id:
+            return EligibilityReport(
+                student_id=sid,
+                student_name=sname,
+                company_id=comp_query,
+                company_name=comp_query,
+                role=role_id or "General",
+                overall_outcome=EvaluationOutcome.UNKNOWN,
+                summary_reason=f"Company '{comp_query}' is not a recognized recruiting company in institutional records. Verified active recruiting companies are: TechNova Systems, CoreMech Dynamics, QuantFin Analytics, and Apex Innovations.",
+                evidence=[{"record_id": "db:companies", "snippet": f"Company '{comp_query}' not found in official institutional company records."}],
+            )
+
         if not comp_record:
-            # Fallback to default company if none matched
+            # Fallback to default company if none matched and no explicit company was requested
             cur.execute("SELECT company_id, name, min_cgpa, eligible_departments, role, package_lpa FROM v_companies LIMIT 1")
             comp_record = cur.fetchone()
 

@@ -4,7 +4,7 @@
 # Target: Fast CPU inference, reduced compute throughput (<8 GB total RAM)
 # ==============================================================================
 
-FROM C:\Users\AnbuRithu\OneDrive\Desktop\amipo\models\cpu_candidates\ps7_q4_0.gguf
+FROM ./ps7_q4_0.gguf
 
 TEMPLATE """{{- if .Messages }}
 {{- if or .System .Tools }}<|im_start|>system

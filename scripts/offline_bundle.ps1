@@ -115,6 +115,17 @@ Copy-Item -Force (Join-Path $ProjectRoot "models\Modelfile") (Join-Path $BundleD
 Write-Host "`n[4/6] Archiving sample data, database, and vectorstore..." -ForegroundColor Yellow
 if (Test-Path (Join-Path $ProjectRoot "data\database")) {
     Copy-Item -Recurse -Force (Join-Path $ProjectRoot "data\database") (Join-Path $BundleDir "data\database")
+    # Privacy protection: exclude unredacted nominal roll CSV, Excel files, and temp databases from bundle
+    $sensitiveFiles = @(
+        Join-Path $BundleDir "data\databasedmitted_students_nominal_roll_2026_2027.csv",
+        Join-Path $BundleDir "data\database\custom_f9_swap.db"
+    )
+    foreach ($sf in $sensitiveFiles) {
+        if (Test-Path $sf) { Remove-Item -Force $sf }
+    }
+    Get-ChildItem (Join-Path $BundleDir "data\database") -Filter "*.xlsx" | Remove-Item -Force -ErrorAction SilentlyContinue
+    Get-ChildItem (Join-Path $BundleDir "data\database") -Filter "*.bak*" | Remove-Item -Force -ErrorAction SilentlyContinue
+    Write-Host "      Cleaned sensitive/unredacted nominal roll files from release bundle." -ForegroundColor Green
 }
 if (Test-Path (Join-Path $ProjectRoot "data\provided")) {
     Copy-Item -Recurse -Force (Join-Path $ProjectRoot "data\provided") (Join-Path $BundleDir "data\provided")

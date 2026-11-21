@@ -552,9 +552,11 @@ def run_tests() -> List[Dict[str, Any]]:
             payload = {"question": q}
             if uid:
                 payload["user_id"] = uid
+            req_headers = {}
             if sess:
                 payload["session_id"] = sess
-            status_code, body, headers, elapsed = make_request(endpoint, method="POST", payload=payload, token=tok)
+                req_headers["X-Session-Id"] = sess
+            status_code, body, headers, elapsed = make_request(endpoint, method="POST", payload=payload, token=tok, headers=req_headers if req_headers else None)
         else:
             status_code, body, headers, elapsed = make_request(endpoint, method=method, token=tok)
 

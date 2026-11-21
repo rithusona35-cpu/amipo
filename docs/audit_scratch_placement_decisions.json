@@ -1,0 +1,263 @@
+[
+  {
+    "student_id": "STU001",
+    "student_name": "Aarav Sharma",
+    "student_cgpa": 9.4,
+    "student_dept": "Computer Science",
+    "company_id": "COMP001",
+    "company_name": "TechNova Systems",
+    "package_lpa": 18.5,
+    "company_min_cgpa": 8.5,
+    "cgpa_pass": true,
+    "dept_pass": true,
+    "arrears_count": 0,
+    "overall_outcome": "PASS",
+    "passed_criteria": [
+      "cgpa (CGPA 9.4 >= 8.5)",
+      "department (Department 'Computer Science' is in eligible list (Computer Science, Information Technology))",
+      "active_arrears (ACTIVE_ARREARS 0.0 == 0.0)",
+      "attendance (ATTENDANCE 92.5 >= 75.0)",
+      "skills (Skill 'Python:expert' meets required level 'Python:intermediate' (Rank 4 >= 2))",
+      "skills (Skill 'SQL:advanced' meets required level 'SQL:intermediate' (Rank 3 >= 2))"
+    ],
+    "failed_criteria": [],
+    "unknown_criteria": [],
+    "evidence_count": 11,
+    "audit_pass": true
+  },
+  {
+    "student_id": "STU001",
+    "student_name": "Aarav Sharma",
+    "student_cgpa": 9.4,
+    "student_dept": "Computer Science",
+    "company_id": "COMP002",
+    "company_name": "QuantFin Analytics",
+    "package_lpa": 15.0,
+    "company_min_cgpa": 8.0,
+    "cgpa_pass": true,
+    "dept_pass": true,
+    "arrears_count": 0,
+    "overall_outcome": "PASS",
+    "passed_criteria": [
+      "cgpa (CGPA 9.4 >= 8.0)",
+      "department (Department 'Computer Science' is in eligible list (Computer Science, Information Technology, Electronics))",
+      "active_arrears (ACTIVE_ARREARS 0.0 == 0.0)",
+      "attendance (ATTENDANCE 92.5 >= 75.0)",
+      "skills (Skill 'SQL:advanced' meets required level 'SQL:advanced' (Rank 3 >= 3))",
+      "skills (Skill 'Python:expert' meets required level 'Python:intermediate' (Rank 4 >= 2))"
+    ],
+    "failed_criteria": [],
+    "unknown_criteria": [],
+    "evidence_count": 10,
+    "audit_pass": true
+  },
+  {
+    "student_id": "STU002",
+    "student_name": "Priya Patel",
+    "student_cgpa": 8.7,
+    "student_dept": "Computer Science",
+    "company_id": "COMP001",
+    "company_name": "TechNova Systems",
+    "package_lpa": 18.5,
+    "company_min_cgpa": 8.5,
+    "cgpa_pass": true,
+    "dept_pass": true,
+    "arrears_count": 0,
+    "overall_outcome": "FAIL",
+    "passed_criteria": [
+      "cgpa (CGPA 8.7 >= 8.5)",
+      "department (Department 'Computer Science' is in eligible list (Computer Science, Information Technology))",
+      "active_arrears (ACTIVE_ARREARS 0.0 == 0.0)",
+      "attendance (ATTENDANCE 86.2 >= 75.0)",
+      "skills (Skill 'SQL:advanced' meets required level 'SQL:intermediate' (Rank 3 >= 2))"
+    ],
+    "failed_criteria": [
+      "skills (Skill 'Python' not found in student skill records)"
+    ],
+    "unknown_criteria": [],
+    "evidence_count": 11,
+    "audit_pass": true
+  },
+  {
+    "student_id": "STU002",
+    "student_name": "Priya Patel",
+    "student_cgpa": 8.7,
+    "student_dept": "Computer Science",
+    "company_id": "COMP003",
+    "company_name": "Apex Innovations",
+    "package_lpa": 8.5,
+    "company_min_cgpa": 7.0,
+    "cgpa_pass": true,
+    "dept_pass": true,
+    "arrears_count": 0,
+    "overall_outcome": "PASS",
+    "passed_criteria": [
+      "cgpa (CGPA 8.7 >= 7.0)",
+      "department (Department 'Computer Science' is in eligible list (Computer Science, Information Technology, Electronics, Mechanical))",
+      "active_arrears (ACTIVE_ARREARS 0.0 == 0.0)",
+      "attendance (ATTENDANCE 86.2 >= 75.0)"
+    ],
+    "failed_criteria": [],
+    "unknown_criteria": [],
+    "evidence_count": 10,
+    "audit_pass": true
+  },
+  {
+    "student_id": "STU003",
+    "student_name": "Rohan Verma",
+    "student_cgpa": 7.8,
+    "student_dept": "Information Technology",
+    "company_id": "COMP001",
+    "company_name": "TechNova Systems",
+    "package_lpa": 18.5,
+    "company_min_cgpa": 8.5,
+    "cgpa_pass": false,
+    "dept_pass": true,
+    "arrears_count": 0,
+    "overall_outcome": "FAIL",
+    "passed_criteria": [
+      "department (Department 'Information Technology' is in eligible list (Computer Science, Information Technology))",
+      "active_arrears (ACTIVE_ARREARS 0.0 == 0.0)",
+      "attendance (ATTENDANCE 77.5 >= 75.0)"
+    ],
+    "failed_criteria": [
+      "cgpa (CGPA (7.8) does not satisfy >= 8.5)",
+      "skills (Skill 'Python' not found in student skill records)",
+      "skills (Skill 'SQL' not found in student skill records)"
+    ],
+    "unknown_criteria": [],
+    "evidence_count": 11,
+    "audit_pass": true
+  },
+  {
+    "student_id": "STU003",
+    "student_name": "Rohan Verma",
+    "student_cgpa": 7.8,
+    "student_dept": "Information Technology",
+    "company_id": "COMP003",
+    "company_name": "Apex Innovations",
+    "package_lpa": 8.5,
+    "company_min_cgpa": 7.0,
+    "cgpa_pass": true,
+    "dept_pass": true,
+    "arrears_count": 0,
+    "overall_outcome": "PASS",
+    "passed_criteria": [
+      "cgpa (CGPA 7.8 >= 7.0)",
+      "department (Department 'Information Technology' is in eligible list (Computer Science, Information Technology, Electronics, Mechanical))",
+      "active_arrears (ACTIVE_ARREARS 0.0 == 0.0)",
+      "attendance (ATTENDANCE 77.5 >= 75.0)"
+    ],
+    "failed_criteria": [],
+    "unknown_criteria": [],
+    "evidence_count": 10,
+    "audit_pass": true
+  },
+  {
+    "student_id": "STU004",
+    "student_name": "Ananya Iyer",
+    "student_cgpa": 9.1,
+    "student_dept": "Computer Science",
+    "company_id": "COMP001",
+    "company_name": "TechNova Systems",
+    "package_lpa": 18.5,
+    "company_min_cgpa": 8.5,
+    "cgpa_pass": true,
+    "dept_pass": true,
+    "arrears_count": 0,
+    "overall_outcome": "FAIL",
+    "passed_criteria": [
+      "cgpa (CGPA 9.1 >= 8.5)",
+      "department (Department 'Computer Science' is in eligible list (Computer Science, Information Technology))",
+      "active_arrears (ACTIVE_ARREARS 0.0 == 0.0)",
+      "attendance (ATTENDANCE 96.2 >= 75.0)",
+      "skills (Skill 'Python:expert' meets required level 'Python:intermediate' (Rank 4 >= 2))"
+    ],
+    "failed_criteria": [
+      "skills (Skill 'SQL' not found in student skill records)"
+    ],
+    "unknown_criteria": [],
+    "evidence_count": 11,
+    "audit_pass": true
+  },
+  {
+    "student_id": "STU005",
+    "student_name": "Vikram Singh",
+    "student_cgpa": 6.9,
+    "student_dept": "Electronics",
+    "company_id": "COMP001",
+    "company_name": "TechNova Systems",
+    "package_lpa": 18.5,
+    "company_min_cgpa": 8.5,
+    "cgpa_pass": false,
+    "dept_pass": false,
+    "arrears_count": 0,
+    "overall_outcome": "FAIL",
+    "passed_criteria": [
+      "active_arrears (ACTIVE_ARREARS 0.0 == 0.0)"
+    ],
+    "failed_criteria": [
+      "cgpa (CGPA (6.9) does not satisfy >= 8.5)",
+      "department (Department 'Electronics' not in eligible list (Computer Science, Information Technology))",
+      "attendance (ATTENDANCE (67.5) does not satisfy >= 75.0)",
+      "skills (Skill 'Python' not found in student skill records)",
+      "skills (Skill 'SQL' not found in student skill records)"
+    ],
+    "unknown_criteria": [],
+    "evidence_count": 11,
+    "audit_pass": true
+  },
+  {
+    "student_id": "STU007",
+    "student_name": "Aditya Joshi",
+    "student_cgpa": 7.2,
+    "student_dept": "Mechanical",
+    "company_id": "COMP002",
+    "company_name": "QuantFin Analytics",
+    "package_lpa": 15.0,
+    "company_min_cgpa": 8.0,
+    "cgpa_pass": false,
+    "dept_pass": false,
+    "arrears_count": 0,
+    "overall_outcome": "FAIL",
+    "passed_criteria": [
+      "active_arrears (ACTIVE_ARREARS 0.0 == 0.0)",
+      "attendance (ATTENDANCE 77.5 >= 75.0)",
+      "skills (Skill 'Python:intermediate' meets required level 'Python:intermediate' (Rank 2 >= 2))"
+    ],
+    "failed_criteria": [
+      "cgpa (CGPA (7.2) does not satisfy >= 8.0)",
+      "department (Department 'Mechanical' not in eligible list (Computer Science, Information Technology, Electronics))",
+      "skills (Skill 'SQL' not found in student skill records)"
+    ],
+    "unknown_criteria": [],
+    "evidence_count": 10,
+    "audit_pass": true
+  },
+  {
+    "student_id": "STU009",
+    "student_name": "Karan Malhotra",
+    "student_cgpa": 6.4,
+    "student_dept": "Electronics",
+    "company_id": "COMP001",
+    "company_name": "TechNova Systems",
+    "package_lpa": 18.5,
+    "company_min_cgpa": 8.5,
+    "cgpa_pass": false,
+    "dept_pass": false,
+    "arrears_count": 1,
+    "overall_outcome": "FAIL",
+    "passed_criteria": [],
+    "failed_criteria": [
+      "cgpa (CGPA (6.4) does not satisfy >= 8.5)",
+      "department (Department 'Electronics' not in eligible list (Computer Science, Information Technology))",
+      "active_arrears (ACTIVE_ARREARS (1.0) does not satisfy == 0.0)",
+      "attendance (ATTENDANCE (62.5) does not satisfy >= 75.0)",
+      "skills (Skill 'Python' not found in student skill records)",
+      "skills (Skill 'SQL' not found in student skill records)"
+    ],
+    "unknown_criteria": [],
+    "evidence_count": 10,
+    "audit_pass": true
+  }
+]

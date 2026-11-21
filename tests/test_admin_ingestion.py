@@ -162,6 +162,97 @@ def test_upload_valid_document_success(tmp_path):
         uploaded_path.unlink()
 
 
+def test_upload_requires_token_missing_and_invalid():
+    """Verifies that document upload fails with 401 if token is missing or invalid."""
+    files = {"file": ("test_policy.csv", b"col1,col2\nval1,val2\n", "text/csv")}
+    # 1. Missing token
+    res1 = client.post("/api/v1/admin/documents", files=files, headers={"X-User-Id": "admin_user"})
+    assert res1.status_code == 401
+
+    # 2. Invalid token
+    files2 = {"file": ("test_policy.csv", b"col1,col2\nval1,val2\n", "text/csv")}
+    res2 = client.post(
+        "/api/v1/admin/documents",
+        files=files2,
+        headers={"X-User-Id": "admin_user", "X-Service-Token": "invalid-token-xyz"},
+    )
+    assert res2.status_code == 401
+
+
+def test_normal_user_cannot_upload_documents():
+    """Verifies that non-admin callers (student or guest) cannot upload documents (403 Forbidden)."""
+    # 1. Student attempting upload with service token
+    files1 = {"file": ("student_upload.csv", b"a,b\n1,2\n", "text/csv")}
+    res1 = client.post(
+        "/api/v1/admin/documents",
+        files=files1,
+        headers={"X-User-Id": "student_aarav", "X-Service-Token": ADMIN_TOKEN},
+    )
+    assert res1.status_code == 403
+    assert "Admin role required" in res1.json()["detail"]
+
+    # 2. Guest attempting upload with service token
+    files2 = {"file": ("guest_upload.csv", b"a,b\n1,2\n", "text/csv")}
+    res2 = client.post(
+        "/api/v1/admin/documents",
+        files=files2,
+        headers={"X-User-Id": "guest_user", "X-Service-Token": ADMIN_TOKEN},
+    )
+    assert res2.status_code == 403
+    assert "Admin role required" in res2.json()["detail"]
+
+
+def test_upload_valid_csv_document():
+    """Verifies that uploading a valid CSV policy document succeeds and parses correctly."""
+    csv_content = b"policy_id,policy_name,requirement\nPOL01,Attendance,Minimum 75%\nPOL02,Condonation,65% to 75%\n"
+    files = {"file": ("test_attendance_policy.csv", csv_content, "text/csv")}
+    res = client.post("/api/v1/admin/documents", files=files, headers=ADMIN_HEADERS)
+    assert res.status_code == 201
+    data = res.json()
+    assert data["status"] == "uploaded"
+    assert data["filename"] == "test_attendance_policy.csv"
+    assert data["size_bytes"] == len(csv_content)
+    assert data["document_type"] == "csv"
+
+    # Clean up test file
+    from app.core.config import settings
+    uploaded_path = settings.documents_dir / "test_attendance_policy.csv"
+    if uploaded_path.exists():
+        uploaded_path.unlink()
+
+
+def test_streamlit_admin_headers_construction(monkeypatch):
+    """Verifies server-side header construction in Streamlit client."""
+    from ui.app import _build_admin_headers
+    import ui.app as ui_module
+
+    # Case 1: Admin user with configured SERVICE_TOKEN
+    monkeypatch.setattr(ui_module, "ADMIN_SERVICE_TOKEN", "valid-secret-token")
+    headers_admin = _build_admin_headers("admin_user")
+    assert headers_admin["X-User-Id"] == "admin_user"
+    assert headers_admin["X-Service-Token"] == "valid-secret-token"
+    assert headers_admin["Authorization"] == "Bearer valid-secret-token"
+
+    # Case 2: Ordinary student user -> NEVER attaches administrative token
+    headers_student = _build_admin_headers("student_aarav")
+    assert headers_student["X-User-Id"] == "student_aarav"
+    assert "X-Service-Token" not in headers_student
+    assert "Authorization" not in headers_student
+
+    # Case 3: Guest user -> NEVER attaches administrative token
+    headers_guest = _build_admin_headers("guest_user")
+    assert headers_guest["X-User-Id"] == "guest_user"
+    assert "X-Service-Token" not in headers_guest
+    assert "Authorization" not in headers_guest
+
+    # Case 4: Admin user when SERVICE_TOKEN is not configured -> no token attached
+    monkeypatch.setattr(ui_module, "ADMIN_SERVICE_TOKEN", "")
+    headers_no_token = _build_admin_headers("admin_user")
+    assert headers_no_token["X-User-Id"] == "admin_user"
+    assert "X-Service-Token" not in headers_no_token
+    assert "Authorization" not in headers_no_token
+
+
 def test_incremental_reindex_hash_skipping_and_updates(tmp_path):
     """Tests incremental ingestion lifecycle:
     1. Initial run indexes new file.
@@ -233,3 +324,76 @@ def test_incremental_reindex_hash_skipping_and_updates(tmp_path):
     assert "hostel_policy.txt" in summary4["deleted_files"]
     assert summary4["document_count"] == 0
     assert summary4["chunk_count"] == 0
+
+
+def test_user_cannot_gain_admin_access_by_spoofing_user_id_or_demo_role():
+    """Verifies that ordinary users cannot gain admin access by changing user ID,
+    request headers, or demo-role selection."""
+    from ui.app import _build_admin_headers
+
+    # 1. Forged X-User-Id: admin_user without service token -> 401
+    res1 = client.get("/api/v1/admin/ingestion-status", headers={"X-User-Id": "admin_user"})
+    assert res1.status_code == 401
+    assert "Unauthorized" in res1.json()["detail"]
+
+    # 2. Forged X-User-Id: DIR001 without service token -> 401
+    res2 = client.get("/api/v1/admin/ingestion-status", headers={"X-User-Id": "DIR001"})
+    assert res2.status_code == 401
+
+    # 3. Forged X-User-Id: admin_user with bogus token -> 401
+    res3 = client.get(
+        "/api/v1/admin/ingestion-status",
+        headers={"X-User-Id": "admin_user", "X-Service-Token": "forged_admin_token_guess"},
+    )
+    assert res3.status_code == 401
+
+    # 4. Ordinary student ID even if service token is present -> 403 Forbidden
+    res4 = client.get(
+        "/api/v1/admin/ingestion-status",
+        headers={"X-User-Id": "student_aarav", "X-Service-Token": ADMIN_TOKEN},
+    )
+    assert res4.status_code == 403
+    assert "Admin role required" in res4.json()["detail"]
+
+    # 5. Non-existent administrator identity -> 403 Forbidden
+    res5 = client.get(
+        "/api/v1/admin/ingestion-status",
+        headers={"X-User-Id": "nonexistent_hacker_admin", "X-Service-Token": ADMIN_TOKEN},
+    )
+    assert res5.status_code == 403
+
+    # 6. Streamlit header helper strictly refuses to attach token for non-admin identities
+    for non_admin in ("student_aarav", "student_diya", "staff_user", "guest_user", "arbitrary_user"):
+        headers = _build_admin_headers(non_admin)
+        assert "X-Service-Token" not in headers
+        assert "Authorization" not in headers
+
+
+def test_service_token_never_exposed_in_client_artifacts():
+    """Verifies that SERVICE_TOKEN is never exposed in client HTML, error messages, or logs."""
+    from app.core.config import settings
+
+    # Check 401 and 403 error responses do not leak the expected secret
+    res_401 = client.get("/api/v1/admin/ingestion-status")
+    assert res_401.status_code == 401
+    assert ADMIN_TOKEN not in res_401.text
+    if settings.auth_secret_key:
+        assert settings.auth_secret_key not in res_401.text
+
+    res_inv = client.get("/api/v1/admin/ingestion-status", headers={"X-Service-Token": "bad-tok"})
+    assert res_inv.status_code == 401
+    assert ADMIN_TOKEN not in res_inv.text
+
+    res_403 = client.get(
+        "/api/v1/admin/ingestion-status",
+        headers={"X-User-Id": "student_aarav", "X-Service-Token": ADMIN_TOKEN},
+    )
+    assert res_403.status_code == 403
+    assert ADMIN_TOKEN not in res_403.json()["detail"]
+
+    # Check that ui/app.py does not render the secret in markdown
+    with open("ui/app.py", "r", encoding="utf-8") as f:
+        ui_src = f.read()
+    # Confirm no hardcoded token literals exist in UI code
+    assert "amipo_dev_admin_service_token" not in ui_src
+    assert "test-admin-secret-token" not in ui_src

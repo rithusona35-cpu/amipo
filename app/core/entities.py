@@ -44,7 +44,9 @@ BANNED_ENTITY_WORDS: Set[str] = {
     "department", "departments", "dept", "depts", "program", "programs", "branch", "branches",
     "course", "courses", "subject", "subjects", "student", "students", "faculty", "faculties",
     "teacher", "teachers", "professor", "professors", "member", "members", "staff",
-    "record", "records", "data", "info", "information"
+    "record", "records", "data", "info", "information",
+    "database", "databases", "system", "systems", "table", "tables", "schema", "schemas",
+    "query", "queries", "server", "servers", "view", "views"
 }
 
 CANONICAL_DEPARTMENTS: Dict[str, str] = {
@@ -280,6 +282,27 @@ class EntityRegistry:
             except Exception as exc:
                 logger.debug("v_admitted_students read warning: %s", exc)
 
+            # 2b. Load Students from v_imported_nominal_roll if present
+            try:
+                inr_rows = conn.execute("SELECT student_id, student_name, department, year, cgpa FROM v_imported_nominal_roll;").fetchall()
+                for r in inr_rows:
+                    sid = str(r["student_id"]).strip().upper()
+                    name = str(r["student_name"]).strip()
+                    cand = EntityCandidate(
+                        entity_id=sid,
+                        canonical_name=name,
+                        entity_type=EntityType.STUDENT,
+                        details={
+                            "department": r["department"],
+                            "year": r["year"],
+                            "cgpa": r["cgpa"],
+                            "imported_nominal": True,
+                        },
+                    )
+                    self._register_candidate(EntityType.STUDENT, cand)
+            except Exception as exc:
+                logger.debug("v_imported_nominal_roll read warning: %s", exc)
+
             # 3. Load Companies & Roles
             try:
                 comp_rows = conn.execute("SELECT company_id, name, min_cgpa, eligible_departments, role, package_lpa FROM v_companies;").fetchall()
@@ -370,6 +393,8 @@ class EntityRegistry:
                         SELECT DISTINCT department FROM v_students WHERE department IS NOT NULL AND department != ''
                         UNION
                         SELECT DISTINCT department FROM v_admitted_students WHERE department IS NOT NULL AND department != ''
+                        UNION
+                        SELECT DISTINCT department FROM v_imported_nominal_roll WHERE department IS NOT NULL AND department != ''
                         UNION
                         SELECT DISTINCT department FROM v_schedules WHERE department IS NOT NULL AND department != '';
                     """).fetchall()
@@ -562,6 +587,33 @@ class EntityRegistry:
                 resolved_candidate=cand,
                 is_fuzzy=False,
             )
+
+        # Handle numeric/prefixed student IDs (e.g. "student 101" -> "STU101")
+        if entity_type == EntityType.STUDENT:
+            m_sid_num = re.match(r"^(?:student\s*#?|stu\s*#?)(\d+)$", norm_query)
+            if m_sid_num:
+                norm_sid_cand = f"stu{m_sid_num.group(1).zfill(3)}"
+                if norm_sid_cand in id_map:
+                    return ResolutionResult(
+                        status=ResolutionStatus.RESOLVED,
+                        raw_query=raw_clean,
+                        entity_type=entity_type,
+                        resolved_candidate=id_map[norm_sid_cand],
+                        is_fuzzy=False,
+                    )
+                return ResolutionResult(
+                    status=ResolutionStatus.NOT_FOUND,
+                    raw_query=raw_clean,
+                    entity_type=entity_type,
+                    message=f"Student ID '{norm_sid_cand.upper()}' was not found in institutional records.",
+                )
+            if re.match(r"^stu(?:_2026_\d{4}|\d{3})$", norm_query):
+                return ResolutionResult(
+                    status=ResolutionStatus.NOT_FOUND,
+                    raw_query=raw_clean,
+                    entity_type=entity_type,
+                    message=f"Student ID '{raw_clean.upper()}' was not found in institutional records.",
+                )
 
         # ---------------------------------------------------------------------
         # Step 2: Exact Normalised Name Match

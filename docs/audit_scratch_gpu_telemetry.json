@@ -1,0 +1,35 @@
+{
+  "gpu_baseline": {
+    "model": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+    "total_vram_mb": 6144.0,
+    "used_vram_mb": 2451.0,
+    "free_vram_mb": 3552.0,
+    "gpu_util_pct": 0.0,
+    "temp_c": 50.0,
+    "driver_version": "581.86"
+  },
+  "pytorch_cuda_available": false,
+  "pytorch_device": "None (CPU Build)",
+  "ollama_version": "0.20.5",
+  "inference_duration_sec": 3.75,
+  "tokens_per_second": 81.68,
+  "pre_telemetry": {
+    "model": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+    "total_vram_mb": 6144.0,
+    "used_vram_mb": 2451.0,
+    "free_vram_mb": 3552.0,
+    "gpu_util_pct": 0.0,
+    "temp_c": 50.0,
+    "driver_version": "581.86"
+  },
+  "post_telemetry": {
+    "model": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+    "total_vram_mb": 6144.0,
+    "used_vram_mb": 2595.0,
+    "free_vram_mb": 3408.0,
+    "gpu_util_pct": 100.0,
+    "temp_c": 60.0,
+    "driver_version": "581.86"
+  },
+  "has_training_artifacts": false
+}

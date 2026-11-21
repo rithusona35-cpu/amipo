@@ -313,6 +313,78 @@ def check_model_availability() -> CheckResult:
         )
 
 
+def check_authentication_security() -> CheckResult:
+    """Verifies that authentication secrets and demo token configurations are safe."""
+    t0 = time.time()
+    try:
+        from app.core.auth import get_auth_secret, MIN_SECRET_LENGTH
+        from app.core.config import settings
+
+        if settings.is_production:
+            sec = settings.auth_secret_key or settings.service_token
+            if not sec:
+                elapsed = (time.time() - t0) * 1000.0
+                return CheckResult(
+                    name="Authentication Security",
+                    category="Security",
+                    status="FAIL",
+                    message="AUTH_SECRET_KEY is missing in production environment.",
+                    actionable_fix="Set AUTH_SECRET_KEY to a secure string (>= 32 chars) in environment.",
+                    elapsed_ms=round(elapsed, 2),
+                )
+            if len(sec.strip()) < MIN_SECRET_LENGTH:
+                elapsed = (time.time() - t0) * 1000.0
+                return CheckResult(
+                    name="Authentication Security",
+                    category="Security",
+                    status="FAIL",
+                    message=f"AUTH_SECRET_KEY too short ({len(sec.strip())} < {MIN_SECRET_LENGTH} chars).",
+                    actionable_fix=f"Set AUTH_SECRET_KEY with at least {MIN_SECRET_LENGTH} chars.",
+                    elapsed_ms=round(elapsed, 2),
+                )
+            if settings.allow_demo_tokens:
+                elapsed = (time.time() - t0) * 1000.0
+                return CheckResult(
+                    name="Authentication Security",
+                    category="Security",
+                    status="FAIL",
+                    message="Demo tokens cannot be enabled in production environment.",
+                    actionable_fix="Ensure ALLOW_DEMO_TOKENS is disabled in production.",
+                    elapsed_ms=round(elapsed, 2),
+                )
+            get_auth_secret()
+            elapsed = (time.time() - t0) * 1000.0
+            return CheckResult(
+                name="Authentication Security",
+                category="Security",
+                status="OK",
+                message="Production authentication secrets and demo-token restrictions verified.",
+                elapsed_ms=round(elapsed, 2),
+            )
+        else:
+            sec = settings.auth_secret_key or settings.service_token
+            msg = "Development mode: configured secret" if sec else "Development mode: ephemeral secret"
+            demo_msg = " (demo tokens ENABLED)" if settings.allow_demo_tokens else " (demo tokens disabled)"
+            elapsed = (time.time() - t0) * 1000.0
+            return CheckResult(
+                name="Authentication Security",
+                category="Security",
+                status="OK",
+                message=msg + demo_msg,
+                elapsed_ms=round(elapsed, 2),
+            )
+    except Exception as exc:
+        elapsed = (time.time() - t0) * 1000.0
+        return CheckResult(
+            name="Authentication Security",
+            category="Security",
+            status="FAIL",
+            message=f"Authentication security check failed: {exc}",
+            actionable_fix="Ensure AUTH_SECRET_KEY is configured properly.",
+            elapsed_ms=round(elapsed, 2),
+        )
+
+
 def run_startup_self_check(fail_fast: bool = True, print_report: bool = True) -> StartupReport:
     """Executes all startup diagnostic checks and prints a readable report."""
     checks = [
@@ -322,6 +394,7 @@ def run_startup_self_check(fail_fast: bool = True, print_report: bool = True) ->
         check_vectorstore_integrity(),
         check_model_availability(),
         check_port_availability(port=settings.raw.get("server", {}).get("port", 8000)),
+        check_authentication_security(),
     ]
 
     critical_fails = sum(1 for c in checks if c.status == "FAIL")

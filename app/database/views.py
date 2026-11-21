@@ -108,6 +108,33 @@ CANONICAL_VIEW_DEFINITIONS = [
     FROM admitted_students;
     """,
     """
+    CREATE VIEW IF NOT EXISTS v_imported_nominal_roll AS
+    SELECT
+        id,
+        student_id,
+        student_name,
+        department,
+        branch,
+        year,
+        semester,
+        ROUND(CAST(REPLACE(REPLACE(REPLACE(cgpa, '/10', ''), '%', ''), ',', '') AS REAL), 2) AS cgpa,
+        ROUND(CAST(REPLACE(REPLACE(attendance_percentage, '%', ''), ',', '') AS REAL), 1) AS attendance_percentage,
+        technical_skills,
+        placement_eligibility_status,
+        library_dues,
+        lab_clearance,
+        hosteller_day_scholar,
+        ROUND(CAST(REPLACE(cutoff, ',', '') AS REAL), 2) AS cutoff,
+        sec,
+        registration_number,
+        gender,
+        email,
+        source_filename,
+        sheet_name,
+        import_batch_id
+    FROM imported_nominal_roll;
+    """,
+    """
     CREATE VIEW IF NOT EXISTS v_company_criteria AS
     SELECT 
         cc.company_id,
@@ -378,6 +405,34 @@ VIEW_SCHEMA_CATALOG: Dict[str, Dict[str, object]] = {
             "attendance_percentage": "Attendance percentage",
             "technical_skills": "Initial reported technical skills",
             "placement_eligibility_status": "Placement status note",
+        },
+    },
+    "v_imported_nominal_roll": {
+        "description": "Imported undergraduate nominal rolls across first, second, third, and fourth years, academic performance, attendance, library dues, lab clearance, hosteller status, and placement eligibility.",
+        "keywords": ["imported", "nominal roll", "cohort", "year", "library dues", "lab clearance", "hosteller", "day scholar", "placement", "total student strength", "all cohorts", "strength"],
+        "columns": {
+            "id": "Internal unique record ID",
+            "student_id": "Student identifier (e.g., 'STU_2026_0001', 'STU_2025_00001')",
+            "student_name": "Full name of the student",
+            "department": "Academic department name",
+            "branch": "Branch abbreviation (e.g. 'CSE', 'ECE', 'MECH')",
+            "year": "Academic year ('FIRST', 'SECOND', 'THIRD', 'FOURTH')",
+            "semester": "Semester standing (1 to 8)",
+            "cgpa": "Cumulative Grade Point Average (0.0 to 10.0)",
+            "attendance_percentage": "Course attendance percentage (0.0 to 100.0)",
+            "technical_skills": "Verified technical skills and competencies",
+            "placement_eligibility_status": "Placement status ('Eligible for Corporate Drives', 'Conditional Eligibility ...')",
+            "library_dues": "Library dues clearance status ('CLEAR', '1 Book Overdue')",
+            "lab_clearance": "Laboratory clearance status ('COMPLETED', 'PENDING')",
+            "hosteller_day_scholar": "Residence status ('HOSTELLER' or 'DAY SCHOLAR')",
+            "cutoff": "Admission entrance cutoff mark",
+            "sec": "Assigned section",
+            "registration_number": "University registration number",
+            "gender": "Gender ('MALE', 'FEMALE')",
+            "email": "Institutional email address",
+            "source_filename": "Uploaded workbook filename",
+            "sheet_name": "Source branch sheet name",
+            "import_batch_id": "Import transaction batch identifier",
         },
     },
     "v_company_criteria": {

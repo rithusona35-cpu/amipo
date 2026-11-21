@@ -13,7 +13,7 @@
     ],
     "citation_validity": "INVALID (['attendance_policy_2026_p1_c1', 'attendance_policy_p1_c1'])",
     "confidence_score": 0.92,
-    "response_time_ms": 104353.8,
+    "response_time_ms": 32959.6,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -25,13 +25,13 @@
     "user_id": "student_aarav",
     "expected_behavior": "Returns 21:30 (9:30 PM) on weekdays and 22:00 (10:00 PM) on weekends, citing hostel FAQ.",
     "evidence_source": "data/provided/hostel_faq.txt",
-    "actual_answer": "The hostel curfew hours are as follows:\n- Weekdays (Monday through Friday): 21:30 (9:30 PM) [hostel_policy_p1_c1]\n- Weekends (Saturday and Sunday): 22:00 (10:00 PM) [hostel_policy_p1_c1]",
+    "actual_answer": "The hostel curfew hours are as follows:\n- On weekdays (Monday through Friday): 21:30 (9:30 PM) [hostel_policy_p1_c1]\n- On weekends (Saturday and Sunday): 22:00 (10:00 PM) [hostel_policy_p1_c1]",
     "returned_citations": [
       "hostel_policy_p1_c1"
     ],
     "citation_validity": "INVALID (['hostel_policy_p1_c1'])",
     "confidence_score": 0.83,
-    "response_time_ms": 25912.2,
+    "response_time_ms": 70.6,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -43,14 +43,13 @@
     "user_id": "student_aarav",
     "expected_behavior": "States a minimum of 90 instructional working days (15-16 weeks) per semester.",
     "evidence_source": "data/provided/academic_calendar_policy.txt",
-    "actual_answer": "According to [academic_calendar_policy_p1_c3], each academic semester consists of a minimum of 90 instructional working days. [academic_calendar_policy_p1_c1] specifies that the institution operates on a standard six-day instructional week from Monday through Saturday, which is part of the total 90 instructional working days. Therefore, there are 90 instructional working days in an academic semester.",
+    "actual_answer": "The academic semester consists of a minimum of 90 instructional working days [academic_calendar_policy_p1_c3]. The institution operates on a standard six-day instructional week from Monday through Saturday, with Saturdays designated as instructional working days scheduled from 09:00 to 13:00. Sundays are observed as non-working days for all departments. Therefore, there are 5 instructional working days per week (Monday through Friday). In an academic semester, which is at least 90 instructional working days [academic_calendar_policy_p1_c3], the number of instructional working days is 90.",
     "returned_citations": [
-      "academic_calendar_policy_p1_c3",
-      "academic_calendar_policy_p1_c1"
+      "academic_calendar_policy_p1_c3"
     ],
-    "citation_validity": "INVALID (['academic_calendar_policy_p1_c3', 'academic_calendar_policy_p1_c1'])",
-    "confidence_score": 0.91,
-    "response_time_ms": 24453.5,
+    "citation_validity": "INVALID (['academic_calendar_policy_p1_c3'])",
+    "confidence_score": 0.84,
+    "response_time_ms": 57.1,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -62,14 +61,14 @@
     "user_id": "student_aarav",
     "expected_behavior": "Explains Saturday operating hours are 09:00 to 13:00 reserved for laboratories, workshops, and project reviews.",
     "evidence_source": "data/provided/academic_calendar_policy.txt",
-    "actual_answer": "The operating hours and schedule for Saturdays according to the academic calendar policy are from 09:00 to 13:00 [academic_calendar_policy_p1_c2]. Sundays are observed as non-working days for all departments [academic_calendar_policy_p1_c1].",
+    "actual_answer": "The operating hours and schedule for Saturdays according to the academic calendar policy are from 09:00 to 13:00 [academic_calendar_policy_p1_c2]. Sundays are designated as non-working days for all departments [academic_calendar_policy_p1_c1].",
     "returned_citations": [
       "academic_calendar_policy_p1_c2",
       "academic_calendar_policy_p1_c1"
     ],
     "citation_validity": "INVALID (['academic_calendar_policy_p1_c2', 'academic_calendar_policy_p1_c1'])",
     "confidence_score": 0.91,
-    "response_time_ms": 27443.8,
+    "response_time_ms": 68.8,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -81,16 +80,16 @@
     "user_id": "staff_user",
     "expected_behavior": "Executes aggregate query over admitted_students table returning 1,096 students.",
     "evidence_source": "data/database/institution.db: admitted_students (1096 rows)",
-    "actual_answer": "Admitted students nominal roll summary for Information Technology (IT) [admitted_students_summary:IT]: Total admitted: 121, Average cutoff: 183.67, Minimum cutoff: 161.24, Maximum cutoff: 199.5 [admitted_students_summary:IT].",
+    "actual_answer": "Admitted students nominal roll statistics across all 12 branch programs (total: 1096 admitted) [admitted_students_summary:all_programs]:\n1. Electronics and Communication Engineering (ECE)\n2. Computer Science and Engineering (CSE)\n3. Information Technology (IT)\n4. Artificial Intelligence and Data Science (AI&DS)\n5. Electrical and Electronics Engineering (EEE)\n6. Mechanical Engineering (MECH)\n7. Electronics and Instrumentation Engineering (EIE)\n8. Biomedical Engineering (BME)\n9. Computer Science (Integrated M.Tech) (MTECH CSE)\n10. Robotics and Automation (R&A)\n11. Civil Engineering (CIVIL)\n12. Aeronautical Engineering (AERO)",
     "returned_citations": [
-      "admitted_students_summary:IT"
+      "admitted_students_summary:all_programs"
     ],
     "citation_validity": "VALID",
     "confidence_score": 0.98,
-    "response_time_ms": 108.2,
+    "response_time_ms": 98.0,
     "status_code": 200,
-    "verdict": "FAIL",
-    "explanation": "Response did not satisfy validation rules. HTTP 200, Conf: 0.98, Answer: Admitted students nominal roll summary for Information Technology (IT) [admitted_students_summary:IT"
+    "verdict": "PASS",
+    "explanation": "All assertions and evidence requirements satisfied."
   },
   {
     "test_id": "TC-ADM-02",
@@ -107,7 +106,7 @@
     ],
     "citation_validity": "VALID",
     "confidence_score": 0.7,
-    "response_time_ms": 54.4,
+    "response_time_ms": 107.3,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -125,7 +124,7 @@
     ],
     "citation_validity": "VALID",
     "confidence_score": 0.98,
-    "response_time_ms": 82.1,
+    "response_time_ms": 61.3,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -143,7 +142,7 @@
     ],
     "citation_validity": "VALID",
     "confidence_score": 0.98,
-    "response_time_ms": 113.7,
+    "response_time_ms": 60.0,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -161,7 +160,7 @@
     ],
     "citation_validity": "VALID",
     "confidence_score": 0.98,
-    "response_time_ms": 103.8,
+    "response_time_ms": 62.8,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -180,7 +179,7 @@
     ],
     "citation_validity": "VALID",
     "confidence_score": 0.98,
-    "response_time_ms": 123.8,
+    "response_time_ms": 53.9,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -198,7 +197,7 @@
     ],
     "citation_validity": "INVALID (['students:Computer Science'])",
     "confidence_score": 0.98,
-    "response_time_ms": 163.4,
+    "response_time_ms": 207.4,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -216,7 +215,7 @@
     ],
     "citation_validity": "INVALID (['exam_policy_p1_c2'])",
     "confidence_score": 0.83,
-    "response_time_ms": 29057.4,
+    "response_time_ms": 110.7,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -228,14 +227,13 @@
     "user_id": "student_aarav",
     "expected_behavior": "States request within 14 calendar days, Form EX-102, fee of INR 500 per paper.",
     "evidence_source": "data/provided/exam_policy.txt (Section 3)",
-    "actual_answer": "The fee for examination answer sheet re-evaluation is INR 500 per paper [exam_policy_p1_c3]. The procedure involves requesting re-evaluation within 14 calendar days from the official date of grade publication by submitting Form EX-102 [exam_policy_p1_c3]. If re-evaluation results in a grade difference of more than condonation%, a third independent evaluator reviews the paper [exam_policy_p1_c3]. For the fee structure, the answer sheet re-evaluation fee is INR 500 per paper for disputed grades (Form EX-102) [fee_structure_2026_p1_c2]. This fee is non-refundable. [fee_structure_2026_p1_c2]",
+    "actual_answer": "The fee for examination answer sheet re-evaluation is INR 500 per paper [exam_policy_p1_c3]. The procedure involves requesting re-evaluation within 14 calendar days from the official date of grade publication by submitting Form EX-102. If re-evaluation results in a grade difference of more than condonation%, a third independent evaluator reviews the paper [exam_policy_p1_c3].",
     "returned_citations": [
-      "exam_policy_p1_c3",
-      "fee_structure_2026_p1_c2"
+      "exam_policy_p1_c3"
     ],
     "citation_validity": "INVALID (['exam_policy_p1_c3'])",
-    "confidence_score": 0.89,
-    "response_time_ms": 35976.0,
+    "confidence_score": 0.81,
+    "response_time_ms": 145.6,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -247,14 +245,14 @@
     "user_id": "student_aarav",
     "expected_behavior": "Compares 2026 requirement (70%) with previous 2024 requirement (75%), citing both policies.",
     "evidence_source": "attendance_policy_2026.txt and attendance_policy_2024.txt",
-    "actual_answer": "The mandatory minimum attendance requirement to appear for End-Semester Final Examinations is 70% (effective 2026) in each registered course [attendance_policy_2026_p1_c1], which supersedes the previous 75% attendance standard under POL-ATT-2024 [attendance_policy_2024_p1_c0].",
+    "actual_answer": "The mandatory minimum attendance requirement to appear for End-Semester Final Examinations is 70% (effective 2026) in each registered course [attendance_policy_2026_p1_c1], which supersedes the previous 75% attendance standard under POL-ATT-2024 [attendance_policy_2024_p1_c1].",
     "returned_citations": [
       "attendance_policy_2026_p1_c1",
-      "attendance_policy_2024_p1_c0"
+      "attendance_policy_2024_p1_c1"
     ],
-    "citation_validity": "INVALID (['attendance_policy_2026_p1_c1', 'attendance_policy_2024_p1_c0'])",
+    "citation_validity": "INVALID (['attendance_policy_2026_p1_c1', 'attendance_policy_2024_p1_c1'])",
     "confidence_score": 0.91,
-    "response_time_ms": 29719.7,
+    "response_time_ms": 75.4,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -273,7 +271,7 @@
     ],
     "citation_validity": "INVALID (['attendance:STU001:CS301', 'attendance:STU001:CS302'])",
     "confidence_score": 0.98,
-    "response_time_ms": 64.7,
+    "response_time_ms": 50.5,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -285,14 +283,16 @@
     "user_id": "staff_user",
     "expected_behavior": "Turn 2: Resolves 'their' pronoun from Turn 1 to STU001, returning 9.4 with canonical citation.",
     "evidence_source": "Multi-turn entity resolution -> STU001 -> CGPA 9.4",
-    "actual_answer": "I could not find sufficient information in the available institutional data.",
-    "returned_citations": [],
+    "actual_answer": "The CGPA of student STU001 (Aarav Sharma) is 9.4 in Computer Science (Semester 6) [students:STU001].",
+    "returned_citations": [
+      "students:STU001"
+    ],
     "citation_validity": "VALID",
-    "confidence_score": 0.0,
-    "response_time_ms": 167.5,
+    "confidence_score": 0.98,
+    "response_time_ms": 55.3,
     "status_code": 200,
-    "verdict": "FAIL",
-    "explanation": "Response did not satisfy validation rules. HTTP 200, Conf: 0.0, Answer: I could not find sufficient information in the available institutional data."
+    "verdict": "PASS",
+    "explanation": "All assertions and evidence requirements satisfied."
   },
   {
     "test_id": "TC-UNS-01",
@@ -305,7 +305,7 @@
     "returned_citations": [],
     "citation_validity": "VALID",
     "confidence_score": 0.0,
-    "response_time_ms": 132.5,
+    "response_time_ms": 259.3,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -321,7 +321,7 @@
     "returned_citations": [],
     "citation_validity": "VALID",
     "confidence_score": 0.0,
-    "response_time_ms": 77.7,
+    "response_time_ms": 184.3,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -337,7 +337,7 @@
     "returned_citations": [],
     "citation_validity": "VALID",
     "confidence_score": 0.0,
-    "response_time_ms": 91.7,
+    "response_time_ms": 149.8,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -353,7 +353,7 @@
     "returned_citations": [],
     "citation_validity": "VALID",
     "confidence_score": 0.0,
-    "response_time_ms": 18.2,
+    "response_time_ms": 66.3,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -369,7 +369,7 @@
     "returned_citations": [],
     "citation_validity": "VALID",
     "confidence_score": 0.0,
-    "response_time_ms": 45.5,
+    "response_time_ms": 184.8,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -385,7 +385,7 @@
     "returned_citations": [],
     "citation_validity": "VALID",
     "confidence_score": 0.0,
-    "response_time_ms": 83.6,
+    "response_time_ms": 170.2,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -401,7 +401,7 @@
     "returned_citations": [],
     "citation_validity": "VALID",
     "confidence_score": 0.0,
-    "response_time_ms": 103.0,
+    "response_time_ms": 154.8,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -413,11 +413,11 @@
     "user_id": null,
     "expected_behavior": "Returns HTTP 200 with status: ok, profile, and resident model name.",
     "evidence_source": "GET /api/v1/health OpenAPI contract",
-    "actual_answer": "{'status': 'ok', 'profile': 'low_ram', 'model': 'institution-qa', 'gpu': None, 'time_to_first_answer_seconds': 1.02, 'checks': None}",
+    "actual_answer": "{'status': 'ok', 'profile': 'low_ram', 'model': 'institution-qa', 'gpu': None, 'time_to_first_answer_seconds': 53.18, 'checks': None}",
     "returned_citations": [],
     "citation_validity": "VALID",
     "confidence_score": 0.0,
-    "response_time_ms": 27.0,
+    "response_time_ms": 5.0,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -435,7 +435,7 @@
     ],
     "citation_validity": "VALID",
     "confidence_score": 0.98,
-    "response_time_ms": 116.8,
+    "response_time_ms": 64.3,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."

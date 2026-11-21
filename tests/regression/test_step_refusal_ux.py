@@ -157,9 +157,11 @@ def test_refusal_reason_needs_clarification_ambiguous_entity():
 def test_refusal_reason_access_denied_strict_mode(monkeypatch):
     """Cross-student inquiry in strict mode returns X-Refusal-Reason: access_denied with explanation."""
     monkeypatch.setenv("ACCESS_MODE", "strict")
+    monkeypatch.setenv("ALLOW_DEMO_TOKENS", "true")
     res = client.post(
         "/api/v1/ask",
         json={"question": "What is the CGPA of student STU002?", "user_id": "student_aarav"},
+        headers={"Authorization": "Bearer demo_token_aarav"},
     )
     assert res.status_code == 200
     assert res.headers.get("X-Refusal-Reason") == "access_denied"

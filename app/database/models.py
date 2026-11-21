@@ -22,6 +22,8 @@ TABLE_SCHEDULES = "schedules"
 TABLE_QUERY_LOG = "query_log"
 TABLE_RUNTIME_QUERY_LOG = "runtime_query_log"
 TABLE_ADMITTED_STUDENTS = "admitted_students"
+TABLE_IMPORTED_NOMINAL_ROLL = "imported_nominal_roll"
+TABLE_EXCEL_IMPORT_AUDIT = "excel_import_audit"
 TABLE_USERS = "users"
 TABLE_FEEDBACK = "feedback"
 
@@ -180,6 +182,67 @@ SCHEMA_STATEMENTS = [
         user_id_hash TEXT
     );
     """,
+    """
+    CREATE TABLE IF NOT EXISTS imported_nominal_roll (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id TEXT NOT NULL,
+        student_name TEXT NOT NULL,
+        department TEXT NOT NULL,
+        branch TEXT NOT NULL,
+        year TEXT NOT NULL,
+        semester INTEGER NOT NULL,
+        cgpa REAL,
+        attendance_percentage REAL,
+        technical_skills TEXT,
+        placement_eligibility_status TEXT,
+        library_dues TEXT,
+        lab_clearance TEXT,
+        hosteller_day_scholar TEXT,
+        cutoff REAL,
+        seat_type TEXT,
+        sec TEXT,
+        registration_number TEXT,
+        gender TEXT,
+        dob TEXT,
+        blood_group TEXT,
+        community TEXT,
+        email TEXT,
+        aadhaar_no TEXT,
+        student_phone TEXT,
+        father_phone TEXT,
+        mother_phone TEXT,
+        parent_email TEXT,
+        address TEXT,
+        district TEXT,
+        state TEXT,
+        pincode TEXT,
+        source_filename TEXT NOT NULL,
+        sheet_name TEXT NOT NULL,
+        source_row INTEGER NOT NULL,
+        import_timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+        import_batch_id TEXT NOT NULL,
+        is_synthetic INTEGER DEFAULT 1,
+        raw_extra_columns TEXT
+    );
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS excel_import_audit (
+        batch_id TEXT PRIMARY KEY,
+        filename TEXT NOT NULL,
+        file_sha256 TEXT NOT NULL,
+        uploaded_by TEXT NOT NULL,
+        upload_timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+        total_sheets INTEGER NOT NULL,
+        sheet_names TEXT NOT NULL,
+        total_rows_read INTEGER NOT NULL,
+        valid_rows_imported INTEGER NOT NULL,
+        duplicate_rows_detected INTEGER NOT NULL,
+        rejected_rows_count INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        update_policy TEXT NOT NULL,
+        error_summary TEXT
+    );
+    """,
     # Performance indexes
     "CREATE INDEX IF NOT EXISTS idx_users_student ON users(student_id);",
     "CREATE INDEX IF NOT EXISTS idx_attendance_student ON attendance(student_id);",
@@ -189,6 +252,9 @@ SCHEMA_STATEMENTS = [
     "CREATE INDEX IF NOT EXISTS idx_admitted_branch ON admitted_students(branch);",
     "CREATE INDEX IF NOT EXISTS idx_admitted_reg ON admitted_students(registration_number);",
     "CREATE INDEX IF NOT EXISTS idx_admitted_app ON admitted_students(application_no);",
+    "CREATE INDEX IF NOT EXISTS idx_inr_student_id ON imported_nominal_roll(student_id);",
+    "CREATE INDEX IF NOT EXISTS idx_inr_dept_year ON imported_nominal_roll(department, year);",
+    "CREATE INDEX IF NOT EXISTS idx_inr_batch ON imported_nominal_roll(import_batch_id);",
     "CREATE INDEX IF NOT EXISTS idx_runtime_query_log_ts ON runtime_query_log(timestamp);"
 ]
 

@@ -548,11 +548,12 @@ def check_slot_clarification(question: str, session: Optional[SessionState] = No
                 r"\bcan\s+(i|student\s+stu\d{3}|[a-z0-9_]+(\s+[a-z0-9_]+)?)\s+apply\s+(for\s+placement|for\s+(the\s+)?placement\s+drive|to\s+companies)\b",
             ]
         )
-        # Exclude general policy or tier questions answerable as stated
+        # Exclude general policy, tier, or criterion-specified questions answerable as stated
         is_answerable_as_stated = any(w in clean_low for w in [
             "policy", "guidelines", "rules", "tier 1", "tier-1", "tier 2", "tier-2", "tier 3", "tier-3", "tier",
             "one student one job", "criteria", "eligibility criteria", "minimum cgpa", "regulations",
-        ])
+            "cgpa", "threshold", "cutoff", "requiring",
+        ]) or bool(re.search(r"\b\d+\.\d+\b", clean_low))
         if eligibility_intent and not is_answerable_as_stated:
             return AskResponse(
                 answer=(

@@ -12,8 +12,9 @@ import io
 import logging
 from pathlib import Path
 import re
+import secrets
 import time
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import (
     APIRouter,
@@ -28,6 +29,7 @@ from fastapi import (
 
 from app.core.config import settings
 from app.database.query_templates import UserContext, get_user_context
+from app.ingestion.excel_importer import ExcelImporter
 from app.ingestion.incremental import (
     get_ingestion_status,
     run_incremental_ingestion,
@@ -38,6 +40,8 @@ from app.models.schemas import (
     IngestionStatusResponse,
     ReindexRequest,
     ReindexResponse,
+    ExcelPreviewResponse,
+    ExcelCommitResponse,
 )
 
 logger = logging.getLogger(__name__)
@@ -82,8 +86,8 @@ def require_admin_role(
     expected_svc = settings.service_token
     effective_id = x_user_id or user_id
 
-    # 1. If verified via configured SERVICE_TOKEN
-    if expected_svc and token == expected_svc:
+    # 1. If verified via configured SERVICE_TOKEN (constant-time comparison)
+    if expected_svc and secrets.compare_digest(token, expected_svc):
         target_uid = effective_id.strip() if (effective_id and effective_id.strip()) else "admin_user"
         user_ctx = get_user_context(target_uid)
         if user_ctx.role != "admin":
@@ -305,3 +309,117 @@ async def get_status(
     """Returns live document count, chunk count, ChromaDB collection total, and file manifest."""
     status_data = get_ingestion_status()
     return IngestionStatusResponse(**status_data)
+
+
+@router.post(
+    "/excel/preview",
+    response_model=ExcelPreviewResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Preview an uploaded Excel nominal-roll workbook",
+)
+async def preview_excel(
+    file: UploadFile = File(...),
+    admin_user: UserContext = Depends(require_admin_role),
+) -> ExcelPreviewResponse:
+    """Parses and validates an uploaded Excel workbook, returning sheet summaries and duplicates without writing to the database."""
+    raw_name = Path(file.filename or "").name
+    cleaned_name = raw_name.replace("\x00", "").replace("..", "").replace("/", "").replace("\\", "").strip()
+    suffix = Path(cleaned_name).suffix.lower()
+    if suffix not in (".xlsx", ".xls"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported file type '{suffix}'. Allowed: .xlsx, .xls",
+        )
+
+    content = await file.read()
+    if len(content) == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file is empty (0 bytes).",
+        )
+
+    from app.database.init_db import get_readonly_db_connection
+    conn = get_readonly_db_connection()
+    try:
+        preview_data = ExcelImporter.preview(content, cleaned_name, db_conn=conn)
+        return ExcelPreviewResponse(**preview_data)
+    except Exception as exc:
+        logger.error("Error previewing Excel workbook '%s': %s", cleaned_name, exc)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Failed to parse Excel workbook: {str(exc)}",
+        )
+    finally:
+        conn.close()
+
+
+@router.post(
+    "/excel/commit",
+    response_model=ExcelCommitResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Commit verified Excel nominal roll records into database",
+)
+async def commit_excel(
+    file: UploadFile = File(...),
+    update_policy: str = Query("skip", description="Deduplication update policy: 'skip', 'update', or 'reject_all'"),
+    admin_user: UserContext = Depends(require_admin_role),
+) -> ExcelCommitResponse:
+    """Commits validated nominal roll records into the institutional database inside a single transaction."""
+    if update_policy not in ("skip", "update", "reject_all"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid update_policy '{update_policy}'. Allowed: 'skip', 'update', 'reject_all'.",
+        )
+
+    raw_name = Path(file.filename or "").name
+    cleaned_name = raw_name.replace("\x00", "").replace("..", "").replace("/", "").replace("\\", "").strip()
+    suffix = Path(cleaned_name).suffix.lower()
+    if suffix not in (".xlsx", ".xls"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported file type '{suffix}'. Allowed: .xlsx, .xls",
+        )
+
+    content = await file.read()
+    if len(content) == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file is empty (0 bytes).",
+        )
+
+    try:
+        commit_res = ExcelImporter.commit(
+            file_bytes=content,
+            filename=cleaned_name,
+            user_id=admin_user.user_id or "admin_user",
+            update_policy=update_policy,
+        )
+        return ExcelCommitResponse(**commit_res)
+    except ValueError as ve:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(ve),
+        )
+    except Exception as exc:
+        logger.error("Error committing Excel workbook '%s': %s", cleaned_name, exc)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to commit Excel records: {str(exc)}",
+        )
+
+
+@router.get(
+    "/excel/history",
+    status_code=status.HTTP_200_OK,
+    summary="Retrieve Excel workbook ingestion history and audit log",
+)
+async def get_excel_history(
+    admin_user: UserContext = Depends(require_admin_role),
+) -> List[Dict[str, Any]]:
+    """Returns the complete audit log of uploaded Excel workbooks and batch outcomes."""
+    from app.database.init_db import get_readonly_db_connection
+    conn = get_readonly_db_connection()
+    try:
+        return ExcelImporter.get_import_history(conn)
+    finally:
+        conn.close()

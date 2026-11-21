@@ -63,7 +63,7 @@ def _synthesize_grounded_mock_draft(prompt: str) -> str:
     question = q_match.group(1).strip() if q_match else ""
 
     answers = []
-    # Pick top 2 chunks
+    # Pick top chunks
     for rec_id, text in chunks[:2]:
         text_clean = text.strip()
         sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text_clean) if len(s.strip()) > 15]
@@ -77,13 +77,26 @@ def _synthesize_grounded_mock_draft(prompt: str) -> str:
         best_sentence = sentences[0]
         best_score = -1
         for sent in sentences:
+            if sent.endswith("?") or re.match(r"^Q\d*[:.]", sent, re.IGNORECASE):
+                continue
             s_words = set(re.findall(r"\b\w{3,}\b", sent.lower()))
             overlap = len(q_words & s_words)
             if overlap > best_score:
                 best_score = overlap
                 best_sentence = sent
 
+        if best_sentence.endswith("?") or re.match(r"^Q\d*[:.]", best_sentence, re.IGNORECASE):
+            for sent in sentences:
+                if not (sent.endswith("?") or re.match(r"^Q\d*[:.]", sent, re.IGNORECASE)):
+                    best_sentence = sent
+                    break
+
+        if not best_sentence.endswith((".", "!", "?")):
+            best_sentence += "."
+
         answers.append(f"{best_sentence} [{rec_id}]")
+        if best_score >= 2:
+            break
 
     return " ".join(answers)
 

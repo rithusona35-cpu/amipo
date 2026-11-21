@@ -784,7 +784,8 @@ def handle_broad_topic_inquiry(question: str) -> Optional[Tuple[str, List[Any], 
         return ans_text, sources, 0.85
 
     # 2. Broad Hostel Inquiry
-    is_broad_hostel = bool(re.search(
+    has_specific_student = bool(re.search(r"\b(STU\d{3}|student\s+\w+)\b", q_lower, re.IGNORECASE))
+    is_broad_hostel = not has_specific_student and bool(re.search(
         r"\b(?:what\s+(?:is|are)\s+(?:the\s+)?hostel\s+(?:procedure|process|overview|policy|regulations?|rules?)|hostel\s+procedure|hostel\s+rules|tell\s+me\s+about\s+(?:the\s+)?hostels?|how\s+does\s+the\s+hostel\s+work|what\s+are\s+the\s+hostel\s+guidelines)\b",
         q_lower,
     ))
@@ -826,7 +827,16 @@ def handle_broad_topic_inquiry(question: str) -> Optional[Tuple[str, List[Any], 
         r"\b(?:what\s+(?:is|are)\s+(?:the\s+)?placement\s+(?:procedure|process|overview|policy|regulations?|rules?)|placement\s+procedure|placement\s+rules|tell\s+me\s+about\s+(?:campus\s+)?placements?|how\s+does\s+(?:campus\s+)?placement\s+work|what\s+are\s+the\s+placement\s+guidelines)\b",
         q_lower,
     ))
-    if is_broad_placement:
+    is_specific_placement = any(
+        w in q_lower
+        for w in [
+            "minimum eligibility", "eligibility criteria", "accept multiple",
+            "multiple offers", "multiple campus job", "tier 1", "tier 2",
+            "dream company", "cgpa", "backlogs", "arrears", "shortlist",
+            "minimum cgpa", "ctc threshold", "package", "de-registration",
+        ]
+    )
+    if is_broad_placement and not is_specific_placement:
         ans_text = (
             "The Campus Placement and Internship Guidelines (POL-PLACE-2024) covers:\n"
             "1. General Placement Eligibility (minimum 6.5 CGPA, no active backlogs/arrears, 75% CDC attendance)\n"

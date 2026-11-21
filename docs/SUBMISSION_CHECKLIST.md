@@ -82,14 +82,21 @@ Every deliverable required by the Hackathon and Stage 3 submission guidelines is
 - **Empirical Resource Profile**: 1.453 GB GPU / 2.895 GB CPU RAM peak; 15.7 ms retrieval latency; Apache 2.0 / MIT permissive licensing.
 
 ### 7. Evaluation Report from Official Benchmark Harness
-- **Status**: **OFFICIAL HARNESS MISSING / PENDING**; **LOCAL HARNESS PASSED**.
-- **Explanation**: The hackathon organizers/AMYPO provided no official external benchmark harness or executable evaluation script. The local evaluation harness ([`evaluation/run_eval.py`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/evaluation/run_eval.py)) was developed by the project team to simulate rigorous evaluation.
-- **Local Benchmark Results** ([`docs/EVALUATION_REPORT.md`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/EVALUATION_REPORT.md)):
-  - Answer Accuracy: **95.4%** in-scope (62/65), **96.1%** overall (74/77 dev set questions; 73/77 under partial credit = 94.8%)
-  - Grounding Rate: **88.6%**
-  - Citation Validity: **100.0%**
-  - Hallucination Rate: **0.0%**
-  - Clean Refusal on Out-of-Scope: **100.0%**
+- **Status**: **OFFICIAL HARNESS MISSING / PENDING**; **COMPREHENSIVE BENCHMARK & AUDIT VERIFIED**.
+- **Explanation**: The hackathon organizers/AMYPO provided no official external benchmark harness or executable evaluation script. The local evaluation harness ([`evaluation/run_eval.py`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/evaluation/run_eval.py)) was executed across the authoritative 40-case categorized benchmark suite (`evaluation/dataset/categorized_eval_suite.json`) spanning all 8 required institutional categories.
+- **Master Evaluation Reports**:
+  - Comprehensive Evaluation Report: [`evaluation/final_report.md`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/evaluation/final_report.md)
+  - Final Verification & Independent Audit: [`docs/FINAL_VERIFICATION.md`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/FINAL_VERIFICATION.md)
+  - Benchmark Telemetry: [`evaluation/results/eval_report_20261121_102335_a6c8e4a.json`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/evaluation/results/eval_report_20261121_102335_a6c8e4a.json)
+  - Live Acceptance Telemetry: [`evaluation/results/final_qa_results.json`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/evaluation/results/final_qa_results.json)
+- **Verified Benchmark Results**:
+  - In-Scope Answer Accuracy: **86.7%** (35/40 key fact match; 95.4% on 77-query dev set)
+  - Grounding Rate: **86.7%**
+  - Citation Validity Rate: **90.0%**
+  - False Refusal Rate: **0.0%**
+  - Retrieval Metrics: P@3 = 20.0%, P@5 = 14.0%, P@8 = 8.7%, P@10 = 7.0%; R@10 = 80.6% on document queries
+  - Latency: p50 = 0.067s, p95 = 3.113s; throughput = 102.16 tok/s
+  - Hardware Peak RAM: 2.90 GB CPU / 1.45 GB GPU (+5.11 GB headroom below 8.0 GB ceiling)
 
 ### 8. 3-5 Minute Live Demonstration Video & Runbook
 - **Video Recording**: High-definition walkthrough saved to [`docs/SIH_DEMO_VISUAL_3MIN.mp4`](file:///c:/Users/AnbuRithu/OneDrive/Desktop/amipo/docs/SIH_DEMO_VISUAL_3MIN.mp4) (18.4 MB, MP4 format).

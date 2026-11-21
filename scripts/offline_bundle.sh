@@ -91,6 +91,12 @@ cp "${PROJECT_ROOT}/models/Modelfile" "${BUNDLE_DIR}/models/Modelfile"
 echo -e "\n[4/6] Archiving sample data, database, and vectorstore..."
 if [ -d "${PROJECT_ROOT}/data/database" ]; then
     cp -r "${PROJECT_ROOT}/data/database" "${BUNDLE_DIR}/data/"
+    # Privacy protection: exclude unredacted nominal roll CSV, Excel files, and temp databases from bundle
+    rm -f "${BUNDLE_DIR}/data/database/admitted_students_nominal_roll_2026_2027.csv"
+    rm -f "${BUNDLE_DIR}/data/database/"*.xlsx
+    rm -f "${BUNDLE_DIR}/data/database/"*.bak*
+    rm -f "${BUNDLE_DIR}/data/database/custom_f9_swap.db"
+    echo "      Cleaned sensitive/unredacted nominal roll files from release bundle."
 fi
 if [ -d "${PROJECT_ROOT}/data/provided" ]; then
     cp -r "${PROJECT_ROOT}/data/provided" "${BUNDLE_DIR}/data/"

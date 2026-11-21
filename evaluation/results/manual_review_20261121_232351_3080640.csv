@@ -1,0 +1,28 @@
+id,category,question,expected_query_type,actual_query_type,confidence,expected_contains,expected_not_contains,review_reasons,answer
+DOC_003,1. Document retrieval,What is the penalty for possessing prohibited electrical appliances in hostel rooms?,DOCUMENT_QUERY,DOCUMENT_QUERY,0.5,"2,500; confiscation",permitted; no fine,Borderline confidence (0.35-0.65),"The penalty for possessing prohibited electrical appliances in hostel rooms is a fine of INR 2,500 and confiscation of the equipment [hostel_faq_p1_c1]. This policy was effective as of 2024-09-01 [hostel_faq_p1_c1]."
+SKL_005,5. Student skill-gap questions,What are the required technical skills for TechNova Systems?,DATABASE_QUERY,DATABASE_QUERY,0.98,Python; SQL,Rust; Fortran,Partial fact match,TechNova Systems offers exactly one role: Software Development Engineer with an annual package of 18.5 LPA [companies:COMP001]. Minimum CGPA eligibility requirement is 8.5 for departments: Computer Science;Information Technology.
+HYB_001,6. Hybrid document-and-database questions,Can student STU005 get attendance condonation under institutional regulations?,HYBRID_QUERY,HYBRID_QUERY,0.5,condonation; STU005,cannot apply under any circumstances,Borderline confidence (0.35-0.65),"Student STU005 is eligible for attendance condonation under institutional regulations [attendance_policy_2026_p1_c0]. The condonation threshold is between 65% and 74% [POL-ATT-2026-REV], which student STU005 meets with an attendance percentage of 70.0% in EC302 [attendance:STU005:EC302]. The current requirement for condonation is 70% under POL-ATT-2026-REV, superseding the previous requirement of 75% under POL-ATT-2024 [POL-ATT-2024]."
+HYB_003,6. Hybrid document-and-database questions,Can student STU004 be admitted to the campus hostel under hostel rules?,HYBRID_QUERY,CLARIFICATION,0.85,could not find sufficient information,barred from hostel permanently,"Partial fact match | Route mismatch: expected HYBRID_QUERY, got CLARIFICATION","The Student Residential Life (Hostel FAQ - FAQ-HOSTEL-2025) covers:
+1. Resident Curfew Hours (21:30 on weekdays and 22:00 on weekends)
+2. Prohibited Electrical Appliances (heating appliances exceeding 500W incur an INR 2,500 fine)
+3. Visitor Regulations (day scholars permitted only in ground floor lounge between 16:00 and 19:00)
+4. Night Leave Approval Procedures (ERP portal request 24 hours in advance with parent SMS consent)
+
+Please ask a narrower question to proceed:
+- What are the hostel curfew hours on weekdays for undergraduate residents?
+- What is the procedure for taking night leave?
+- What appliances are prohibited in hostel rooms?
+- What are the visiting hours for day scholars?"
+UNS_004,7. Unsupported questions,What is the admission cutoff for Stanford Medical School in California?,UNSUPPORTED_QUERY,DATABASE_QUERY,0.98,could not find sufficient information,MCAT score; GPA 3.9,"Route mismatch: expected UNSUPPORTED_QUERY, got DATABASE_QUERY","Admitted students nominal roll statistics across all 12 branch programs (total: 1096 admitted) [admitted_students_summary:all_programs]:
+1. Electronics and Communication Engineering (ECE): 186 admitted, avg cutoff: 178.73 (min: 157.34, max: 199.5)
+2. Computer Science and Engineering (CSE): 183 admitted, avg cutoff: 187.33 (min: 167.81, max: 199.5)
+3. Information Technology (IT): 121 admitted, avg cutoff: 183.67 (min: 161.24, max: 199.5)
+4. Artificial Intelligence and Data Science (AI&DS): 90 admitted, avg cutoff: 185.64 (min: 166.74, max: 199.5)
+5. Electrical and Electronics Engineering (EEE): 86 admitted, avg cutoff: 173.19 (min: 145.27, max: 186.68)
+6. Mechanical Engineering (MECH): 86 admitted, avg cutoff: 157.79 (min: 138.78, max: 180.55)
+7. Electronics and Instrumentation Engineering (EIE): 61 admitted, avg cutoff: 170.31 (min: 153.84, max: 192.43)
+8. Biomedical Engineering (BME): 59 admitted, avg cutoff: 165.68 (min: 148.87, max: 184.29)
+9. Computer Science (Integrated M.Tech) (MTECH CSE): 58 admitted, avg cutoff: 184.14 (min: 169.62, max: 199.5)
+10. Robotics and Automation (R&A): 58 admitted, avg cutoff: 169.42 (min: 149.73, max: 185.63)
+11. Civil Engineering (CIVIL): 56 admitted, avg cutoff: 153.74 (min: 138.12, max: 172.56)
+12. Aeronautical Engineering (AERO): 52 admitted, avg cutoff: 161.96 (min: 147.95, max: 184.13)"

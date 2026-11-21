@@ -1599,6 +1599,30 @@ def query_company_info(
         cur = db.execute(sql, params)
         cols = [c[0] for c in cur.description]
         rows = [dict(zip(cols, r)) for r in cur.fetchall()]
+        for r in rows:
+            cid = r.get("company_id")
+            if cid:
+                try:
+                    crit_cur = db.execute(
+                        "SELECT value, rule_type FROM company_criteria WHERE company_id = ? AND field = 'skills' ORDER BY rule_type DESC",
+                        (cid,)
+                    )
+                    req_skills = []
+                    pref_skills = []
+                    for r_crit in crit_cur.fetchall():
+                        val = r_crit["value"] if hasattr(r_crit, "keys") else r_crit[0]
+                        rule_t = r_crit["rule_type"] if hasattr(r_crit, "keys") else r_crit[1]
+                        skill_name = val.split(":")[0] if ":" in val else val
+                        if rule_t == "required":
+                            req_skills.append(skill_name)
+                        else:
+                            pref_skills.append(skill_name)
+                    if req_skills:
+                        r["required_skills"] = req_skills
+                    if pref_skills:
+                        r["preferred_skills"] = pref_skills
+                except Exception:
+                    pass
         return QueryResult(
             template_name="company_info",
             sql_executed=sql.strip(),

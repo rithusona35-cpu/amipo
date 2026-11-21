@@ -625,6 +625,10 @@ def validate_grounding(
         else:
             invalid_citations.append(cid)
 
+    for old_cid, new_cid in resolved_citations.items():
+        if old_cid != new_cid:
+            clean_draft = re.sub(rf"\[\s*{re.escape(old_cid)}\s*\]", f"[{new_cid}]", clean_draft)
+
     # Rule 6a: Every cited record_id exists in the evidence; violations produce the refusal
     if invalid_citations:
         logger.warning(

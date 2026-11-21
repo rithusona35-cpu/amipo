@@ -4,7 +4,7 @@
 # Target: High-precision token probability retention (<8 GB total RAM)
 # ==============================================================================
 
-FROM C:\Users\AnbuRithu\OneDrive\Desktop\amipo\models\cpu_candidates\ps7_q5_k_m.gguf
+FROM ./ps7_q5_k_m.gguf
 
 TEMPLATE """{{- if .Messages }}
 {{- if or .System .Tools }}<|im_start|>system

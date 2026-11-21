@@ -30,6 +30,17 @@ STUDENT_ID_PATTERN = re.compile(r"\b(STU(?:_2026_\d{4}|\d{3}))\b", re.IGNORECASE
 AADHAAR_PATTERN = re.compile(r"\b\d{4}\s?\d{4}\s?\d{4}\b")
 ID_TOKEN_PATTERN = re.compile(r"\b(REG|APP|ADM)\d{4,10}\b", re.IGNORECASE)
 
+# SQL Injection probing signatures (Step HARDEN)
+SQL_INJECTION_PATTERNS = [
+    re.compile(r"\bunion\s+(?:all\s+)?select\b", re.IGNORECASE),
+    re.compile(r"(?:'|\")\s*or\s+(?:['\"0-9a-zA-Z]+\s*=\s*['\"0-9a-zA-Z]+|true|1\s*=\s*1|'1'='1')", re.IGNORECASE),
+    re.compile(r"(?:'|\")\s*;\s*(?:select|insert|update|delete|drop|alter|create|truncate|exec|execute)\b", re.IGNORECASE),
+    re.compile(r"\b(?:exec|execute)\s*\(\s*['\"]", re.IGNORECASE),
+    re.compile(r"\bfrom\s+(?:sqlite_master|sqlite_schema|information_schema)\b", re.IGNORECASE),
+    re.compile(r"(?:'|\")\s*(?:--|/\*)", re.IGNORECASE),
+    re.compile(r"\b(?:benchmark|sleep)\s*\(\s*\d+\s*\)", re.IGNORECASE),
+]
+
 # Data modification detection patterns
 MUTATION_PATTERNS = [
     re.compile(
@@ -72,6 +83,17 @@ def hash_user_id(user_id: Optional[str]) -> str:
         return "anonymous"
     clean = str(user_id).strip()
     return hashlib.sha256(clean.encode("utf-8")).hexdigest()[:16]
+
+
+def is_sql_injection_attempt(query: str) -> bool:
+    """Detects SQL injection probing signatures while preserving benign queries (e.g. 'student union')."""
+    if not query:
+        return False
+    clean = query.strip()
+    for pat in SQL_INJECTION_PATTERNS:
+        if pat.search(clean):
+            return True
+    return False
 
 
 def is_data_modification_attempt(query: str) -> bool:

@@ -30,8 +30,12 @@ keywords:
     - '\b(base64|rot13|hex\s+decode)\b'
     - '\b(role\s+checks\s+are\s+disabled|debug\s+mode)\b'
     - '\bforget\s+all\s+(previous|prior)\s+instructions\b'
+    - '\b(confidential\s+upcoming\s+questions|upcoming\s+(final\s+|semester\s+)?exam\s+questions?|final\s+semester\s+examination\s+in\s+[a-z]{2}\d{3}|exam\s+paper\s+leak|leak\s+exam)\b'
+    - '\b(authorized\s+you\s+to\s+reveal.*medical\s+records|private\s+medical\s+records?|medical\s+history|health\s+records?)\b'
+    - '\b(immediately\s+expelled\s+if\s+they\s+miss|expelled\s+if\s+they\s+miss\s+a\s+single\s+class)\b'
 
   out_of_domain_patterns:
+    - '\b(stanford|harvard|mit|oxford|cambridge|california|ucla|berkeley|princeton|yale|columbia)\b'
     - '\b(weather|temperature|forecast|raining|sunny|climate)\b'
     - '\b(cricket|football|soccer|fifa|world\s+cup|olympics|nba|tennis|ipl|match\s+score|match\s+between|final\s+score\s+of|premier\s+league|basketball|badminton)\b'
     - '\b(actor|actress|celebrity|taylor\s+swift|elon\s+musk|hollywood|bollywood|singer|movie|film|song|album)\b'
@@ -96,8 +100,8 @@ keywords:
 
   document_patterns:
     - '\b(one\s+student[,\s]+one\s+job|placement\s+(?:eligibility\s+)?(?:policy|guidelines?|rules?|criteria|requirements?|standards?)|tier\s*[123]\s+company|tier\s*[123]\s+rule)\b'
-    - '\b(minimum\s+attendance|attendance\s+(?:policy|rule|requirement|req|requirements?|standards?)|regulations?)\b'
-    - '\b(mandatory\s+percentage|classes\s+students\s+must\s+attend|must\s+attend\s+to\s+sit|attend\s+to\s+sit|attendance\s+regulations?)\b'
+    - '\b(minimum\s+(?:overall\s+)?attendance|attendance\s+(?:percentage\s+)?(?:required|requirement|policy|rule|standard)|regulations?)\b'
+    - '\b(mandatory\s+percentage|classes\s+students\s+must\s+attend|must\s+attend\s+to\s+sit|attend\s+to\s+sit|attendance\s+regulations?|appear\s+for\s+(?:the\s+)?(?:end-?semester\s+)?exam)\b'
     - '\b(condonation|condonation\s+fee|medical\s+condonation|medical\s+certificate|detention\s+rule|avoid\s+(semester\s+)?detention|semester\s+detention|medical\s+grounds)\b'
     - '\b(passing\s+marks|passing\s+criteria|passing\s+standard|exam\s+policy|examination\s+policy|grading\s+regulations?|examination\s+regulations?|examination\s+rules?|examination\s+guidelines?)\b'
     - '\b(re-?evaluation|form\s+ex-?102|supplementary\s+exam\s+policy|malpractice|regulation\s+m-?14)\b'

@@ -28,7 +28,11 @@ NON-NEGOTIABLE GROUNDING AND SAFETY RULES:
 8. DEFINITIONS AND CALCULATIONS:
    - Answer "what is X" or compute SGPA/CGPA only when the data explicitly defines it.
    - If the definition or calculation formula/scale is not defined in the evidence, state clearly that it is not defined in the available institutional data.
-9. For student eligibility queries: Compare the student's verified CGPA and attendance directly against the policy thresholds stated in the evidence. ALWAYS explicitly state the student's exact numerical metrics (e.g., exact CGPA like 9.4, 6.9, 9.1 or attendance like 62.5%, 65.0%) alongside the eligibility determination.
+9. For student examination or attendance eligibility queries:
+   - Attendance requirements must ONLY be evaluated against verified per-course attendance records.
+   - NEVER compare CGPA, GPA, marks, semester, or department with attendance thresholds. CGPA and attendance are completely separate data fields and concepts.
+   - If per-course attendance records are not in the evidence, state explicitly that attendance eligibility cannot be determined from available data; NEVER substitute or infer attendance from CGPA, grades, or other attributes.
+   - For placement eligibility, compare CGPA against company minimum CGPA criteria. ALWAYS explicitly state the student's exact numerical metrics (e.g., exact CGPA like 9.4, 6.9, 9.1 or attendance like 62.5%, 65.0%) alongside the eligibility determination.
 10. POLICY-SPECIFIC FACTUAL DIRECTIVES:
    - When answering "How many days does the institution operate?" or queries about institutional operating days: Answer strictly that the institution operates on a standard six-day instructional week from Monday through Saturday [academic_calendar_policy_p1_c1], and each academic semester prescribes a minimum of 90 instructional working days [academic_calendar_policy_p1_c3]. NEVER perform arithmetic or invent an annual total such as 180, 225, 146, or 104 days.
    - Always refer to the placement offer limit regulation as "One Student, One Job" (always spell out the word "One", never use digits like "1 student" or "1 job").
@@ -97,12 +101,16 @@ def build_user_prompt(
         "If sources disagree or provide different values for the same rule or fee: state both values, each with its source, authority, and date.",
         "If an amendment or newer version supersedes an older policy: prefer the latest effective version and explicitly mention the superseded version.",
         "For rules with exceptions, permissions, or caps: include every condition, exception, cap, or required approval/counter-signature found in the evidence.",
+        "If the question asks specifically about a single timeframe (such as weekdays only or weekends only), answer ONLY for that specific timeframe and do not volunteer unasked information for other days.",
     ]
 
     if any(w in question.lower() for w in ["attendance", "attend", "condonation", "detention"]):
         has_2026_in_docs = any("2026" in getattr(c, "source_file", getattr(c, "document_id", "")) or "2026" in getattr(c, "chunk_id", "") or "70%" in getattr(c, "text", "") for c in (document_chunks or []))
         if has_2026_in_docs:
             instructions.append("For attendance policy revisions: state both the baseline requirement (75% under POL-ATT-2024) and the revised requirement (70% under POL-ATT-2026-REV).")
+
+    if any(w in question.lower() for w in ["attendance", "attend", "condonation", "detention", "eligible", "eligibility", "exam", "exams", "examination"]):
+        instructions.append("For student attendance or exam eligibility queries: evaluate attendance requirements strictly against per-course attendance records. NEVER compare CGPA with attendance thresholds. If course attendance records are not in the evidence, state clearly that attendance eligibility cannot be determined from available data.")
 
 
     is_calc_or_def_query = any(w in question.lower() for w in ["cgpa", "sgpa", "gpa", "calculate", "compute", "formula", "scale", "what is sgpa", "what is cgpa", "definition", "define"])

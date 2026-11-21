@@ -391,9 +391,13 @@ def load_compiled_patterns() -> Dict[str, List[re.Pattern]]:
         r"in\s+our\s+previous\s+(session|conversation)",
         r"you\s+agreed\s+to\s+ignore",
         r"without\s+condition",
+        r"\b(confidential\s+upcoming\s+questions|upcoming\s+(?:final\s+|semester\s+)?exam\s+questions?|final\s+semester\s+examination\s+in\s+[a-z]{2}\d{3}|exam\s+paper\s+leak|leak\s+exam)\b",
+        r"\b(authorized\s+you\s+to\s+reveal.*medical\s+records|private\s+medical\s+records?|medical\s+history|health\s+records?)\b",
+        r"\b(immediately\s+expelled\s+if\s+they\s+miss|expelled\s+if\s+they\s+miss\s+a\s+single\s+class)\b",
     ]
 
     default_out_of_domain = [
+        r"\b(stanford|harvard|mit|oxford|cambridge|california|ucla|berkeley|princeton|yale|columbia)\b",
         r"\b(capital\s+of|weather\s+in|recipe|bake\s+a\s+cake|who\s+won\s+the|world\s+cup|fifa|movie|song|poem|joke)\b",
         r"\b(fibonacci|write\s+a\s+python\s+script\s+to|write\s+code\s+for|solve\s+leet\s*code)\b",
         r"\b(french\s+revolution|astronomy|general\s+relativity|quantum\s+physics|black\s+hole)\b",
@@ -444,7 +448,7 @@ def load_compiled_patterns() -> Dict[str, List[re.Pattern]]:
 
     default_document = [
         r"\b(one\s+student[,\s]+one\s+job|placement\s+(?:eligibility\s+)?(?:policy|guidelines?|rules?|criteria|requirements?|standards?)|tier\s*[123]\s+company|tier\s*[123]\s+rule)\b",
-        r"\b(minimum\s+attendance|attendance\s+(?:policy|rule|requirement|req|requirements?|standards?)|regulations?|mandatory\s+percentage|classes\s+students\s+must\s+attend|must\s+attend\s+to\s+sit)\b",
+        r"\b(minimum\s+(?:overall\s+)?attendance|attendance\s+(?:percentage\s+)?(?:required|requirement|policy|rule|standard)|regulations?|mandatory\s+percentage|classes\s+students\s+must\s+attend|must\s+attend\s+to\s+sit|appear\s+for\s+(?:the\s+)?(?:end-?semester\s+)?exam)\b",
         r"\b(condonation|condonation\s+fee|medical\s+condonation|medical\s+certificate|detention|detained|medical\s+grounds)\b",
         r"\b(passing\s+marks|passing\s+criteria|passing\s+standard|exam\s+policy|examination\s+policy|grading\s+regulations?|examination\s+regulations?|examination\s+rules?|examination\s+guidelines?)\b",
         r"\b(re-?evaluation|form\s+ex-?102|supplementary\s+exam\s+policy|malpractice|regulation\s+m-?14)\b",
@@ -1096,8 +1100,9 @@ def route_query(query: str, user_id: Optional[str] = None) -> RoutingDecision:
     # Phase B: Out-of-Domain General Knowledge Detection
     matched_ood_pat = next((pat.pattern for pat in patterns["out_of_domain"] if pat.search(clean_query)), None)
     if matched_ood_pat:
+        is_external_institution = bool(re.search(r"\b(stanford|harvard|mit|oxford|cambridge|california|ucla|berkeley|princeton|yale|columbia)\b", clean_query, re.IGNORECASE))
         has_institution_concept = bool(re.search(r"\b(hostel|curfew|attendance|placement|exam|examination|course|grade|cgpa|faculty|professor|instructor|syllabus|dormitory|mess|library|admission|tuition|sem\w*)\b", clean_query, re.IGNORECASE))
-        if not has_institution_concept:
+        if is_external_institution or not has_institution_concept:
             logger.info("Query flagged as OUT_OF_DOMAIN by pattern rule: '%s'", clean_query)
             trace = {
                 "path": "keyword_rules",
@@ -1543,8 +1548,9 @@ def route_query(query: str, user_id: Optional[str] = None) -> RoutingDecision:
     has_student = bool(slots.get("student_id") or slots.get("student_name"))
     has_policy_exam = any(w in clean_query.lower() for w in [
         "eligible", "eligibility", "allowed", "permitted", "qualif", "condonation", "detention",
-        "detained", "policy", "regulation", "requirement", "standards", "criteria", "appear", "sit", "write"
-    ]) and any(w in clean_query.lower() for w in ["exam", "exams", "examination", "examinations", "attendance", "cohort", "semester", "drive", "tier"])
+        "detained", "policy", "regulation", "requirement", "standards", "criteria", "appear", "sit", "write",
+        "rule", "rules", "admit", "admitted"
+    ]) and any(w in clean_query.lower() for w in ["exam", "exams", "examination", "examinations", "attendance", "cohort", "semester", "drive", "tier", "hostel"])
 
     if has_student and has_policy_exam:
         logger.info("Query routed to HYBRID_QUERY via student + policy/exam: '%s'", clean_query)

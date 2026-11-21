@@ -77,9 +77,9 @@ paths:
 performance:
   deterministic_composer_enabled: true
   composer_llm_summary_enabled: false
-  max_document_chunks: 2
+  max_document_chunks: 3
   max_doc_token_budget: 800
-  document_num_predict: 220
+  document_num_predict: 350
   cache_enabled: true
   cache_max_size: 2048
   concurrency_limit: 1

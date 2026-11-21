@@ -101,13 +101,25 @@ Hardware configuration: Intel i5 CPU + NVIDIA GeForce RTX 3050 Laptop GPU (6.0 G
 Runs Ollama, FastAPI Backend, and Streamlit UI in isolated internal containers with strict memory limits (< 5.5 GB total):
 
 ```bash
-# Start all services with one single command
+# 1. Prepare environment configuration from template
+cp .env.example .env
+# (Ensure AUTH_SECRET_KEY is configured with at least 32 characters in .env)
+
+# 2. Start all services with one single command
 docker compose up -d
 ```
-- Streamlit UI: `http://127.0.0.1:8501`
-- Backend API Docs: `http://127.0.0.1:8000/docs`
-- Healthcheck Endpoint: `http://127.0.0.1:8000/api/v1/health`
-- Warm-Up Readiness Endpoint: `http://127.0.0.1:8000/api/v1/ready`
+- **Streamlit UI**: `http://127.0.0.1:8501`
+- **Backend API Docs**: `http://127.0.0.1:8000/docs`
+- **Healthcheck Endpoint**: `http://127.0.0.1:8000/api/v1/health`
+- **Warm-Up Readiness Endpoint**: `http://127.0.0.1:8000/api/v1/ready`
+- **Ask Query Endpoint**: `POST http://127.0.0.1:8000/api/v1/ask`
+
+#### Offline Model Restoration
+When deploying on an air-gapped host where Ollama models have not been pre-loaded into Docker volumes:
+```bash
+# Create and register the custom institution-qa model from local weights and Modelfile:
+docker compose exec ollama ollama create institution-qa -f /app/models/Modelfile
+```
 
 > [!IMPORTANT]
 > **Warm-Up Readiness for Evaluation Harnesses & Demos**:
@@ -633,6 +645,8 @@ Full breakdown, confusion matrices, and ablation analysis are documented in [`do
 | **`Vectorstore empty / 0 chunks retrieved`** | Ingestion has not been executed on the host. | Run `python scripts/ingest.py` or execute `scripts/first_run.ps1` / `.sh`. |
 | **`Out of Memory (OOM) / Process Killed`** | Host RAM is constrained below 6.0 GB. | Set `HARDWARE_PROFILE=low_ram` in `.env` to enforce 2,048 context window, reduced batch size, and 1 concurrent worker. |
 | **`OperationalError: attempt to write a readonly database`** | A query attempted DDL/UPDATE mutations. | Expected security behavior: `institution.db` is strictly read-only (`mode=ro`). Data updates must be performed via administrative DB migration scripts. |
+| **`InsecureConfigurationError: AUTH_SECRET_KEY is required`** | Production startup fail-safe triggered because AUTH_SECRET_KEY is unset or < 32 characters. | Set `AUTH_SECRET_KEY` in `.env` to a strong 32+ character random string, or set `APP_ENV=development` for local testing. |
+| **`Host Port 8000 Unreachable in Docker`** | Host port binding was missing or bound to another process. | Check `docker-compose.yml` has `ports: - "${BACKEND_PORT:-8000}:8000"` and verify port is free on host. |
 
 ---
 

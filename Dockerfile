@@ -10,7 +10,7 @@
 # ------------------------------------------------------------------------------
 # Stage 1: Dependency Builder
 # ------------------------------------------------------------------------------
-FROM python:3.11-slim AS builder
+FROM python:3.11.8-slim AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -30,22 +30,29 @@ RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 COPY requirements.txt .
+COPY docker/constraints.txt ./constraints.txt
 COPY wheels* ./wheels/
 
-# Install dependencies strictly offline using vendored wheels with --no-index when available
+# Install lightweight CPU-only PyTorch first (satisfies sentence-transformers requirement,
+# eliminating >2.5 GB of CUDA and NVIDIA runtime packages for a 186 MB CPU wheel)
+RUN pip install --no-cache-dir --default-timeout=120 --retries=5 \
+    torch==2.2.2+cpu \
+    --extra-index-url https://download.pytorch.org/whl/cpu
+
+# Install dependencies: offline from vendored wheels if present, otherwise with constraints
 RUN if [ -d "wheels" ] && [ -n "$(ls -A wheels 2>/dev/null)" ]; then \
         echo "Installing offline from vendored wheels..." && \
-        pip install --no-cache-dir --no-index --find-links=wheels -r requirements.txt; \
+        pip install --no-cache-dir --no-index --find-links=wheels -c constraints.txt -r requirements.txt; \
     else \
-        echo "Installing pinned dependencies via pip cache..." && \
-        pip install --no-cache-dir -r requirements.txt; \
+        echo "Installing pinned dependencies with constraints..." && \
+        pip install --no-cache-dir --default-timeout=120 --retries=5 -c constraints.txt -r requirements.txt; \
     fi
 
 
 # ------------------------------------------------------------------------------
 # Stage 2: Runtime Base (Slim, Non-Root User, Security Hardened)
 # ------------------------------------------------------------------------------
-FROM python:3.11-slim AS runtime-base
+FROM python:3.11.8-slim AS runtime-base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -75,6 +82,9 @@ RUN mkdir -p /app/data/database /app/data/documents /app/vectorstore /app/models
 
 # Copy application source code with non-root ownership
 COPY --chown=appuser:appuser . /app
+
+# Switch to non-root user before seeding database so runtime files have correct ownership
+USER appuser
 
 # Initialize database to pre-seed schema & views
 RUN python -m app.database.init_db

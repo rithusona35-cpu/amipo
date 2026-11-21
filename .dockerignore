@@ -1,0 +1,59 @@
+# ==============================================================================
+# Docker Build Ignore Configuration for AMIPO
+# Prevents large checkpoints, test caches, and secrets from entering build context
+# ==============================================================================
+
+# Version control
+.git/
+.gitignore
+
+# Virtual environments & Python bytecode
+venv/
+.venv/
+.venv*/
+.venv-train/
+training/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Testing & coverage artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.benchmarks/
+
+# Large model artifacts (mounted via volume ./models:/app/models at runtime)
+models/hf/
+models/cpu_candidates/*.gguf
+models/training/
+!models/all-MiniLM-L6-v2/
+!models/Modelfile*
+
+# Build, dist, temporary, and scratch files
+build/
+dist/
+*.egg-info/
+logs/
+tmp/
+temp/
+scratch/
+scratch_*.py
+corpus.jsonl
+
+# Documentation & test reports (not needed inside runtime containers)
+docs/
+evaluation/runs/
+evaluation/temp/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key

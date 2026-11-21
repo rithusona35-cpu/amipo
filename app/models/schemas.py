@@ -196,3 +196,48 @@ class IngestionStatusResponse(BaseModel):
     files: List[dict] = Field(default_factory=list)
     errors: List[str] = Field(default_factory=list)
 
+
+class ExcelSheetPreview(BaseModel):
+    """Preview metadata for a single worksheet in an uploaded workbook."""
+    sheet_name: str = Field(...)
+    total_rows: int = Field(...)
+    valid_rows: int = Field(...)
+    recognized_columns: List[str] = Field(default_factory=list)
+    unmapped_columns: List[str] = Field(default_factory=list)
+    sample_records: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class ExcelPreviewResponse(BaseModel):
+    """Workbook-level preview before committing to the institutional database."""
+    batch_id: str = Field(...)
+    filename: str = Field(...)
+    file_sha256: str = Field(...)
+    file_size_bytes: int = Field(...)
+    total_sheets: int = Field(...)
+    sheets: List[ExcelSheetPreview] = Field(default_factory=list)
+    total_rows_read: int = Field(...)
+    valid_rows_count: int = Field(...)
+    duplicate_rows_count: int = Field(...)
+    rejected_rows_count: int = Field(...)
+    row_errors: List[Dict[str, Any]] = Field(default_factory=list)
+    duplicate_details: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class ExcelCommitRequest(BaseModel):
+    """Parameters for committing a previewed Excel workbook."""
+    update_policy: str = Field(default="skip", description="'skip', 'update', or 'reject_all'")
+
+
+class ExcelCommitResponse(BaseModel):
+    """Outcome of committing an Excel nominal-roll workbook."""
+    status: str = Field(...)
+    batch_id: str = Field(...)
+    filename: str = Field(...)
+    file_sha256: str = Field(...)
+    total_sheets: int = Field(...)
+    total_rows_read: int = Field(...)
+    rows_inserted: int = Field(...)
+    rows_updated: int = Field(...)
+    rows_skipped: int = Field(...)
+    rows_rejected: int = Field(...)
+    update_policy: str = Field(...)

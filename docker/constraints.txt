@@ -1,0 +1,8 @@
+# Constraints to prevent pip resolver backtracking during Docker build
+opentelemetry-api==1.22.0
+opentelemetry-sdk==1.22.0
+opentelemetry-exporter-otlp-proto-grpc==1.22.0
+opentelemetry-instrumentation-fastapi==0.43b0
+opentelemetry-instrumentation==0.43b0
+opentelemetry-proto==1.22.0
+opentelemetry-semantic-conventions==0.43b0

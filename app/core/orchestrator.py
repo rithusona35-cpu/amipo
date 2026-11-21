@@ -422,7 +422,7 @@ def default_sql_executor(
     # STEP ALIGN Requirement 4: Admission requirements vs nominal roll statistics
     is_admission_req = bool(re.search(r"\b(requirements?|documents?|qualifications?|eligibilit(?:y|ies)|procedure|how\s+to\s+apply|criteria|needed\s+to\s+join|rules?\s+for\s+admission)\b", clean_q))
     if not is_admission_req and any(w in clean_q for w in ["nominal roll", "how many admitted", "cutoff", "cut-off", "seat quota", "seat type", "hosteller", "day scholar", "allotted category", "admitted students", "admission statistics", "admission counts", "first year intake", "branches available for first year", "branches available for 1st year", "branches available"]):
-        branch_matches = [b for b in ["mech", "eee", "ece", "cse", "it", "eie", "bme", "aero", "civil", "r&a", "ai&ds", "mtech cse", "computer science", "mechanical", "electrical", "biomedical", "aeronautical", "electronics"] if b in clean_q]
+        branch_matches = [b for b in ["mech", "eee", "ece", "cse", "it", "eie", "bme", "aero", "civil", "r&a", "ai&ds", "mtech cse", "computer science", "mechanical", "electrical", "biomedical", "aeronautical", "electronics"] if re.search(r"\b" + re.escape(b) + r"\b", clean_q)]
         matched_branch = slots.get("branch") or slots.get("target_branch") or (branch_matches[0] if branch_matches else None)
         if matched_branch and str(matched_branch).lower() == "electronics":
             matched_branch = "ECE"
@@ -682,6 +682,16 @@ def _finalize_response(
     """Attaches per-stage timings, enforces contract invariants, and attaches canonical refusal reason."""
     # STEP CONTRACT 2 & 3: sources at most 5, ordered by relevance, deduplicated, verbatim snippet <= 300
     if resp.sources:
+        # Prioritize sources explicitly cited in the answer text so they are never truncated
+        if resp.answer:
+            cited_in_ans = set(re.findall(r"\[([a-zA-Z0-9_\-:]+)\]", resp.answer))
+            if cited_in_ans:
+                cited_lower = {c.lower() for c in cited_in_ans}
+                resp.sources = sorted(
+                    resp.sources,
+                    key=lambda s: 0 if (s.record_id.lower() in cited_lower or any(c in s.record_id.lower() or s.record_id.lower() in c for c in cited_lower)) else 1
+                )
+
         seen_rids = set()
         deduped_srcs = []
         has_doc = False

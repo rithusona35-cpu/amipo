@@ -1,0 +1,26 @@
+{
+  "cold_start_lat_ms": 884.26,
+  "sql_p50_ms": 22.82,
+  "sql_p95_ms": 148.79,
+  "sql_p99_ms": 399.27,
+  "rag_p50_ms": 2999.54,
+  "rag_p95_ms": 8147.67,
+  "memory_breakdown": {
+    "python_process_pid": 9356,
+    "python_process_rss_mb": 586.58,
+    "ollama_processes": [
+      {
+        "pid": 17632,
+        "name": "ollama.exe",
+        "rss_mb": 202.95
+      },
+      {
+        "pid": 28312,
+        "name": "ollama.exe",
+        "rss_mb": 875.29
+      }
+    ],
+    "ollama_total_rss_mb": 1078.25,
+    "combined_stack_rss_mb": 1664.82
+  }
+}
