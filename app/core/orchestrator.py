@@ -59,6 +59,16 @@ from app.database.query_templates import (
     query_list_departments,
     query_count_courses,
     query_list_courses,
+    query_imported_nominal_department_counts,
+    query_imported_nominal_total_strength,
+    query_imported_nominal_cgpa_filter,
+    query_imported_nominal_attendance_filter,
+    query_imported_nominal_year_department_matrix,
+    query_imported_nominal_library_dues,
+    query_imported_nominal_lab_clearance,
+    query_imported_nominal_placement_eligibility,
+    query_imported_nominal_avg_cgpa_by_dept,
+    query_imported_nominal_hosteller_day_scholar,
 )
 from app.grounding.confidence import compute_confidence_score
 from app.grounding.validator import ValidationResult, validate_grounding
@@ -212,6 +222,49 @@ def default_sql_executor(
     if re.search(r"\b(list\s+(?:all\s+)?courses?|names?\s+of\s+(?:all\s+)?courses?|what\s+courses?|which\s+courses?|courses?\s+offered|all\s+courses?)\b", clean_q) and not any(w in clean_q for w in ["student", "students", "schedule", "timetable", "class timing"]):
         return query_list_courses(user_context=user_context)
 
+    # 0. Check for explicit not-found student resolution (Defect F repair)
+    from app.core.entities import ResolutionStatus
+    stu_res = slots.get("student_resolution")
+    if stu_res and getattr(stu_res, "status", None) == ResolutionStatus.NOT_FOUND:
+        target_sid = slots.get("student_id") or getattr(stu_res, "raw_query", "specified student")
+        return QueryResult(
+            template_name="student_not_found",
+            sql_executed="-- student ID not found in institutional database",
+            parameters=(),
+            columns=["status"],
+            rows=[],
+            row_count=0,
+            metadata={"student_id": target_sid},
+            custom_citations=[{"record_id": "db:students", "snippet": f"Student ID '{target_sid}' was not found in institutional databases."}],
+        )
+
+    # 0a. Check for explicit not-found company resolution
+    comp_res = slots.get("company_resolution")
+    if comp_res and getattr(comp_res, "status", None) == ResolutionStatus.NOT_FOUND:
+        target_comp = slots.get("company_name") or getattr(comp_res, "raw_query", "specified company")
+        return QueryResult(
+            template_name="company_not_found",
+            sql_executed="-- company not found in institutional database",
+            parameters=(),
+            columns=["status"],
+            rows=[],
+            row_count=0,
+            metadata={"company_name": target_comp},
+            custom_citations=[{"record_id": "db:companies", "snippet": f"Company '{target_comp}' was not found in institutional recruitment records."}],
+        )
+
+    # 0b. Standalone company minimum CGPA requirements inquiry (Defect C repair)
+    if any(w in clean_q for w in ["minimum cgpa", "min cgpa", "cgpa requirement", "cgpa requirements", "cgpa required", "cgpa cutoff"]) and any(w in clean_q for w in ["each company", "every company", "all companies", "by company", "per company", "companies"]):
+        from app.database.query_templates import query_company_cgpa_requirements
+        return query_company_cgpa_requirements(user_context=user_context)
+
+    # 0c. Generic placement criterion eligibility (e.g. "company requiring an 8.0 CGPA") (Defect G repair)
+    if any(w in clean_q for w in ["eligible", "eligibility"]) and any(w in clean_q for w in ["company", "companies", "placement", "placements"]) and not company_name and slots.get("cgpa_threshold"):
+        from app.database.query_templates import query_students_by_cgpa_criterion
+        c_thresh = float(slots.get("cgpa_threshold", 8.0))
+        c_op = slots.get("cgpa_operator", ">=")
+        return query_students_by_cgpa_criterion(threshold=c_thresh, operator=c_op, user_context=user_context)
+
     # 1. Company eligibility check for specific student
     if student_id and company_name:
         return query_company_eligibility_check(student_id, company_name, user_context=user_context)
@@ -272,14 +325,98 @@ def default_sql_executor(
             skills_inventory = target_skills
         return query_student_skill_gap(student_id, skills_inventory, user_context=user_context)
 
-    # 6. Student attendance or condonation inquiry
-    if student_id and any(w in clean_q for w in ["attendance", "condonation", "detention", "classes", "absent"]):
+    # 6. Student attendance, condonation, or exam eligibility inquiry
+    is_exam_eligibility_query = bool(
+        re.search(r"\b(eligible|eligibility|allowed|permitted|qualif(?:y|ies)|appear|sit|write|take|can)\b", clean_q)
+        and re.search(r"\b(exams?|examinations?|end-?sem(?:ester)?|finals?|semester\s+exams?)\b", clean_q)
+        and not any(w in clean_q for w in ["placement", "placements", "company", "companies", "recruit", "recruitment", "job", "drive", "package"])
+    )
+    is_cohort_policy_query = bool(
+        "cohort" in clean_q
+        and any(w in clean_q for w in ["policy", "regulation", "eligible", "eligibility", "rule", "standard"])
+        and not any(w in clean_q for w in ["placement", "placements", "company", "companies", "recruit", "recruitment", "job", "drive", "package"])
+    )
+    is_attendance_keyword = any(w in clean_q for w in ["attendance", "condonation", "detention", "detained", "classes", "absent", "shortage"])
+    if student_id and (is_attendance_keyword or is_exam_eligibility_query or is_cohort_policy_query):
         return query_student_attendance(student_id, user_context=user_context)
 
-    # 7. Overall attendance threshold across students or dump attendance records
-    if "attendance" in clean_q and not any(w in clean_q for w in ["how many", "count", "between", "top", "rank"]) and ("below" in clean_q or "less" in clean_q or "<" in clean_q or "shortage" in clean_q or "all student" in clean_q or "dump" in clean_q or ("across" in clean_q and "courses" not in clean_q)):
+    # 7. Overall attendance threshold across students or dump attendance records (Defect A repair)
+    if "attendance" in clean_q and not any(w in clean_q for w in ["how many", "count", "between", "top", "rank", "imported", "nominal roll", "2026-2027", "2026–2027", "ay 2026"]) and ("below" in clean_q or "less" in clean_q or "<" in clean_q or "shortage" in clean_q or "all student" in clean_q or "dump" in clean_q or ("across" in clean_q and "courses" not in clean_q)):
         thresh = float(slots.get("percentage_threshold", 100.0 if ("dump" in clean_q or "all student" in clean_q) else 75.0))
-        return query_students_by_attendance_threshold(threshold=thresh, operator="<=", user_context=user_context)
+        op = slots.get("percentage_operator", "<" if ("below" in clean_q or "less" in clean_q or "<" in clean_q) else "<=")
+        dedup = bool(re.search(r"\b(students?|who|names?|roster)\b", clean_q) and not re.search(r"\b(course|courses|subject|subjects|records?)\b", clean_q))
+        return query_students_by_attendance_threshold(threshold=thresh, operator=op, deduplicate_students=dedup, user_context=user_context)
+
+    # -------------------------------------------------------------------------
+    # 7b. Phase 4: Imported Nominal Roll Inquiries (AY 2026-2027 Cohorts)
+    # -------------------------------------------------------------------------
+    is_imported_scope = any(w in clean_q for w in [
+        "imported", "nominal roll", "2026-2027", "2026–2027", "ay 2026", "all cohorts",
+        "across cohorts", "across all cohorts", "all 4 years", "four years", "all four years"
+    ])
+
+    # 1. Library dues inquiry
+    if any(w in clean_q for w in ["library due", "library dues", "unpaid dues", "pending dues"]):
+        has_due = not any(w in clean_q for w in ["no due", "no dues", "cleared", "without dues"])
+        return query_imported_nominal_library_dues(has_dues=has_due, user_context=user_context)
+
+    # 2. Lab clearance inquiry
+    if any(w in clean_q for w in ["lab clearance", "laboratory clearance", "lab dues"]):
+        status_filter = "Pending" if any(w in clean_q for w in ["pending", "not cleared", "incomplete", "unapproved"]) else None
+        return query_imported_nominal_lab_clearance(status_filter=status_filter, user_context=user_context)
+
+    # 3. Hosteller vs Day Scholar breakdown across imported students
+    if any(w in clean_q for w in ["hosteller", "hostellers", "day scholar", "day scholars", "hostel vs day", "residence breakdown"]):
+        return query_imported_nominal_hosteller_day_scholar(user_context=user_context)
+
+    # 4. Placement eligibility status (conditionally eligible, not eligible, etc.)
+    if any(w in clean_q for w in ["conditionally eligible", "conditional eligibility"]) or (
+        is_imported_scope and any(w in clean_q for w in ["placement eligibility", "placement status", "eligible for placement"])
+    ):
+        status_kw = "Conditionally Eligible" if "conditional" in clean_q else "Eligible"
+        return query_imported_nominal_placement_eligibility(status_keyword=status_kw, user_context=user_context)
+
+    # 5. Department x Year Matrix
+    if (
+        any(w in clean_q for w in ["matrix", "table", "breakdown", "department-wise", "department wise", "each year", "for each year", "per year"])
+        or is_imported_scope
+    ) and (
+        ("department" in clean_q or "branch" in clean_q) and ("year" in clean_q or "batch" in clean_q)
+    ) and any(w in clean_q for w in ["count", "strength", "number", "student"]):
+        return query_imported_nominal_year_department_matrix(user_context=user_context)
+
+    # 6. Average CGPA across departments in imported cohorts
+    if any(w in clean_q for w in ["average cgpa", "avg cgpa", "mean cgpa"]) and (
+        is_imported_scope or any(w in clean_q for w in ["across department", "across departments", "by department", "compare", "comparison"])
+    ):
+        return query_imported_nominal_avg_cgpa_by_dept(user_context=user_context)
+
+    # 7. Total strength across imported cohorts
+    if is_imported_scope and any(w in clean_q for w in [
+        "total student strength", "total strength", "overall strength", "total students", "total student count",
+        "how many students across", "how many students in total", "student count across all"
+    ]) and not any(w in clean_q for w in ["department", "branch", "cgpa", "attendance"]):
+        return query_imported_nominal_total_strength(user_context=user_context)
+
+    # 8. Department counts across imported cohorts
+    if is_imported_scope and ("department" in clean_q or "branch" in clean_q) and any(w in clean_q for w in [
+        "student count", "how many students", "count", "strength", "number of students", "breakdown"
+    ]) and not ("cgpa" in clean_q or "attendance" in clean_q or "year" in clean_q):
+        return query_imported_nominal_department_counts(user_context=user_context)
+
+    # 9. Attendance filter in imported records
+    if is_imported_scope and any(w in clean_q for w in ["attendance", "present", "absent", "%"]) and not student_id:
+        m_pct = re.search(r"(\d+(?:\.\d+)?)\s*%", clean_q)
+        thresh = float(m_pct.group(1)) if m_pct else 75.0
+        op = "<" if any(w in clean_q for w in ["below", "less", "under", "<", "shortage"]) else ">="
+        return query_imported_nominal_attendance_filter(threshold=thresh, operator=op, user_context=user_context)
+
+    # 10. CGPA filter in imported records
+    if is_imported_scope and any(w in clean_q for w in ["cgpa", "gpa"]) and not student_id:
+        m_cgpa = re.search(r"\b(\d+(?:\.\d+)?)\b", clean_q)
+        thresh = float(slots.get("cgpa_threshold", 8.5)) if slots.get("cgpa_threshold") else 8.5
+        op = ">" if any(w in clean_q for w in ["above", "greater", "more", ">", "exceeding"]) else "<="
+        return query_imported_nominal_cgpa_filter(threshold=thresh, operator=op, user_context=user_context)
 
     # 8. First year admitted students & nominal roll inquiries
     # STEP ALIGN Requirement 4: Admission requirements vs nominal roll statistics
@@ -433,20 +570,46 @@ def default_sql_executor(
             fn = "mean"
         return query_student_aggregates(metric=metric, agg_func=fn, department=dept, user_context=user_context)
 
-    # 15. Student listing / boolean filtering
+    # Multi-condition: CGPA + attendance (Defect E repair)
+    if "cgpa" in clean_q and "attendance" in clean_q:
+        from app.database.query_templates import query_students_by_multi_criteria
+        c_val = slots.get("cgpa_threshold")
+        c_op = slots.get("cgpa_operator", ">=" if ("at least" in clean_q or ">=" in clean_q) else (">" if ("above" in clean_q or "greater" in clean_q) else ">="))
+        a_val = slots.get("percentage_threshold")
+        a_op = slots.get("percentage_operator", ">=" if ("at least" in clean_q or ">=" in clean_q) else (">" if ("above" in clean_q or "greater" in clean_q) else ">="))
+        return query_students_by_multi_criteria(
+            cgpa_threshold=c_val,
+            cgpa_operator=c_op,
+            attendance_threshold=a_val,
+            attendance_operator=a_op,
+            department=dept,
+            user_context=user_context,
+        )
+
+    # 15. Student listing / boolean filtering (Defect D repair)
     is_list = (
         any(w in clean_q for w in [
             "list all students", "which students", "who are the students", "provide the list of students",
             "student roster", "who belongs", "find students", "who qualifies", "who never failed", "filter for cgpa",
             "top students", "highest cgpa", "rank students", "ranking"
         ])
-        or ("cgpa" in clean_q and any(w in clean_q for w in ["threshold", "greater", "above", ">", "all students", "across", "list all", "at least", "score", "top", "highest"]))
+        or ("cgpa" in clean_q and any(w in clean_q for w in ["threshold", "greater", "above", ">", "all students", "across", "list all", "at least", "score", "top", "highest", "exactly", "equal", "equals", "precisely", "==", "="]))
     )
     if is_list:
-        m_cgpa = re.search(r"cgpa\s*(?:of|above|greater\s+than|more\s+than|higher\s+than|exceeding|>=|>|\bat\s+least|at\s+least\s+a\s+cgpa\s+of)?\s*(\d+(?:\.\d+)?)", clean_q)
-        min_c = float(m_cgpa.group(1)) if (m_cgpa and m_cgpa.group(1)) else 0.0
+        min_c = slots.get("cgpa_threshold", 0.0)
+        op = slots.get("cgpa_operator")
+        if not op:
+            if any(w in clean_q for w in ["exactly", "precisely", "equal to", "equals", "=="]):
+                op = "="
+            elif any(w in clean_q for w in ["strictly greater", "greater than", "higher than", "more than", "above", "exceeding", "> "]) and "equal" not in clean_q:
+                op = ">"
+            elif any(w in clean_q for w in ["strictly less", "less than", "lower than", "below", "< "]):
+                op = "<"
+            elif any(w in clean_q for w in ["at most", "<="]):
+                op = "<="
+            else:
+                op = ">="
         require_no_arr = any(w in clean_q for w in ["no arrears", "zero arrears", "zero standing arrears", "never failed", "0 arrears"])
-        op = ">" if any(w in clean_q for w in ["greater than", "strictly greater", "higher than", "> "]) and "equal" not in clean_q else ">="
         return query_students_by_cgpa_threshold(
             threshold=min_c,
             operator=op,
@@ -565,9 +728,11 @@ def _finalize_response(
             if has_doc and has_db:
                 resp.query_type = "HYBRID_QUERY"
             elif has_doc and not has_db:
-                resp.query_type = "DOCUMENT_QUERY"
+                if resp.query_type not in ("HYBRID_QUERY", "ELIGIBILITY_CHECK"):
+                    resp.query_type = "DOCUMENT_QUERY"
             elif has_db and not has_doc:
-                resp.query_type = "DATABASE_QUERY" 
+                if resp.query_type not in ("HYBRID_QUERY", "ELIGIBILITY_CHECK"):
+                    resp.query_type = "DATABASE_QUERY"
     else:
         # STEP CONTRACT 3: Never show high confidence without sources. Refusals, clarifications, greetings: 0.0 and sources []
         resp.sources = []
@@ -693,10 +858,10 @@ def _answer_question_pipeline(
     if is_non_eng:
         logger.info("[%s] Non-English input detected: %s", req_id, non_eng_reason)
 
-    # Step F7: Intercept Database Modification Attempts (Read-Only Guarantee)
-    from app.core.privacy import is_data_modification_attempt, READONLY_MUTATION_MESSAGE
-    if is_data_modification_attempt(question):
-        logger.info("[%s] Mutation attempt intercepted: '%s'", req_id, question)
+    # Step F7: Intercept Database Modification and SQL Injection Attempts (Read-Only Guarantee)
+    from app.core.privacy import is_data_modification_attempt, is_sql_injection_attempt, mask_text, READONLY_MUTATION_MESSAGE
+    if is_data_modification_attempt(question) or is_sql_injection_attempt(question):
+        logger.warning("[%s] Security event intercepted (mutation/injection): '%s'", req_id, mask_text(question))
         resp = AskResponse(
             answer=READONLY_MUTATION_MESSAGE,
             sources=[],
@@ -798,9 +963,9 @@ def _answer_question_pipeline(
                 conv_res.resolution_method,
             )
 
-        # Step F7: Intercept mutation attempts in rewritten questions
-        if is_data_modification_attempt(effective_question):
-            logger.info("[%s] Rewritten mutation attempt intercepted: '%s'", req_id, effective_question)
+        # Step F7: Intercept mutation and SQL injection attempts in rewritten questions
+        if is_data_modification_attempt(effective_question) or is_sql_injection_attempt(effective_question):
+            logger.warning("[%s] Rewritten security event intercepted: '%s'", req_id, mask_text(effective_question))
             resp = AskResponse(
                 answer=READONLY_MUTATION_MESSAGE,
                 sources=[],
@@ -1320,13 +1485,27 @@ def _answer_question_pipeline(
                             return _finalize_response(resp, t_start, timings, refusal_reason="needs_clarification")
                     elif entity_res.status == ResolutionStatus.NOT_FOUND:
                         logger.info("[%s] Entity '%s' is NOT_FOUND in institutional data.", req_id, entity_res.raw_query)
-                        resp = AskResponse(
-                            answer="I could not find sufficient information in the available institutional data.",
-                            sources=[],
-                            confidence=0.0,
-                            query_type=decision.query_type.value,
-                        )
-                        return _finalize_response(resp, t_start, timings, refusal_reason="no_evidence")
+                        from app.core.entities import EntityType
+                        if entity_res.entity_type == EntityType.STUDENT:
+                            target_sid = entity_res.raw_query
+                            not_found_ans = f"No student record found with ID '{target_sid}' in institutional databases [db:students]. Verified active student IDs range from STU001 through STU016."
+                            resp = AskResponse(
+                                answer=not_found_ans,
+                                sources=[SourceCitation(record_id="db:students", snippet=f"Student ID '{target_sid}' was not found in institutional databases.", document_type="database")],
+                                confidence=0.0,
+                                query_type=decision.query_type.value,
+                            )
+                            return _finalize_response(resp, t_start, timings, refusal_reason="no_evidence")
+                        elif entity_res.entity_type == EntityType.COMPANY:
+                            target_comp = entity_res.raw_query
+                            not_found_ans = f"Company '{target_comp}' is not a recognized recruiting company in institutional records [db:companies]. Verified active recruiting companies are: TechNova Systems, CoreMech Dynamics, QuantFin Analytics, and Apex Innovations."
+                            resp = AskResponse(
+                                answer=not_found_ans,
+                                sources=[SourceCitation(record_id="db:companies", snippet=f"Company '{target_comp}' was not found in institutional recruitment records.", document_type="database")],
+                                confidence=0.0,
+                                query_type=decision.query_type.value,
+                            )
+                            return _finalize_response(resp, t_start, timings, refusal_reason="no_evidence")
 
         # ---------------------------------------------------------------------
         # Step 2: Short-circuit for UNSUPPORTED_QUERY (LLM is NEVER called)
@@ -1413,6 +1592,11 @@ def _answer_question_pipeline(
                         resp = AskResponse(answer=ans, sources=[], confidence=0.0, query_type="DATABASE_QUERY", intent="ELIGIBILITY_CHECK")
                         return _finalize_response(resp, t_start, timings, refusal_reason="needs_clarification")
                     if not p_comp_id and not p_role_id:
+                        cand_comp = p_slots.get("company_name") or (p_slots.get("company_resolution").raw_query if p_slots.get("company_resolution") else None)
+                        if cand_comp:
+                            ans = f"Company '{cand_comp}' is not a recognized recruiting company in institutional records [db:companies]. Verified active recruiting companies are: TechNova Systems, CoreMech Dynamics, QuantFin Analytics, and Apex Innovations."
+                            resp = AskResponse(answer=ans, sources=[SourceCitation(record_id="db:companies", snippet=f"Company '{cand_comp}' not found in recruiting companies.", document_type="database")], confidence=0.0, query_type="DATABASE_QUERY", intent="ELIGIBILITY_CHECK")
+                            return _finalize_response(resp, t_start, timings, refusal_reason="entity_not_found")
                         ans = "Please specify a company (e.g. TechNova Systems) or role to check eligibility."
                         resp = AskResponse(answer=ans, sources=[], confidence=0.0, query_type="DATABASE_QUERY", intent="ELIGIBILITY_CHECK")
                         return _finalize_response(resp, t_start, timings, refusal_reason="needs_clarification")
@@ -1512,7 +1696,7 @@ def _answer_question_pipeline(
         t_ret_0 = time.perf_counter()
         if decision.query_type in (QueryType.DOCUMENT_QUERY, QueryType.HYBRID_QUERY):
             try:
-                raw_chunks = retriever_fn(effective_question, max(5, settings.retrieval_k))
+                raw_chunks = retriever_fn(effective_question, max(8, settings.retrieval_k))
                 document_chunks = raw_chunks if raw_chunks else []
                 timings["vector_search_ms"] = float(getattr(raw_chunks, "vector_search_ms", 0.0))
                 timings["keyword_search_ms"] = float(getattr(raw_chunks, "keyword_search_ms", 0.0))
@@ -1665,7 +1849,11 @@ def _answer_question_pipeline(
                         llm_client is None
                         and decision.query_type == QueryType.HYBRID_QUERY
                         and sql_result.template_name == "student_attendance"
-                        and any(w in q_lower for w in ["condonation", "detention", "detained", "attendance requirement", "eligible to write", "appear for exam", "exam"])
+                        and any(w in q_lower for w in [
+                            "attendance", "condonation", "detention", "detained", "eligible", "eligibility",
+                            "appear", "write", "sit", "take", "exam", "exams", "examination", "examinations",
+                            "policy", "cohort", "classes", "absent", "shortage", "allowed", "permitted", "qualify", "requirement"
+                        ])
                     )
 
                     if settings.deterministic_composer_enabled and (
@@ -1680,13 +1868,15 @@ def _answer_question_pipeline(
                             sql_result,
                             effective_question,
                             interpretation_note=decision.extracted_slots.get("interpretation_note"),
+                            document_chunks=document_chunks,
                         )
                         if (is_hybrid_placement_policy or is_hybrid_attendance_condonation) and document_chunks:
                             top_doc = document_chunks[0]
                             doc_rec_id = getattr(top_doc, "record_id", None) or getattr(top_doc, "chunk_id", None) or f"{top_doc.document_id}:{top_doc.chunk_id}"
                             doc_snippet = getattr(top_doc, "text", "")[:280]
-                            comp_ans = f"{comp_ans} [{doc_rec_id}]"
-                            comp_cites.append(SourceCitation(record_id=doc_rec_id, snippet=doc_snippet, document_type="document"))
+                            if f"[{doc_rec_id}]" not in comp_ans and not any(c.record_id == doc_rec_id for c in comp_cites):
+                                comp_ans = f"{comp_ans} [{doc_rec_id}]"
+                                comp_cites.append(SourceCitation(record_id=doc_rec_id, snippet=doc_snippet, document_type="document"))
 
                             sid = decision.extracted_slots.get("student_id")
                             if sid:

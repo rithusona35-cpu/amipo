@@ -159,7 +159,7 @@ def test_fault_injection_20_concurrent_requests(client):
     def send_one(item):
         q, q_type = item
         t0 = time.time()
-        res = client.post("/api/v1/ask", json={"question": q, "user_id": "test_concurrency_user"})
+        res = client.post("/api/v1/ask", json={"question": q, "user_id": "staff_user"})
         elapsed = time.time() - t0
         return {
             "question": q,
