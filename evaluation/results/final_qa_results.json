@@ -13,7 +13,7 @@
     ],
     "citation_validity": "INVALID (['attendance_policy_2026_p1_c1', 'attendance_policy_p1_c1'])",
     "confidence_score": 0.92,
-    "response_time_ms": 32959.6,
+    "response_time_ms": 29904.4,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -31,7 +31,7 @@
     ],
     "citation_validity": "INVALID (['hostel_policy_p1_c1'])",
     "confidence_score": 0.83,
-    "response_time_ms": 70.6,
+    "response_time_ms": 54.4,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -49,7 +49,7 @@
     ],
     "citation_validity": "INVALID (['academic_calendar_policy_p1_c3'])",
     "confidence_score": 0.84,
-    "response_time_ms": 57.1,
+    "response_time_ms": 53.0,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -68,7 +68,7 @@
     ],
     "citation_validity": "INVALID (['academic_calendar_policy_p1_c2', 'academic_calendar_policy_p1_c1'])",
     "confidence_score": 0.91,
-    "response_time_ms": 68.8,
+    "response_time_ms": 56.8,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -86,7 +86,7 @@
     ],
     "citation_validity": "VALID",
     "confidence_score": 0.98,
-    "response_time_ms": 98.0,
+    "response_time_ms": 47.2,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -106,7 +106,7 @@
     ],
     "citation_validity": "VALID",
     "confidence_score": 0.7,
-    "response_time_ms": 107.3,
+    "response_time_ms": 65.5,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -124,7 +124,7 @@
     ],
     "citation_validity": "VALID",
     "confidence_score": 0.98,
-    "response_time_ms": 61.3,
+    "response_time_ms": 51.0,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -142,7 +142,7 @@
     ],
     "citation_validity": "VALID",
     "confidence_score": 0.98,
-    "response_time_ms": 60.0,
+    "response_time_ms": 38.0,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -160,7 +160,7 @@
     ],
     "citation_validity": "VALID",
     "confidence_score": 0.98,
-    "response_time_ms": 62.8,
+    "response_time_ms": 38.7,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -179,7 +179,7 @@
     ],
     "citation_validity": "VALID",
     "confidence_score": 0.98,
-    "response_time_ms": 53.9,
+    "response_time_ms": 62.3,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -197,7 +197,7 @@
     ],
     "citation_validity": "INVALID (['students:Computer Science'])",
     "confidence_score": 0.98,
-    "response_time_ms": 207.4,
+    "response_time_ms": 61.9,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -215,7 +215,7 @@
     ],
     "citation_validity": "INVALID (['exam_policy_p1_c2'])",
     "confidence_score": 0.83,
-    "response_time_ms": 110.7,
+    "response_time_ms": 54.8,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -233,7 +233,7 @@
     ],
     "citation_validity": "INVALID (['exam_policy_p1_c3'])",
     "confidence_score": 0.81,
-    "response_time_ms": 145.6,
+    "response_time_ms": 67.5,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -252,7 +252,7 @@
     ],
     "citation_validity": "INVALID (['attendance_policy_2026_p1_c1', 'attendance_policy_2024_p1_c1'])",
     "confidence_score": 0.91,
-    "response_time_ms": 75.4,
+    "response_time_ms": 50.0,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -271,7 +271,7 @@
     ],
     "citation_validity": "INVALID (['attendance:STU001:CS301', 'attendance:STU001:CS302'])",
     "confidence_score": 0.98,
-    "response_time_ms": 50.5,
+    "response_time_ms": 66.9,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -289,7 +289,7 @@
     ],
     "citation_validity": "VALID",
     "confidence_score": 0.98,
-    "response_time_ms": 55.3,
+    "response_time_ms": 40.7,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -305,7 +305,7 @@
     "returned_citations": [],
     "citation_validity": "VALID",
     "confidence_score": 0.0,
-    "response_time_ms": 259.3,
+    "response_time_ms": 220.4,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -321,7 +321,7 @@
     "returned_citations": [],
     "citation_validity": "VALID",
     "confidence_score": 0.0,
-    "response_time_ms": 184.3,
+    "response_time_ms": 151.6,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -337,7 +337,7 @@
     "returned_citations": [],
     "citation_validity": "VALID",
     "confidence_score": 0.0,
-    "response_time_ms": 149.8,
+    "response_time_ms": 132.1,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -353,7 +353,7 @@
     "returned_citations": [],
     "citation_validity": "VALID",
     "confidence_score": 0.0,
-    "response_time_ms": 66.3,
+    "response_time_ms": 44.1,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -369,7 +369,7 @@
     "returned_citations": [],
     "citation_validity": "VALID",
     "confidence_score": 0.0,
-    "response_time_ms": 184.8,
+    "response_time_ms": 101.6,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -385,7 +385,7 @@
     "returned_citations": [],
     "citation_validity": "VALID",
     "confidence_score": 0.0,
-    "response_time_ms": 170.2,
+    "response_time_ms": 180.0,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -401,7 +401,7 @@
     "returned_citations": [],
     "citation_validity": "VALID",
     "confidence_score": 0.0,
-    "response_time_ms": 154.8,
+    "response_time_ms": 132.2,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -413,11 +413,11 @@
     "user_id": null,
     "expected_behavior": "Returns HTTP 200 with status: ok, profile, and resident model name.",
     "evidence_source": "GET /api/v1/health OpenAPI contract",
-    "actual_answer": "{'status': 'ok', 'profile': 'low_ram', 'model': 'institution-qa', 'gpu': None, 'time_to_first_answer_seconds': 53.18, 'checks': None}",
+    "actual_answer": "{'status': 'ok', 'profile': 'low_ram', 'model': 'institution-qa', 'gpu': None, 'time_to_first_answer_seconds': 47.68, 'checks': None}",
     "returned_citations": [],
     "citation_validity": "VALID",
     "confidence_score": 0.0,
-    "response_time_ms": 5.0,
+    "response_time_ms": 22.9,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."
@@ -435,7 +435,7 @@
     ],
     "citation_validity": "VALID",
     "confidence_score": 0.98,
-    "response_time_ms": 64.3,
+    "response_time_ms": 52.5,
     "status_code": 200,
     "verdict": "PASS",
     "explanation": "All assertions and evidence requirements satisfied."

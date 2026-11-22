@@ -2109,7 +2109,7 @@ def _answer_question_pipeline(
                 prompt=user_prompt,
                 system=SYSTEM_PROMPT,
                 temperature=0.0,
-                options={"num_predict": settings.document_num_predict, "temperature": 0.0},
+                options={"num_predict": settings.document_num_predict, "temperature": 0.0, "num_ctx": 4096},
             )
             # Step MODEL-SPEC: Overlength prompt guard & fallback to fewer chunks
             try:
@@ -2138,7 +2138,7 @@ def _answer_question_pipeline(
                     prompt=reduced_prompt,
                     system=SYSTEM_PROMPT,
                     temperature=0.0,
-                    options={"num_predict": settings.document_num_predict, "temperature": 0.0},
+                    options={"num_predict": settings.document_num_predict, "temperature": 0.0, "num_ctx": 4096},
                 )
             timings["llm_ms"] = (time.perf_counter() - t_model_0) * 1000.0
             timings["model_ms"] = timings["llm_ms"]
