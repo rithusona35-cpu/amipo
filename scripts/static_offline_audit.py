@@ -110,6 +110,12 @@ def scan_file(file_path: Path) -> List[Dict[str, Any]]:
             elif "schema.getpostman.com" in url:
                 status = "JUSTIFIED"
                 justification = "Standard Postman Collection v2.1.0 JSON Schema identifier URI"
+            elif "schemas.openxmlformats.org" in url:
+                status = "JUSTIFIED"
+                justification = "Standard ECMA-376 OpenXML namespace URI used for local XLSX parsing (never fetched)"
+            elif rel_path.startswith("tests/") and any(tok in url for tok in ("evil.com", "api.openai.com", "ollama.mycompany.cloud", "models.external.org", "192.168.1.100")):
+                status = "JUSTIFIED_TEST_CASE"
+                justification = "Negative security/offline-guard test payload verifying rejection (never connected)"
             elif rel_path.endswith(".py"):
                 status = "FLAGGED"
                 justification = "Runtime code external HTTP URL"

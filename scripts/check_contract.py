@@ -66,12 +66,21 @@ def run_contract_checks(base_url: str = "http://127.0.0.1:8000") -> int:
             resp = client.get(path)
             return resp.status_code, resp.json(), {k.lower(): v for k, v in resp.headers.items()}
 
-    def _post(path: str, body: Dict[str, Any]) -> Tuple[int, Dict[str, Any], Dict[str, str]]:
+    def _post(path: str, body: Dict[str, Any], as_admin: bool = False) -> Tuple[int, Dict[str, Any], Dict[str, str]]:
+        from app.core.config import settings
+        svc_tok = settings.service_token
+        req_headers: Dict[str, str] = {}
+        if svc_tok:
+            req_headers["X-Service-Token"] = svc_tok
+        if as_admin and settings.access_mode == "strict":
+            from app.core.auth import create_offline_token
+            req_headers["X-Auth-Token"] = create_offline_token(user_id="admin_user", role="admin")
         if is_live:
+            req_headers.update({"Content-Type": "application/json", "Accept": "application/json"})
             req = urllib.request.Request(
                 f"{base_url}{path}",
                 data=json.dumps(body).encode("utf-8"),
-                headers={"Content-Type": "application/json", "Accept": "application/json"},
+                headers=req_headers,
                 method="POST",
             )
             try:
@@ -84,7 +93,7 @@ def run_contract_checks(base_url: str = "http://127.0.0.1:8000") -> int:
                     data = {"error": str(e)}
                 return e.code, data, {k.lower(): v for k, v in e.headers.items()}
         else:
-            resp = client.post(path, json=body)
+            resp = client.post(path, json=body, headers=req_headers)
             try:
                 data = resp.json()
             except Exception:
@@ -152,8 +161,8 @@ def run_contract_checks(base_url: str = "http://127.0.0.1:8000") -> int:
         missing = [s for s in req_timing_stages if s not in timing_hdr]
         failed.append(f"Header X-Timing missing required stages {missing}: '{timing_hdr}'")
 
-    # Check 7: POST /api/v1/ask database query contract
-    status, data, headers = _post("/api/v1/ask", {"question": "What is the CGPA of student STU001?"})
+    # Check 7: POST /api/v1/ask database query contract (isolated admin HMAC token in strict mode)
+    status, data, headers = _post("/api/v1/ask", {"question": "What is the CGPA of student STU001?"}, as_admin=True)
     query_type = headers.get("x-query-type") or data.get("query_type")
     if (
         status == 200
