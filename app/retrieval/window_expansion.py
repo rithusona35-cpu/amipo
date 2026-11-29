@@ -49,6 +49,11 @@ TRIGGER_DOC_IDS = {
     "policy_with_exceptions",
     "split_clause_policy",
     "placement_policy",
+    "attendance_policy_2026",
+    "attendance_policy_2024",
+    "attendance_policy",
+    "fee_structure_2026",
+    "exam_policy",
 }
 
 
@@ -145,12 +150,14 @@ def expand_neighbouring_chunks(
                 expanded.append(expanded_chunk)
                 existing_chunk_ids.add(neighbour.chunk_id)
 
-    # Preserve primary candidate ranking: primary retrieved chunks stay in their relevance order.
-    # Newly expanded neighbouring chunks are appended after the primary chunks so they
-    # never displace query-matching hits to lower ranks.
-    final_ordered: List[RetrievalResult] = list(chunks)
-    existing_final = {c.chunk_id for c in final_ordered}
-    for c in expanded:
+    # Keep strong primary candidates first (>= 0.45), insert expanded neighbouring chunks next so they
+    # are not displaced by weak (< 0.45) tail distractors, then append remaining tail hits up to max_total_chunks.
+    strong_primary = [c for c in chunks if float(getattr(c, "score", 0.0)) >= 0.45]
+    weak_primary = [c for c in chunks if float(getattr(c, "score", 0.0)) < 0.45]
+    added_neighbours = [c for c in expanded if bool((getattr(c, "metadata", None) or {}).get("expanded_neighbour"))]
+    final_ordered: List[RetrievalResult] = []
+    existing_final: Set[str] = set()
+    for c in strong_primary + added_neighbours + weak_primary:
         if c.chunk_id not in existing_final:
             final_ordered.append(c)
             existing_final.add(c.chunk_id)

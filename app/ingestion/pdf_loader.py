@@ -7,6 +7,7 @@ and validates files for corruption or empty text extraction (scanned PDFs).
 from dataclasses import dataclass, field
 import logging
 from pathlib import Path
+import re
 from typing import Any, Dict, List, Optional
 import sys
 
@@ -296,8 +297,17 @@ def load_document(file_path: Path | str) -> List[LoadedDocument]:
         return []
 
 
+NOMINAL_ROLL_FILENAME_PATTERN = re.compile(r"nominal[_\s\-]*roll", re.IGNORECASE)
+
+
+def is_excluded_from_policy_rag(file_path: Path | str) -> bool:
+    """Returns True for bulk student nominal-roll documents belonging in SQLite rather than policy ChromaDB."""
+    name = Path(file_path).name
+    return bool(NOMINAL_ROLL_FILENAME_PATTERN.search(name))
+
+
 def load_documents_from_dir(dir_path: Path | str) -> List[LoadedDocument]:
-    """Loads all supported documents (.pdf, .txt, .md, .csv) from a directory."""
+    """Loads all supported documents (.pdf, .txt, .md, .csv) from a directory, excluding bulk nominal rolls."""
     from app.ingestion.csv_loader import extract_from_csv
 
     target_dir = Path(dir_path)
@@ -307,7 +317,7 @@ def load_documents_from_dir(dir_path: Path | str) -> List[LoadedDocument]:
 
     loaded: List[LoadedDocument] = []
     # Prefer PDFs if both .pdf and .txt exist for the same document stem
-    pdf_files = list(target_dir.glob("*.pdf"))
+    pdf_files = [p for p in target_dir.glob("*.pdf") if not is_excluded_from_policy_rag(p)]
     handled_stems = set()
 
     for pdf in pdf_files:
@@ -319,21 +329,21 @@ def load_documents_from_dir(dir_path: Path | str) -> List[LoadedDocument]:
             logger.error("Failed loading PDF %s: %s", pdf.name, exc)
 
     for txt in target_dir.glob("*.txt"):
-        if txt.stem not in handled_stems:
+        if not is_excluded_from_policy_rag(txt) and txt.stem not in handled_stems:
             try:
                 loaded.extend(extract_from_text(txt))
             except Exception as exc:
                 logger.error("Failed loading TXT %s: %s", txt.name, exc)
 
     for md in target_dir.glob("*.md"):
-        if md.stem not in handled_stems:
+        if not is_excluded_from_policy_rag(md) and md.stem not in handled_stems:
             try:
                 loaded.extend(extract_from_text(md))
             except Exception as exc:
                 logger.error("Failed loading MD %s: %s", md.name, exc)
 
     for csv_file in target_dir.glob("*.csv"):
-        if csv_file.stem not in handled_stems:
+        if not is_excluded_from_policy_rag(csv_file) and csv_file.stem not in handled_stems:
             try:
                 loaded.extend(extract_from_csv(csv_file))
             except Exception as exc:

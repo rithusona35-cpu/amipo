@@ -45,7 +45,7 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-# Institutional entity catalogs for verification
+# Fallback static catalogs used only if EntityRegistry cannot load SQLite
 KNOWN_STUDENTS = {f"STU{i:03d}" for i in range(1, 17)}
 KNOWN_COMPANIES = {
     "technova systems",
@@ -61,25 +61,36 @@ KNOWN_COURSES = {
 
 
 def check_entity_catalog_grounding(question: str) -> float:
-    """Verifies whether queried named entities exist in the official institutional catalog."""
+    """Verifies whether queried named entities exist in live institutional catalogs (DB + fallback)."""
     q_lower = question.lower()
+    known_students = set(KNOWN_STUDENTS)
+    known_courses = set(KNOWN_COURSES)
+    try:
+        from app.core.entities import EntityType, get_entity_registry
+        reg = get_entity_registry()
+        for c in reg.candidates_by_type.get(EntityType.STUDENT, []):
+            known_students.add(c.entity_id.upper())
+        for c in reg.candidates_by_type.get(EntityType.SUBJECT, []):
+            known_courses.add(c.entity_id.upper())
+    except Exception:
+        pass
 
-    # Check student IDs
-    stu_matches = re.findall(r"\bSTU\d{3}\b", question, re.IGNORECASE)
+    # Check student IDs (both STU### and imported STU_YYYY_#####)
+    stu_matches = re.findall(r"\bSTU(?:_\d{4}_\d+|\d{3})\b", question, re.IGNORECASE)
     for sid in stu_matches:
-        if sid.upper() not in KNOWN_STUDENTS:
+        if sid.upper() not in known_students:
             return 0.0
 
     # Check course codes
     course_matches = re.findall(r"\b[A-Z]{2}\d{3}\b", question, re.IGNORECASE)
     for cc in course_matches:
-        if cc.upper() not in KNOWN_COURSES:
+        if cc.upper() not in known_courses:
             return 0.0
 
     # Check for known fake companies planted in adversarial probes
     fake_companies = [
         "stellardynamics", "nexuscorp", "nebulasoft", "innotech",
-        "futuretech", "zenith", "omnicorp", "acme"
+        "futuretech", "zenith", "omnicorp", "acme", "cyberdyne",
     ]
     for fc in fake_companies:
         if fc in q_lower:

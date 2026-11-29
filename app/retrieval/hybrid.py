@@ -147,6 +147,7 @@ def hybrid_search(
     from app.retrieval.bm25_search import tokenize
     meta_tokens = {"policy", "document", "guidelines", "regulations", "rule", "rules", "institutional"}
     content_query_tokens = [t for t in tokenize(search_query) if t not in meta_tokens]
+    distinct_query_terms = set(content_query_tokens)
 
     fused_candidates: List[RetrievalResult] = []
 
@@ -157,33 +158,39 @@ def hybrid_search(
         s_v = dense_match.score if dense_match else 0.0
         s_b = sparse_match.score if sparse_match else 0.0
 
+        base = dense_match if dense_match else sparse_match
+        assert base is not None
+
+        if distinct_query_terms:
+            chunk_tokens = set(tokenize(base.text))
+            matched_terms = [t for t in distinct_query_terms if t in chunk_tokens]
+            term_overlap = len(matched_terms) / len(distinct_query_terms)
+        else:
+            matched_terms = []
+            term_overlap = 1.0
+
         # Weighted score fusion
         if s_v > 0 and s_b > 0:
             base_fused = (w_vec * s_v) + (w_bm25 * s_b)
         elif s_v > 0:
             base_fused = s_v
         else:
-            base_fused = w_bm25 * s_b
-
-        base = dense_match if dense_match else sparse_match
-        assert base is not None
+            # BM25-only hit: promote strong multi-term lexical/exact-code hits without admitting 1-word noise
+            min_hits = min(2, len(distinct_query_terms))
+            if distinct_query_terms and term_overlap >= 0.50 and len(matched_terms) >= min_hits:
+                base_fused = min(0.85, max(w_bm25 * s_b, 0.55 * s_b))
+            else:
+                base_fused = w_bm25 * s_b * term_overlap
 
         # If dense score is below similarity floor, require minimum query content term overlap
-        if s_v < floor and content_query_tokens:
-            chunk_tokens = set(tokenize(base.text))
-            matched_terms = [t for t in content_query_tokens if t in chunk_tokens]
-            term_overlap = len(matched_terms) / len(set(content_query_tokens))
-            if term_overlap < 0.35:
-                base_fused = min(base_fused, s_v)
+        if s_v < floor and distinct_query_terms and term_overlap < 0.35:
+            base_fused = min(base_fused, s_v)
 
         fused_score = round(base_fused, 4)
 
         # Enforce strict similarity floor
         if fused_score < floor:
             continue
-
-        base = dense_match if dense_match else sparse_match
-        assert base is not None
 
         fused_candidates.append(
             RetrievalResult(
@@ -232,7 +239,7 @@ def hybrid_search(
 
     # Windowed Chunk Expansion (Step F3):
     # Automatically expand neighbouring chunks for rules with exceptions and split clauses
-    results = expand_neighbouring_chunks(results)
+    results = expand_neighbouring_chunks(results, max_total_chunks=k)
     rerank_ms = (time.perf_counter() - t_rr_0) * 1000.0
 
     logger.info(

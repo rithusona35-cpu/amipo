@@ -202,6 +202,12 @@ COMMON_EXEMPT_WORDS = {
     "Discrepancy", "Discrepancies", "Grievance", "Grievances", "Notice", "Circular",
     "Overdue", "Fine", "Fines", "Penalty", "Penalties", "Cap", "Deposit",
     "Pass", "Passing", "Marks", "Mark", "Score", "Scores", "Arrear", "Arrears",
+    "Both", "Each", "Either", "Neither", "However", "Therefore", "Thus",
+    "While", "Whereas", "Although", "Since", "Because", "When", "Where",
+    "Even", "Though", "Despite", "Additionally", "Furthermore", "Moreover",
+    "Generally", "Currently", "Previously", "Formerly", "Compare", "Comparing",
+    "Between", "Among", "Before", "After", "During", "Without", "Within",
+    "Across", "Beyond", "Conversely", "Specifically", "Notably",
 }
 
 
@@ -498,6 +504,7 @@ def validate_grounding(
     # If the model explicitly stated insufficient information and cited no sources, check if it is a genuine refusal
     has_refusal_phrase = (
         STANDARD_INSUFFICIENT_EVIDENCE_MSG.lower() in clean_draft.lower()
+        or clean_draft.lower().startswith("i could not find sufficient information")
         or clean_draft.lower().startswith("i do not have sufficient information")
         or clean_draft.lower().startswith("i am sorry, but i could not find")
     )

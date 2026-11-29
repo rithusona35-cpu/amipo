@@ -11,7 +11,7 @@ profiles:
     description: "Constrained systems with < 6 GB available RAM. Conservative context, batching, and reduced retrieval."
     options:
       num_gpu: 0
-      num_ctx: 4096
+      num_ctx: 2048
       num_predict: 250
       num_batch: 512
     runtime_overrides:
@@ -23,7 +23,7 @@ profiles:
     description: "CPU-only inference with >= 6 GB available RAM. Thread-parallelized across physical CPU cores."
     options:
       num_gpu: 0
-      num_ctx: 4096
+      num_ctx: 2048
       num_predict: 250
       num_batch: 512
       # num_thread dynamically calculated as max(1, physical_cores - 1)

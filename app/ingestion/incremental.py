@@ -32,6 +32,7 @@ from app.ingestion.embed_and_store import (
 )
 from app.ingestion.pdf_loader import (
     LoadedDocument,
+    is_excluded_from_policy_rag,
     load_document,
     validate_document,
 )
@@ -227,6 +228,8 @@ def _safe_staged_rebuild(
         try:
             from app.core.orchestrator import reset_cached_bm25_index, get_cached_bm25_index
             from app.core.cache import invalidate_all_caches
+            from app.retrieval.window_expansion import reset_chunk_index_map
+            reset_chunk_index_map()
             reset_cached_bm25_index()
             get_cached_bm25_index()
             invalidate_all_caches()
@@ -322,12 +325,15 @@ def _run_incremental_internal(
     for c in existing_chunks:
         chunks_by_file.setdefault(c.source_file, []).append(c)
 
-    # Scan documents on disk (.pdf, .txt, .md, .csv)
+    # Scan documents on disk (.pdf, .txt, .md, .csv), excluding bulk student nominal rolls
     # Prefer PDFs if both .pdf and .txt exist for same stem
     supported_extensions = {".pdf", ".txt", ".md", ".csv"}
     all_disk_files = [
         f for f in docs_dir.iterdir()
-        if f.is_file() and f.suffix.lower() in supported_extensions and not f.name.endswith(".py")
+        if f.is_file()
+        and f.suffix.lower() in supported_extensions
+        and not f.name.endswith(".py")
+        and not is_excluded_from_policy_rag(f)
     ]
 
     pdf_stems = {f.stem for f in all_disk_files if f.suffix.lower() == ".pdf"}
@@ -452,10 +458,12 @@ def _run_incremental_internal(
 
     save_cached_chunks(all_active_chunks, c_path)
 
-    # 4. Invalidate global in-memory BM25 index and question/embedding caches
+    # 4. Invalidate global in-memory BM25 index, window map, and caches
     try:
         from app.core.orchestrator import reset_cached_bm25_index, get_cached_bm25_index
         from app.core.cache import invalidate_all_caches
+        from app.retrieval.window_expansion import reset_chunk_index_map
+        reset_chunk_index_map()
         reset_cached_bm25_index()
         get_cached_bm25_index()  # Warm up the new index
         invalidate_all_caches()
