@@ -201,6 +201,8 @@ def load_domain_abbreviations() -> Dict[str, str]:
         "arrear": "arrears",
         "eval": "evaluation",
         "reeval": "re-evaluation",
+        "reval": "re-evaluation",
+        "lib": "library",
         "supp": "supplementary",
         "supple": "supplementary",
         "med": "medical",
@@ -262,7 +264,7 @@ def load_glossary_synonyms() -> Dict[str, str]:
         r"\bplacement\s+drive\b": "placements",
         r"\bmedical\s+excuse\b": "condonation",
         r"\bmedical\s+leave\b": "condonation",
-        r"\bnominal\s+rolls?\b": "admitted students",
+        r"\b(?:first[- ]year|1st[- ]year)\s+(?:ug\s+)?(?:admitted\s+)?nominal\s+rolls?\b": "1st-year admitted students",
     }
     return synonyms
 

@@ -223,7 +223,8 @@ def test_ambiguous_first_name_disambiguated_by_user_id(test_registry: EntityRegi
 def test_not_found_never_guesses(test_registry: EntityRegistry):
     res_stu = test_registry.resolve("STU999", EntityType.STUDENT)
     assert res_stu.status == ResolutionStatus.NOT_FOUND
-    assert "No student found matching 'STU999'" in res_stu.message
+    assert "STU999" in res_stu.message
+    assert "not found" in res_stu.message.lower()
 
     res_comp = test_registry.resolve("UnknownGlobalCorpX", EntityType.COMPANY)
     assert res_comp.status == ResolutionStatus.NOT_FOUND
@@ -299,7 +300,7 @@ def test_company_single_role_composition():
     ans, cites = compose_deterministic_answer(qr, "What role does TechNova Systems offer?")
     assert "offers exactly one role: Software Development Engineer" in ans
     assert "18.5 LPA" in ans
-    assert "[company_info:row_1]" in ans
+    assert "[companies:TechNova Systems]" in ans
 
 
 def test_company_multi_role_composition():

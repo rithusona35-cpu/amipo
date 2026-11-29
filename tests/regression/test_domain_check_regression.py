@@ -17,6 +17,16 @@ from app.main import app
 client = TestClient(app)
 
 
+@pytest.fixture(autouse=True)
+def _authenticate_director_client():
+    """Authenticate legacy DIR001 domain regression requests via valid offline token."""
+    from app.core.auth import create_offline_token
+    tok = create_offline_token(user_id="DIR001", role="admin")
+    client.headers.update({"Authorization": f"Bearer {tok}"})
+    yield
+    client.headers.pop("Authorization", None)
+
+
 # =============================================================================
 # Domain 1: Academic Attendance & Condonation Regulations
 # =============================================================================

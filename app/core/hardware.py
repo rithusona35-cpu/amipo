@@ -85,7 +85,7 @@ def detect_hardware(force_cpu: Optional[bool] = None, reload: bool = False) -> H
         if shutil.which("nvidia-smi") is not None:
             try:
                 cmd = ["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"]
-                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=3, check=True)
+                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=8, check=True)
                 lines = [ln.strip() for ln in proc.stdout.strip().splitlines() if ln.strip()]
                 if lines:
                     parts = [p.strip() for p in lines[0].split(",")]

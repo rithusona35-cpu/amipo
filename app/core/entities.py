@@ -46,7 +46,19 @@ BANNED_ENTITY_WORDS: Set[str] = {
     "teacher", "teachers", "professor", "professors", "member", "members", "staff",
     "record", "records", "data", "info", "information",
     "database", "databases", "system", "systems", "table", "tables", "schema", "schemas",
-    "query", "queries", "server", "servers", "view", "views"
+    "query", "queries", "server", "servers", "view", "views",
+    "lab", "labs", "cyber", "security", "cluster", "gpu", "session", "sessions",
+    "quota", "quotas", "clearance", "rfid", "badge", "library", "hostel", "curfew",
+    "fine", "fines", "dues", "fee", "fees", "tuition", "caution", "deposit",
+    "scholarship", "scholarships", "calendar", "working", "holiday", "holidays",
+    "circular", "circulars", "document", "documents", "section", "clause", "amendment",
+    "statutory", "exception", "exceptions", "waiver", "waivers", "founder", "founders",
+    "sports", "day", "days", "semester", "semesters", "autumn", "spring", "summer",
+    "supplementary", "malpractice", "hall", "warden", "room", "rooms", "book", "books",
+    "reference", "reserve", "overnight", "penalty", "penalties", "protocol",
+    "regulation", "regulations", "policy", "policies", "rule", "rules",
+    "guideline", "guidelines", "advisory", "turnstile", "biometric", "booking",
+    "exam", "exams", "revaluation", "placement"
 }
 
 CANONICAL_DEPARTMENTS: Dict[str, str] = {
@@ -132,14 +144,27 @@ class ResolutionResult:
         return self.resolved_candidate.canonical_name if self.resolved_candidate else None
 
 
+_RE_NORM_STRIP = re.compile(r"[^\w\s\-]")
+_RE_NORM_WS = re.compile(r"\s+")
+
+
+def _normalize_text_str(text: str) -> str:
+    cleaned = _RE_NORM_STRIP.sub(" ", text.lower())
+    return _RE_NORM_WS.sub(" ", cleaned).strip()
+
+
+try:
+    from functools import lru_cache
+    _normalize_text_cached = lru_cache(maxsize=32768)(_normalize_text_str)
+except Exception:
+    _normalize_text_cached = _normalize_text_str
+
+
 def normalize_text(text: str) -> str:
     """Normalizes text by lowercasing, stripping punctuation, and condensing whitespace."""
     if not text:
         return ""
-    # Strip non-alphanumeric except spaces and hyphens
-    cleaned = re.sub(r"[^\w\s\-]", " ", str(text).lower())
-    # Condense whitespace
-    return re.sub(r"\s+", " ", cleaned).strip()
+    return _normalize_text_cached(str(text))
 
 
 class EntityRegistry:
@@ -162,6 +187,8 @@ class EntityRegistry:
         self.name_indices: Dict[EntityType, Dict[str, List[EntityCandidate]]] = {t: {} for t in EntityType}
         # entity_type -> [EntityCandidate]
         self.candidates_by_type: Dict[EntityType, List[EntityCandidate]] = {t: [] for t in EntityType}
+        # O(1) deduplication set per entity type (avoids quadratic linear scan on 8k+ nominal roll rows)
+        self._candidate_ids_by_type: Dict[EntityType, Set[str]] = {t: set() for t in EntityType}
 
         # Multi-role mapping: normalized company name -> list of role dicts
         self.company_roles: Dict[str, List[Dict[str, Any]]] = {}
@@ -217,6 +244,7 @@ class EntityRegistry:
             self.id_indices[t].clear()
             self.name_indices[t].clear()
             self.candidates_by_type[t].clear()
+            self._candidate_ids_by_type[t].clear()
         self.company_roles.clear()
         self.user_to_student_id.clear()
 
@@ -490,8 +518,10 @@ class EntityRegistry:
             if not any(c.entity_id == candidate.entity_id for c in self.name_indices[entity_type][norm_name]):
                 self.name_indices[entity_type][norm_name].append(candidate)
 
-        # Append to candidate pool if unique by entity_id
-        if not any(c.entity_id == candidate.entity_id for c in self.candidates_by_type[entity_type]):
+        # Append to candidate pool in O(1) if unique by entity_id
+        seen_ids = self._candidate_ids_by_type[entity_type]
+        if candidate.entity_id not in seen_ids:
+            seen_ids.add(candidate.entity_id)
             self.candidates_by_type[entity_type].append(candidate)
 
     def get_company_roles(self, company_name_or_id: str) -> List[Dict[str, Any]]:
@@ -607,7 +637,7 @@ class EntityRegistry:
                     entity_type=entity_type,
                     message=f"Student ID '{norm_sid_cand.upper()}' was not found in institutional records.",
                 )
-            if re.match(r"^stu(?:_2026_\d{4}|\d{3})$", norm_query):
+            if re.match(r"^stu(?:(?:_[a-z0-9]+)*_\d{3,6}|\d{3,6})$", norm_query):
                 return ResolutionResult(
                     status=ResolutionStatus.NOT_FOUND,
                     raw_query=raw_clean,
@@ -740,15 +770,16 @@ class EntityRegistry:
         scored_candidates: List[Tuple[float, EntityCandidate]] = []
 
         # Check candidate names and aliases
+        is_short_query = len(norm_query) <= 3
         for cand in all_cands:
-            cand_norm = normalize_text(cand.canonical_name)
-            if len(norm_query) <= 3:
-                tokens = [t.lower() for t in cand.canonical_name.split()]
+            if is_short_query:
+                tokens = cand.canonical_name.lower().split()
                 if norm_query not in tokens:
                     continue
                 best_s = 100.0
             else:
-                # Compute fuzzy scores
+                # Compute fuzzy scores using memoized normalization
+                cand_norm = normalize_text(cand.canonical_name)
                 r_ratio = fuzz.ratio(norm_query, cand_norm)
                 t_ratio = fuzz.token_sort_ratio(norm_query, cand_norm)
                 w_ratio = fuzz.WRatio(norm_query, cand_norm)

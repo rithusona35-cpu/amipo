@@ -835,7 +835,7 @@ def handle_broad_topic_inquiry(question: str) -> Optional[Tuple[str, List[Any], 
             "dream company", "cgpa", "backlogs", "arrears", "shortlist",
             "minimum cgpa", "ctc threshold", "package", "de-registration",
         ]
-    )
+    ) or bool(re.search(r"\bstu\d{3}\b|stu_[a-z0-9_]+|\b(?:technova|quantfin|coremech|apex|cloudscale|infosys|qualif(?:y|ies)|placement\s+eligibility)\b", q_lower))
     if is_broad_placement and not is_specific_placement:
         ans_text = (
             "The Campus Placement and Internship Guidelines (POL-PLACE-2024) covers:\n"

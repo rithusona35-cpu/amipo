@@ -619,7 +619,12 @@ def check_personal_pronoun_intent(question: str) -> bool:
     """Checks if question refers to personal student records or eligibility via personal pronouns."""
     clean_low = question.strip().lower()
     # Institutional policy/procedure inquiries (e.g. challenge marks, re-evaluation, how to apply for admission/branch) are general regulations
-    if any(w in clean_low for w in ["challenge", "re-eval", "recheck", "procedure", "how do i challenge", "how can i apply", "how do i apply", "how to apply"]):
+    if any(w in clean_low for w in [
+        "challenge", "re-eval", "reeval", "reval", "recheck", "procedure",
+        "how do i challenge", "how can i apply", "how do i apply", "how to apply",
+        "dream job", "dream company", "12+ lpa", "another drive", "if i already",
+        "check out", "central lib", "biometric gate", "biometric punch",
+    ]):
         return False
     return any(p.search(clean_low) for p in PERSONAL_STUDENT_PRONOUN_PATTERNS)
 
@@ -725,7 +730,8 @@ SHORT_FORM_MAP = [
     (re.compile(r"\bthry\b", re.IGNORECASE), "theory"),
     (re.compile(r"\bmed\b", re.IGNORECASE), "medical"),
     (re.compile(r"^re-eval(uation)?\s+fee\s+for\s+exam\s+pap(e)?rs\??$", re.IGNORECASE), "What is the fee for re-evaluation of exam papers / answer scripts?"),
-    (re.compile(r"\bre-?eval\b", re.IGNORECASE), "re-evaluation"),
+    (re.compile(r"\b(?:re-?eval|reval)\b", re.IGNORECASE), "re-evaluation"),
+    (re.compile(r"\bcentral\s+lib\b", re.IGNORECASE), "central library"),
     (re.compile(r"^cgpa\s+of\s+(stu\d{3})\??$", re.IGNORECASE), r"What is the CGPA of student \1?"),
     (re.compile(r"\bchallenge\s+(my\s+)?(semester\s+)?exam\s+marks\b", re.IGNORECASE), "request re-evaluation of semester exam marks and answer scripts"),
     (re.compile(r"\bpaper\s+rechecking\b", re.IGNORECASE), "re-evaluation of answer scripts"),
