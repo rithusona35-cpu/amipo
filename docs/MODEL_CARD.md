@@ -14,7 +14,7 @@
 - **Base Architecture**: Qwen2.5 Transformer Decoder (36 Layers, 16 Attention Heads, RoPE, SwiGLU).
 - **Base Parameter Count**: **3,086,151,680 parameters** (~3.09B dense parameters).
 - **Base Model Hugging Face Repository**: [`Qwen/Qwen2.5-3B-Instruct`](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct).
-- **License**: **Apache 2.0** (Permissive open source; commercial use, local fine-tuning, and redistribution permitted).
+- **License**: **Qwen RESEARCH LICENSE AGREEMENT** (2024-09-19, Alibaba Cloud — **non-commercial research and evaluation purposes only** unless a separate commercial license is obtained from Alibaba Cloud). Applies to base `qwen2.5:3b` / `Qwen2.5-3B-Instruct`, `institution-qa`, and fine-tuned `institution-qa-ft` derivatives (`models/hf/Qwen2.5-3B-Instruct/LICENSE`, `training/merged/LICENSE`, Ollama manifest license layer). Redistribution requires retaining the Agreement, `NOTICE` attribution (`"Qwen is licensed under the Qwen RESEARCH LICENSE AGREEMENT, Copyright (c) Alibaba Cloud. All Rights Reserved."`), and `"Built with Qwen"` / `"Improved using Qwen"` notice in documentation. Dense embeddings (`sentence-transformers/all-MiniLM-L6-v2`) are separately licensed under **Apache 2.0**.
 - **Serving Engine**: Local Ollama Daemon (`http://127.0.0.1:11434`).
 - **Context Window (`num_ctx`)**: 2,560 tokens for `institution-qa-ft`; 4,096 tokens for `institution-qa`.
 - **Inference Hyperparameters**: `temperature: 0.0`, `top_p: 0.9`, `repeat_penalty: 1.1`.

@@ -3,9 +3,9 @@
 **AMYPO** (Institutional Academic & Placement Intelligence Assistant) is a production-grade, 100% offline, privacy-preserving question-answering system developed for the AMYPO platform, combining semantic document retrieval (RAG) with template-constrained SQL querying over institutional records and policy regulations.
 
 
-- **Demo Video (3-5 min)**: [`docs/SIH_DEMO_VISUAL_3MIN.mp4`](docs/SIH_DEMO_VISUAL_3MIN.mp4) (Recorded offline demonstration showcasing student lookup, CDC policy retrieval, and abstention).
+- **Demo Video Script (3–5 min)**: Replacement AMYPO PS7 demonstration recording plan is ready in [`docs/AMYPO_FINAL_DEMO_GUIDE.md`](docs/AMYPO_FINAL_DEMO_GUIDE.md) *(the legacy `docs/SIH_DEMO_VISUAL_3MIN.mp4` belonged to an unrelated NCCT project per [`docs/VIDEO_RECORDING_REPORT.md`](docs/VIDEO_RECORDING_REPORT.md) and has been excluded pending live AMYPO video capture)*.
 
-Built with **zero cloud APIs**, **zero telemetry**, and an audited **< 8GB RAM ceiling** (measured peak under continuous load: **2.89 GB / 36.2%** of budget; clean-room steady-state: **1.65 GB / 20.6%**).
+Built with **zero cloud APIs**, **zero telemetry**, and an audited **< 8GB RAM ceiling** (verified native `.venv-py311` + GPU Ollama stack: **`1,804.87 MiB` / `~1.76 GiB` CPU RAM** + `2,436–2,451 MiB` VRAM; pre-reboot Docker GPU stack: **`1,061.95 MiB` / `~1.04 GiB` containers**, **`~3.67 GiB` Docker+WSL host RAM**, `2,921–2,949 MiB` VRAM). Built with Qwen (`qwen2.5:3b` / `institution-qa` under the non-commercial Qwen Research License Agreement; see License Notes below).
 
 ---
 
@@ -665,8 +665,21 @@ For detailed failure behaviors and architectural rationales, see [`docs/KNOWN_LI
 
 ---
 
+## 📦 Offline Distribution Assets, Auth & Licensing Notes
+
+- **Distribution Component Separation**: See [`docs/DISTRIBUTION_MANIFEST.md`](docs/DISTRIBUTION_MANIFEST.md) for exact separation of the preserved baseline archive (`dist/amipo_ps7_submission_candidate.zip`), prior prototype (`dist/amipo_ps7_final_prototype_v1.zip`), latest final prototype (`dist/amipo_ps7_final_prototype_v2.zip`), Windows Python 3.11 offline wheelhouse (`dist/wheelhouse-py311-win/`, `121` wheels, `353.95 MiB`, CPU `torch==2.15.0+cpu`), Ollama runtime (`v0.20.5` / `ollama/ollama:0.3.14`), `institution-qa` / `qwen2.5:3b` model blobs, `models/all-MiniLM-L6-v2/` (included), and Docker offline image export instructions.
+- **Candidate Python 3.11 Setup**: Isolated `.venv-py311` (`Python 3.11.9`, [`requirements.candidate.txt`](requirements.candidate.txt), [`requirements.py311.lock.txt`](requirements.py311.lock.txt)) passes **`1,020`** main tests and **`6`** `@slow` tests (**`1,026 / 1,026`**, `0` failures) plus a **`277 PASS / 3 PARTIAL / 20 FAIL` (`92.33%`)** independent 300-question benchmark (`50/50` security & privacy); protected [`requirements.txt`](requirements.txt) and `.guard_baseline.json` await maintainer sign-off (see [`docs/AMYPO_DEPENDENCY_CHANGE_PROPOSAL.md`](docs/AMYPO_DEPENDENCY_CHANGE_PROPOSAL.md)).
+- **Local Offline Authentication**: `POST /api/v1/auth/login` (PBKDF2-SHA256 SQLite credentials provisioned via `python -m app.core.auth set-password`), `POST /api/v1/auth/logout` (token revocation), and `GET /api/v1/auth/session` with sliding-window brute-force rate limiting (`429`) and strict guest/student isolation.
+- **Model & Code Licenses**: Application source and `sentence-transformers/all-MiniLM-L6-v2` are **Apache-2.0**; `qwen2.5:3b`, `institution-qa`, and fine-tuned `institution-qa-ft` are **Built with Qwen / Improved using Qwen** under the **Qwen RESEARCH LICENSE AGREEMENT** (non-commercial research and evaluation only unless licensed commercially from Alibaba Cloud; see [`docs/COMPLIANCE.md`](docs/COMPLIANCE.md) & [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md)).
+
+---
+
 ## 📚 Deliverables & Documentation Index
 
+- **[Release Readiness Report](docs/AMYPO_RELEASE_READINESS_REPORT.md)**: Final release readiness freeze verdict & verification gate matrix.
+- **[Distribution Manifest](docs/DISTRIBUTION_MANIFEST.md)**: Clean-machine offline installation guide and separated distribution assets.
+- **[Dependency Change Proposal](docs/AMYPO_DEPENDENCY_CHANGE_PROPOSAL.md)**: CVE/OSV analysis, ChromaDB `1.5.9` assessment, and integrity baseline proposal.
+- **[Demo Script & Recording Guide](docs/AMYPO_FINAL_DEMO_GUIDE.md)**: Verified 8-scene (3:45) live demonstration script.
 - **[System Architecture](docs/ARCHITECTURE.md)**: Full component specification and 5 Mermaid diagrams.
 - **[Model Card](docs/MODEL_CARD.md)**: Architecture, provenance, quantization, and evaluation benchmarks.
 - **[Evaluation Report](docs/EVALUATION_REPORT.md)**: Local benchmark harness output, Dev/Holdout splits, Red-Team suite, and before/after metrics.

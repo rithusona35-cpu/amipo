@@ -53,15 +53,15 @@ This document provides formal verification and evidence that the repository adhe
 
 ## 3. Model Licence Verification & Local Provenance
 
-All models executed by the system are open-weights models permissible for commercial, educational, and internal enterprise deployment:
+Model licenses vary by family and size — do not treat all `Qwen2.5` sizes uniformly as Apache-2.0 (`Qwen2.5-3B` / `Qwen2.5-3B-Instruct` use the non-commercial `qwen-research` license):
 
 | Model Role | Identifier | Local Disk Path | Upstream Licence | Commercial Use | Offline Provenance |
 | :--- | :--- | :--- | :--- | :---: | :--- |
-| **Dense Embeddings** | `sentence-transformers/all-MiniLM-L6-v2` | `models/all-MiniLM-L6-v2/` | **Apache 2.0** | Yes | Pre-downloaded safetensors weights + tokenizer vocabulary checked into repository. |
-| **Custom Local LLM** | `institution-qa` (Custom Fine-Tuned) | Ollama Local Store | **MIT / Apache 2.0 / Llama 3.2 Community** | Yes | Fine-tuned LoRA adapter merged and quantized into 4-bit GGUF via `training/convert_and_quantize.sh`. |
+| **Dense Embeddings** | `sentence-transformers/all-MiniLM-L6-v2` | `models/all-MiniLM-L6-v2/` | **Apache 2.0** | Yes | Pre-downloaded safetensors weights + tokenizer vocabulary checked into repository (`LICENSE` & `README.md` verified). |
+| **Custom Local LLM (Primary)** | `institution-qa` (from `qwen2.5:3b` via `models/Modelfile`) | Ollama Local Store (`qwen2.5:3b` base + Modelfile) | **Qwen RESEARCH LICENSE AGREEMENT** (Alibaba Cloud, 2024-09-19) | **No** (Research / evaluation only unless separate Alibaba Cloud commercial license requested) | Inherits base `qwen2.5:3b` `qwen-research` license blob (`sha256:b5c0e5cf...`). Requires Agreement + `NOTICE` + `"Built with Qwen"`. |
+| **Fine-Tuned Derivative (Research)** | `institution-qa-ft` (QLoRA on `Qwen2.5-3B-Instruct`) | `training/merged/` & Ollama Local Store (`models/Modelfile.ft`) | **Qwen RESEARCH LICENSE AGREEMENT** (Alibaba Cloud, 2024-09-19) | **No** (Non-commercial research / evaluation derivative) | `training/merged/LICENSE` and `models/hf/Qwen2.5-3B-Instruct/LICENSE` match `qwen-research`; requires `"Improved using Qwen"` attribution. |
 | **Fallback Base LLM** | `phi3:mini` (Microsoft) | Ollama Local Store | **MIT License** | Yes | Permissive open-source license by Microsoft; runnable offline on CPU/GPU. |
-| **Alternative Base LLM** | `llama3.2:3b` / `llama3.2:1b` (Meta) | Ollama Local Store | **Llama 3.2 Community License** | Yes | Free commercial/research use up to 700M monthly active users. |
-| **Alternative Base LLM** | `qwen2.5:3b` (Alibaba Cloud) | Ollama Local Store | **Apache 2.0 License** | Yes | Permissive open-source license with unrestricted commercial deployment. |
+| **Optional Alternative Base LLM** | `llama3.2:3b` / `llama3.2:1b` (Meta) | Ollama Local Store | **Llama 3.2 Community License** | Conditional | Subject to Meta Llama 3.2 Community License terms (<700M MAU). |
 
 ---
 
