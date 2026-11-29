@@ -87,9 +87,10 @@ def test_docker_compose_configuration():
     internal_net = compose.get("networks", {}).get("internal_net", {})
     assert internal_net.get("internal") is True, "internal_net must enforce internal: true (no WAN egress)."
 
-    # Ollama service image pinning
+    # Ollama service image pinning (0.3.14+ required for Qwen2.5 weight-tying support; never :latest)
     ollama_svc = compose["services"]["ollama"]
-    assert "ollama/ollama:0.1.32" in ollama_svc["image"], "Ollama image must be pinned to 0.1.32."
+    assert ollama_svc["image"].startswith("ollama/ollama:")
+    assert "0.3.14" in ollama_svc["image"], "Ollama image must be pinned to verified release 0.3.14."
     assert ":latest" not in ollama_svc["image"], "Ollama image must not use :latest tag."
 
     # Backend service port binding to host

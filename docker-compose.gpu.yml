@@ -8,14 +8,18 @@
 #     OR Linux host with NVIDIA Container Toolkit (nvidia-docker2) installed
 #   - Hardware: NVIDIA GeForce RTX 3050 Laptop GPU (4-6 GB VRAM)
 # ==============================================================================
-version: '3.8'
 
 services:
   ollama:
     deploy:
       resources:
         reservations:
+          memory: 1024m
           devices:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+
+  backend:
+    environment:
+      - HARDWARE_PROFILE=${HARDWARE_PROFILE:-gpu_full}

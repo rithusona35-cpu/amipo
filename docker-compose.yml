@@ -18,10 +18,11 @@
 #   - ui:      1024 MB
 # ==============================================================================
 
-version: '3.8'
-
 networks:
   internal_net:
+    driver: bridge
+    internal: true
+  frontend_net:
     driver: bridge
 
 volumes:
@@ -86,6 +87,9 @@ services:
       internal_net:
         aliases:
           - backend
+      frontend_net:
+        aliases:
+          - backend
 
     ports:
       - "${BACKEND_PORT:-8000}:8000"
@@ -101,13 +105,14 @@ services:
       - ./data/documents:/app/data/documents
 
     environment:
-      - APP_ENV=${APP_ENV:-development}
+      - APP_ENV=${APP_ENV:-production}
+      - ACCESS_MODE=${ACCESS_MODE:-strict}
       - AUTH_SECRET_KEY=${AUTH_SECRET_KEY:-}
       - ALLOW_DEMO_TOKENS=${ALLOW_DEMO_TOKENS:-false}
       - SERVICE_TOKEN=${SERVICE_TOKEN:-}
 
-      # Enable admin endpoints for local development
-      - ENABLE_ADMIN=true
+      # Administrative endpoints disabled by default (enable explicitly only when required)
+      - ENABLE_ADMIN=${ENABLE_ADMIN:-false}
 
       - OLLAMA_BASE_URL=http://ollama:11434
       - CHROMA_DIR=/app/data/chroma
@@ -132,7 +137,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
-      start_period: 5s
+      start_period: 45s
 
     depends_on:
       ollama:
@@ -152,6 +157,9 @@ services:
 
     networks:
       internal_net:
+        aliases:
+          - ui
+      frontend_net:
         aliases:
           - ui
 
