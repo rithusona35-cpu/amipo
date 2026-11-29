@@ -375,7 +375,7 @@ def parse_query_to_spec(query: str, user_id: Optional[str] = None) -> QuerySpec:
     distinct_field = None
     # STEP ALIGN Requirement 3: Distinct values intents
     # Only applies to pure list/count inquiries without aggregate modifiers or group dimensions
-    is_strength_or_aggregate = bool(
+    is_strength_or_aggregate = (not re.search(r"\bdistinct\b", lower_q)) and bool(
         detected_modifier
         or (detected_dimension and detected_dimension in ("department", "section", "year", "category", "class"))
         or any(w in lower_q for w in [
@@ -806,7 +806,17 @@ def compile_and_execute_spec(
             or (spec.group_dimension and not spec.group_by and not spec.aggregate_field)
             or (spec.entity == "student" and spec.modifier == "total")
             or (spec.entity in ("student", "admitted_student") and spec.modifier in ("min", "max", "avg", "total", "group_by") and not spec.aggregate_field)
-        ) and not spec.group_by
+        ) and (
+            not spec.group_by
+            or (
+                "count by " not in spec.raw_query.lower()
+                and spec.group_by == "department"
+                and any(
+                    w in spec.raw_query.lower()
+                    for w in ["strength", "headcount", "breakdown", "per department", "compare", "enrollment"]
+                )
+            )
+        )
 
         if is_strength_query:
             target_dim = spec.group_dimension or "department"
@@ -1095,9 +1105,9 @@ def compile_and_execute_spec(
         # Enforce access control on student views
         from app.core.config import settings
         from app.database.query_templates import AccessDeniedError, check_aggregate_group_size
-        if target_view in ("v_students", "v_attendance", "v_grades", "v_student_skills"):
-            if settings.access_mode in ("strict", "identified_strict") and user_context and user_context.user_id:
-                role = (user_context.role or "guest").lower()
+        if target_view in ("v_students", "v_attendance", "v_grades", "v_student_skills", "v_admitted_students", "v_imported_nominal_roll"):
+            if settings.access_mode == "strict" or (settings.access_mode == "identified_strict" and user_context and user_context.user_id):
+                role = (user_context.role if user_context else "guest").lower()
                 if role not in ("staff", "admin"):
                     is_pure_agg = (spec.aggregate and not spec.group_by)
                     if not is_pure_agg:
@@ -1131,7 +1141,12 @@ def compile_and_execute_spec(
         else:
             capped_rows = all_rows
 
-        final_total_count = all_rows[0].get("total_count", total_matched) if (spec.aggregate == AggregateType.COUNT and not spec.group_by and all_rows) else total_matched
+        if spec.aggregate == AggregateType.COUNT and not spec.group_by and all_rows:
+            final_total_count = all_rows[0].get("total_count", total_matched)
+        elif spec.aggregate in (AggregateType.AVG, AggregateType.SUM, AggregateType.MIN, AggregateType.MAX) and not spec.group_by and all_rows:
+            final_total_count = all_rows[0].get("total_records", total_matched)
+        else:
+            final_total_count = total_matched
         if spec.aggregate and not spec.group_by:
             check_aggregate_group_size(final_total_count, user_context)
 
@@ -1209,6 +1224,11 @@ def compose_spec_answer(qr: QueryResult, spec: Optional[QuerySpec] = None) -> Tu
     if qr.template_name == "compilation_failure":
         msg = (qr.metadata or {}).get("compilation_error", "The query specification could not be compiled into a supported institutional query plan.")
         return msg, []
+
+    # Delegate strength / aggregate total templates cleanly so count_total never renders total_count=None
+    if qr.template_name in ("count_total", "total_students", "min_group", "max_group", "avg_group", "count_by_group", "dimension_not_available", "compare_and_identify"):
+        from app.core.composer import _compose_deterministic_answer
+        return _compose_deterministic_answer(qr, spec.raw_query or "")
 
     # Case A: Comparison of Two Entities
     if qr.template_name == "entity_comparison":

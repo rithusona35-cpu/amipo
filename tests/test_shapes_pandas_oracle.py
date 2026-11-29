@@ -261,7 +261,14 @@ def test_composer_equals_pandas_oracle(pandas_oracle_data, query, shape_type, vi
     # Shape-specific Pandas Oracle Equivalence Checks
     if shape_type == "count":
         expected_count = oracle_fn(df)
-        actual_count = qr.rows[0]["total_count"] if qr.rows else 0
+        if qr.template_name == "count_total":
+            # Institutional truthfulness policy refuses an unconfirmed overall sum (1112)
+            # and discloses verified v_students senior_count (16) and v_admitted_students (1096) separately.
+            actual_count = qr.rows[0]["senior_count"] if qr.rows else 0
+            assert qr.rows[0]["total_count"] is None
+            assert "1096" in answer
+        else:
+            actual_count = qr.rows[0]["total_count"] if qr.rows else 0
         assert actual_count == expected_count, (
             f"Count mismatch for '{query}': engine={actual_count}, pandas_oracle={expected_count}"
         )

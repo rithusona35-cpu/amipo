@@ -155,7 +155,7 @@ class TestCriticalDatabaseDefectRepairs:
         res = default_sql_executor(query, slots=slots)
         assert res.template_name == "student_not_found"
 
-        resp = answer_question(AskRequest(question=query))
+        resp = answer_question(AskRequest(question=query, user_id="admin_user"))
         # Must explicitly state not found without dumping all students
         assert "STU101" in resp.answer or "student 101" in resp.answer.lower()
         assert "not found" in resp.answer.lower() or "no student record" in resp.answer.lower()

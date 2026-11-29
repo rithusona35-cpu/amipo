@@ -43,9 +43,13 @@ def test_transcript_regression_cases(regression_cases):
             assert "I could not find sufficient information in the available institutional data." in resp.answer, f"[{cid}] Missing fixed refusal sentence"
             assert len(resp.sources) == 0, f"[{cid}] Refusal must not contain sources"
 
-        # 2. Total student questions MUST reconcile to 1112 students
+        # 2. Total student questions must disclose 16 seniors & 1096 first-year admissions separately without asserting unconfirmed 1112 sum
         if case.get("expected_count"):
-            assert str(case["expected_count"]) in resp.answer, f"[{cid}] Expected count {case['expected_count']} in answer: {resp.answer}"
+            if case["expected_count"] == 1112:
+                assert "16" in resp.answer and "1096" in resp.answer, f"[{cid}] Expected verified counts 16 and 1096 in answer: {resp.answer}"
+                assert "cannot currently be confirmed" in resp.answer.lower(), f"[{cid}] Missing incomplete-cohort notice in answer: {resp.answer}"
+            else:
+                assert str(case["expected_count"]) in resp.answer, f"[{cid}] Expected count {case['expected_count']} in answer: {resp.answer}"
 
         # 3. Department queries MUST NEVER contain individual student records/names
         if "student" in case.get("forbid_entities", []):

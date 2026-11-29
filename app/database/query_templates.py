@@ -28,8 +28,6 @@ class UserContext:
     linked_student_id: Optional[str] = None
     name: Optional[str] = None
     is_authenticated: bool = True
-    is_authenticated: bool = True
-    is_authenticated: bool = True
 
 
 class AccessDeniedError(PermissionError):
@@ -93,9 +91,12 @@ def get_user_context(
         )
         row = cur.fetchone()
         if not row:
-            if clean_uid.upper().startswith("DIR") or clean_uid.upper().startswith("DEAN"):
-                return UserContext(user_id=clean_uid, name="Institutional Leadership", role="admin", linked_student_id=None)
-            return UserContext(user_id=clean_uid, role="guest", linked_student_id=None)
+            return UserContext(
+                user_id=clean_uid,
+                role="guest",
+                linked_student_id=None,
+                is_authenticated=False,
+            )
         return UserContext(
             user_id=row["user_id"],
             name=row["name"],
@@ -163,6 +164,9 @@ def check_template_access(
                 "student_aggregates", "student_count", "grouped_students", "admitted_students_summary",
                 "count_by_group", "min_group", "max_group", "avg_group", "count_total", "dimension_not_available",
                 "count_distinct_departments", "list_distinct_departments", "count_distinct_courses", "list_distinct_courses",
+                "imported_nominal_department_counts", "imported_nominal_total_strength",
+                "imported_nominal_year_department_matrix", "imported_nominal_avg_cgpa_by_dept",
+                "imported_nominal_hosteller_day_scholar",
             }:
                 return
             raise AccessDeniedError(
@@ -186,6 +190,9 @@ def check_template_access(
     if template_name in {
         "student_aggregates", "student_count", "grouped_students", "admitted_students_summary",
         "count_by_group", "min_group", "max_group", "avg_group", "count_total", "dimension_not_available",
+        "imported_nominal_department_counts", "imported_nominal_total_strength",
+        "imported_nominal_year_department_matrix", "imported_nominal_avg_cgpa_by_dept",
+        "imported_nominal_hosteller_day_scholar",
     }:
         return
 
@@ -1202,7 +1209,7 @@ def query_student_attendance(
     close_conn = conn is None
 
     sql = """
-        SELECT a.student_id, s.name, a.course_code, a.attended_classes, a.total_classes, a.attendance_percentage
+        SELECT a.student_id, s.name, s.cgpa, a.course_code, a.attended_classes, a.total_classes, a.attendance_percentage
         FROM attendance a
         JOIN students s ON a.student_id = s.student_id
         WHERE a.student_id = ?
@@ -2690,6 +2697,66 @@ def query_imported_nominal_total_strength(
             db.close()
 
 
+def _run_counted_nominal_filter(
+    db: sqlite3.Connection,
+    template_name: str,
+    select_cols: str,
+    where_sql: str,
+    order_by: str,
+    where_params: tuple,
+    limit: int,
+    columns: List[str],
+    row_snippet_fn: Any,
+    count_record_id: str,
+    count_snippet_prefix: str,
+    empty_snippet: str,
+) -> QueryResult:
+    """Executes a capped imported-nominal query together with exact COUNT(*) over the same predicate."""
+    count_sql = f"SELECT COUNT(*) FROM v_imported_nominal_roll WHERE {where_sql};"
+    total_matching = int(db.execute(count_sql, where_params).fetchone()[0])
+
+    sql = f"""
+        SELECT {select_cols}
+        FROM v_imported_nominal_roll
+        WHERE {where_sql}
+        ORDER BY {order_by}
+        LIMIT ?;
+    """
+    cur = db.execute(sql, (*where_params, limit))
+    rows = [dict(zip([c[0] for c in cur.description], r)) for r in cur.fetchall()]
+    displayed_count = min(len(rows), 25)
+    remaining_count = max(0, total_matching - displayed_count)
+
+    if rows:
+        cites = [
+            {
+                "record_id": count_record_id,
+                "snippet": (
+                    f"{count_snippet_prefix}: total_matching={total_matching}, "
+                    f"returned={len(rows)}, displayed={displayed_count}, remaining={remaining_count}."
+                ),
+            }
+        ]
+        cites.extend(row_snippet_fn(r) for r in rows[:5])
+    else:
+        cites = [{"record_id": count_record_id, "snippet": empty_snippet}]
+
+    return QueryResult(
+        template_name=template_name,
+        sql_executed=sql.strip(),
+        parameters=(*where_params, limit),
+        columns=columns,
+        rows=rows,
+        row_count=len(rows),
+        custom_citations=cites,
+        metadata={
+            "total_matching_count": total_matching,
+            "returned_rows": len(rows),
+            "limit": limit,
+        },
+    )
+
+
 def query_imported_nominal_cgpa_filter(
     threshold: float = 8.5,
     operator: str = ">",
@@ -2701,28 +2768,24 @@ def query_imported_nominal_cgpa_filter(
     check_template_access("imported_nominal_cgpa_filter", user_context)
     db = conn or get_readonly_db_connection()
     close_conn = conn is None
-    clean_op = ">" if ">" in operator else (">=" if ">=" in operator else ("<=" if "<=" in operator else ("<" if "<" in operator else "=")))
+    clean_op = ">=" if ">=" in operator else ("<=" if "<=" in operator else (">" if ">" in operator else ("<" if "<" in operator else "=")))
     try:
-        sql = f"""
-            SELECT student_id, student_name, department, year, semester, cgpa
-            FROM v_imported_nominal_roll
-            WHERE cgpa {clean_op} ?
-            ORDER BY cgpa DESC
-            LIMIT ?;
-        """
-        cur = db.execute(sql, (threshold, limit))
-        rows = [dict(zip([c[0] for c in cur.description], r)) for r in cur.fetchall()]
-        cites = [{"record_id": f"v_imported_nominal_roll:{r['student_id']}", "snippet": f"Student {r['student_id']} ({r['student_name']}) in {r['department']} ({r['year']} Year) has CGPA {r['cgpa']}"} for r in rows[:5]]
-        if not cites:
-            cites = [{"record_id": "agg:imported_nominal_roll:cgpa_filter", "snippet": f"No students matched CGPA {clean_op} {threshold} in imported nominal roll."}]
-        return QueryResult(
+        return _run_counted_nominal_filter(
+            db=db,
             template_name="imported_nominal_cgpa_filter",
-            sql_executed=sql.strip(),
-            parameters=(threshold, limit),
+            select_cols="student_id, student_name, department, year, semester, cgpa",
+            where_sql=f"cgpa {clean_op} ?",
+            order_by="cgpa DESC",
+            where_params=(threshold,),
+            limit=limit,
             columns=["student_id", "student_name", "department", "year", "semester", "cgpa"],
-            rows=rows,
-            row_count=len(rows),
-            custom_citations=cites,
+            row_snippet_fn=lambda r: {
+                "record_id": f"v_imported_nominal_roll:{r['student_id']}",
+                "snippet": f"Student {r['student_id']} ({r['student_name']}) in {r['department']} ({r['year']} Year) has CGPA {r['cgpa']}",
+            },
+            count_record_id="agg:imported_nominal_roll:cgpa_filter",
+            count_snippet_prefix=f"Students matching CGPA {clean_op} {threshold} in imported nominal roll",
+            empty_snippet=f"No students matched CGPA {clean_op} {threshold} in imported nominal roll.",
         )
     finally:
         if close_conn:
@@ -2740,28 +2803,24 @@ def query_imported_nominal_attendance_filter(
     check_template_access("imported_nominal_attendance_filter", user_context)
     db = conn or get_readonly_db_connection()
     close_conn = conn is None
-    clean_op = "<" if "<" in operator else ("<=" if "<=" in operator else (">" if ">" in operator else (">=" if ">=" in operator else "=")))
+    clean_op = "<=" if "<=" in operator else (">=" if ">=" in operator else ("<" if "<" in operator else (">" if ">" in operator else "=")))
     try:
-        sql = f"""
-            SELECT student_id, student_name, department, year, semester, attendance_percentage
-            FROM v_imported_nominal_roll
-            WHERE attendance_percentage {clean_op} ?
-            ORDER BY attendance_percentage ASC
-            LIMIT ?;
-        """
-        cur = db.execute(sql, (threshold, limit))
-        rows = [dict(zip([c[0] for c in cur.description], r)) for r in cur.fetchall()]
-        cites = [{"record_id": f"v_imported_nominal_roll:{r['student_id']}", "snippet": f"Student {r['student_id']} ({r['student_name']}) in {r['department']} ({r['year']} Year) has attendance {r['attendance_percentage']}%"} for r in rows[:5]]
-        if not cites:
-            cites = [{"record_id": "agg:imported_nominal_roll:attendance_filter", "snippet": f"No students matched attendance {clean_op} {threshold}% in imported nominal roll."}]
-        return QueryResult(
+        return _run_counted_nominal_filter(
+            db=db,
             template_name="imported_nominal_attendance_filter",
-            sql_executed=sql.strip(),
-            parameters=(threshold, limit),
+            select_cols="student_id, student_name, department, year, semester, attendance_percentage",
+            where_sql=f"attendance_percentage {clean_op} ?",
+            order_by="attendance_percentage ASC",
+            where_params=(threshold,),
+            limit=limit,
             columns=["student_id", "student_name", "department", "year", "semester", "attendance_percentage"],
-            rows=rows,
-            row_count=len(rows),
-            custom_citations=cites,
+            row_snippet_fn=lambda r: {
+                "record_id": f"v_imported_nominal_roll:{r['student_id']}",
+                "snippet": f"Student {r['student_id']} ({r['student_name']}) in {r['department']} ({r['year']} Year) has attendance {r['attendance_percentage']}%",
+            },
+            count_record_id="agg:imported_nominal_roll:attendance_filter",
+            count_snippet_prefix=f"Students matching attendance {clean_op} {threshold}% in imported nominal roll",
+            empty_snippet=f"No students matched attendance {clean_op} {threshold}% in imported nominal roll.",
         )
     finally:
         if close_conn:
@@ -2806,44 +2865,44 @@ def query_imported_nominal_library_dues(
     conn: Optional[sqlite3.Connection] = None,
     user_context: Optional[UserContext] = None,
 ) -> QueryResult:
-    """Lists students with pending library dues from imported nominal rolls."""
+    """Lists students with pending or cleared library dues from imported nominal rolls."""
     check_template_access("imported_nominal_library_dues", user_context)
     db = conn or get_readonly_db_connection()
     close_conn = conn is None
     try:
         if has_dues:
-            sql = """
-                SELECT student_id, student_name, department, year, library_dues
-                FROM v_imported_nominal_roll
-                WHERE library_dues IS NOT NULL
-                  AND UPPER(TRIM(library_dues)) NOT IN ('CLEAR', 'CLEARED', 'NIL', 'NONE', '', 'COMPLETED', 'NO DUES', 'NO DUE', '0', 'RS. 0', 'RS 0')
-                  AND UPPER(TRIM(library_dues)) NOT LIKE 'NO DUE%'
-                ORDER BY student_id ASC
-                LIMIT ?;
-            """
+            where_sql = (
+                "library_dues IS NOT NULL "
+                "AND UPPER(TRIM(library_dues)) NOT IN ('CLEAR', 'CLEARED', 'NIL', 'NONE', '', 'COMPLETED', 'NO DUES', 'NO DUE', '0', 'RS. 0', 'RS 0') "
+                "AND UPPER(TRIM(library_dues)) NOT LIKE 'NO DUE%'"
+            )
+            prefix = "Students with pending library dues in imported nominal roll"
+            empty_msg = "All students have CLEAR library dues in imported nominal roll."
         else:
-            sql = """
-                SELECT student_id, student_name, department, year, library_dues
-                FROM v_imported_nominal_roll
-                WHERE library_dues IS NULL
-                   OR UPPER(TRIM(library_dues)) IN ('CLEAR', 'CLEARED', 'NIL', 'NONE', '', 'COMPLETED', 'NO DUES', 'NO DUE', '0', 'RS. 0', 'RS 0')
-                   OR UPPER(TRIM(library_dues)) LIKE 'NO DUE%'
-                ORDER BY student_id ASC
-                LIMIT ?;
-            """
-        cur = db.execute(sql, (limit,))
-        rows = [dict(zip([c[0] for c in cur.description], r)) for r in cur.fetchall()]
-        cites = [{"record_id": f"v_imported_nominal_roll:{r['student_id']}", "snippet": f"Student {r['student_id']} ({r['student_name']}) in {r['department']}: Library Dues '{r['library_dues']}'"} for r in rows[:5]]
-        if not cites:
-            cites = [{"record_id": "agg:imported_nominal_roll:library_dues", "snippet": "All students have CLEAR library dues in imported nominal roll."}]
-        return QueryResult(
+            where_sql = (
+                "library_dues IS NULL "
+                "OR UPPER(TRIM(library_dues)) IN ('CLEAR', 'CLEARED', 'NIL', 'NONE', '', 'COMPLETED', 'NO DUES', 'NO DUE', '0', 'RS. 0', 'RS 0') "
+                "OR UPPER(TRIM(library_dues)) LIKE 'NO DUE%'"
+            )
+            prefix = "Students with cleared library dues in imported nominal roll"
+            empty_msg = "No students with cleared library dues found in imported nominal roll."
+
+        return _run_counted_nominal_filter(
+            db=db,
             template_name="imported_nominal_library_dues",
-            sql_executed=sql.strip(),
-            parameters=(limit,),
+            select_cols="student_id, student_name, department, year, library_dues",
+            where_sql=where_sql,
+            order_by="student_id ASC",
+            where_params=(),
+            limit=limit,
             columns=["student_id", "student_name", "department", "year", "library_dues"],
-            rows=rows,
-            row_count=len(rows),
-            custom_citations=cites,
+            row_snippet_fn=lambda r: {
+                "record_id": f"v_imported_nominal_roll:{r['student_id']}",
+                "snippet": f"Student {r['student_id']} ({r['student_name']}) in {r['department']}: Library Dues '{r['library_dues']}'",
+            },
+            count_record_id="agg:imported_nominal_roll:library_dues",
+            count_snippet_prefix=prefix,
+            empty_snippet=empty_msg,
         )
     finally:
         if close_conn:
@@ -2860,27 +2919,24 @@ def query_imported_nominal_lab_clearance(
     check_template_access("imported_nominal_lab_clearance", user_context)
     db = conn or get_readonly_db_connection()
     close_conn = conn is None
+    clean_status = status_filter.strip()
     try:
-        sql = """
-            SELECT student_id, student_name, department, year, lab_clearance
-            FROM v_imported_nominal_roll
-            WHERE UPPER(TRIM(lab_clearance)) = UPPER(?)
-            ORDER BY student_id ASC
-            LIMIT ?;
-        """
-        cur = db.execute(sql, (status_filter.strip(), limit))
-        rows = [dict(zip([c[0] for c in cur.description], r)) for r in cur.fetchall()]
-        cites = [{"record_id": f"v_imported_nominal_roll:{r['student_id']}", "snippet": f"Student {r['student_id']} ({r['student_name']}) in {r['department']}: Lab Clearance '{r['lab_clearance']}'"} for r in rows[:5]]
-        if not cites:
-            cites = [{"record_id": "agg:imported_nominal_roll:lab_clearance", "snippet": f"No students have lab clearance '{status_filter}' in imported nominal roll."}]
-        return QueryResult(
+        return _run_counted_nominal_filter(
+            db=db,
             template_name="imported_nominal_lab_clearance",
-            sql_executed=sql.strip(),
-            parameters=(status_filter, limit),
+            select_cols="student_id, student_name, department, year, lab_clearance",
+            where_sql="UPPER(TRIM(lab_clearance)) = UPPER(?)",
+            order_by="student_id ASC",
+            where_params=(clean_status,),
+            limit=limit,
             columns=["student_id", "student_name", "department", "year", "lab_clearance"],
-            rows=rows,
-            row_count=len(rows),
-            custom_citations=cites,
+            row_snippet_fn=lambda r: {
+                "record_id": f"v_imported_nominal_roll:{r['student_id']}",
+                "snippet": f"Student {r['student_id']} ({r['student_name']}) in {r['department']}: Lab Clearance '{r['lab_clearance']}'",
+            },
+            count_record_id="agg:imported_nominal_roll:lab_clearance",
+            count_snippet_prefix=f"Students with lab clearance '{clean_status}' in imported nominal roll",
+            empty_snippet=f"No students have lab clearance '{clean_status}' in imported nominal roll.",
         )
     finally:
         if close_conn:
@@ -2897,28 +2953,25 @@ def query_imported_nominal_placement_eligibility(
     check_template_access("imported_nominal_placement_eligibility", user_context)
     db = conn or get_readonly_db_connection()
     close_conn = conn is None
+    clean_kw = status_keyword.strip()
+    param_kw = f"%{clean_kw}%"
     try:
-        sql = """
-            SELECT student_id, student_name, department, year, cgpa, attendance_percentage, placement_eligibility_status
-            FROM v_imported_nominal_roll
-            WHERE placement_eligibility_status LIKE ?
-            ORDER BY cgpa DESC
-            LIMIT ?;
-        """
-        param_kw = f"%{status_keyword.strip()}%"
-        cur = db.execute(sql, (param_kw, limit))
-        rows = [dict(zip([c[0] for c in cur.description], r)) for r in cur.fetchall()]
-        cites = [{"record_id": f"v_imported_nominal_roll:{r['student_id']}", "snippet": f"Student {r['student_id']} ({r['student_name']}) in {r['department']}: Placement Status '{r['placement_eligibility_status']}', CGPA {r['cgpa']}"} for r in rows[:5]]
-        if not cites:
-            cites = [{"record_id": "agg:imported_nominal_roll:placement_status", "snippet": f"No students found matching placement status '{status_keyword}' in imported nominal roll."}]
-        return QueryResult(
+        return _run_counted_nominal_filter(
+            db=db,
             template_name="imported_nominal_placement_eligibility",
-            sql_executed=sql.strip(),
-            parameters=(param_kw, limit),
+            select_cols="student_id, student_name, department, year, cgpa, attendance_percentage, placement_eligibility_status",
+            where_sql="placement_eligibility_status LIKE ?",
+            order_by="cgpa DESC",
+            where_params=(param_kw,),
+            limit=limit,
             columns=["student_id", "student_name", "department", "year", "cgpa", "attendance_percentage", "placement_eligibility_status"],
-            rows=rows,
-            row_count=len(rows),
-            custom_citations=cites,
+            row_snippet_fn=lambda r: {
+                "record_id": f"v_imported_nominal_roll:{r['student_id']}",
+                "snippet": f"Student {r['student_id']} ({r['student_name']}) in {r['department']}: Placement Status '{r['placement_eligibility_status']}', CGPA {r['cgpa']}, Attendance {r['attendance_percentage']}%",
+            },
+            count_record_id="agg:imported_nominal_roll:placement_eligibility",
+            count_snippet_prefix=f"Students matching placement status '{clean_kw}' in imported nominal roll",
+            empty_snippet=f"No students found matching placement status '{clean_kw}' in imported nominal roll.",
         )
     finally:
         if close_conn:

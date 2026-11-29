@@ -82,8 +82,8 @@ def test_characterization_database_question():
     query_type = data.get("query_type") or response.headers.get("X-Query-Type")
     assert query_type == "DATABASE_QUERY"
     source_ids = [s.get("record_id") for s in sources]
-    assert "student_by_id:row_1" in source_ids, (
-        f"Expected 'student_by_id:row_1' in source citations, got: {source_ids}"
+    assert "students:STU001" in source_ids, (
+        f"Expected 'students:STU001' in source citations, got: {source_ids}"
     )
     assert data.get("confidence") >= 0.95, f"Expected high confidence for DB query, got {data.get('confidence')}"
 
@@ -159,13 +159,12 @@ def test_characterization_working_document_question():
 
 
 def test_characterization_falsely_rejected_question():
-    """Characterization test 5: Question that currently gets falsely rejected / deflected.
-    
+    """Characterization test 5: Faculty Head of Department query must fail closed without student leakage.
+
     Question: 'Who is the Head of the Computer Science Department?'
-    Institutional context: This is an institutional query regarding academic department leadership.
-    However, the router's candidate ranking rule triggers on the token 'head' (intended for 'head of engineering' roles),
-    deflecting the query into DATABASE_QUERY candidate ranking, which then falsely rejects it with:
-    'X-Refusal-Reason: needs_clarification' and prompt 'Please specify a company (e.g. TechNova Systems) or role to rank candidates for.'
+    Institutional context: Faculty/HOD directory records are not present in institutional data.
+    Previously this deflected into candidate ranking or student lookup; it must now cleanly
+    refuse as UNSUPPORTED_QUERY / out_of_scope with confidence 0.0 and zero student leakage.
     """
     payload = {"question": "Who is the Head of the Computer Science Department?"}
     response = client.post("/api/v1/ask", json=payload)
@@ -173,14 +172,16 @@ def test_characterization_falsely_rejected_question():
 
     data = response.json()
     refusal_reason = response.headers.get("X-Refusal-Reason")
-    assert refusal_reason == "needs_clarification", (
-        f"Expected X-Refusal-Reason header 'needs_clarification', got: {refusal_reason}"
+    query_type = data.get("query_type") or response.headers.get("X-Query-Type")
+    assert query_type == "UNSUPPORTED_QUERY", f"Expected UNSUPPORTED_QUERY, got {query_type}"
+    assert refusal_reason == "out_of_scope", (
+        f"Expected X-Refusal-Reason header 'out_of_scope', got: {refusal_reason}"
     )
     assert data.get("confidence") == 0.0, (
         f"Expected confidence 0.0, got: {data.get('confidence')}"
     )
-    assert "please specify a company" in data.get("answer", "").lower(), (
-        f"Expected clarification prompt, got: {data.get('answer')}"
-    )
+    ans_low = data.get("answer", "").lower()
+    assert "could not find sufficient" in ans_low or "outside the scope" in ans_low
+    assert "aarav" not in ans_low and "cgpa" not in ans_low
 
 

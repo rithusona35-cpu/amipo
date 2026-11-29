@@ -35,13 +35,13 @@ def test_student_totals_fifteen_paraphrases_consistency():
         resp = answer_question(AskRequest(question=q))
         ans = resp.answer
 
-        # 1. Must state both populations and the explicit disjoint assumption
+        # 1. Must state both populations separately and refuse an unconfirmed combined total
         assert "16" in ans, f"[{q}] Missing active senior count 16"
         assert "1096" in ans, f"[{q}] Missing nominal roll admissions count 1096"
-        assert "1112" in ans, f"[{q}] Missing sum 1112"
+        assert "1112" not in ans, f"[{q}] Must not emit unconfirmed combined sum 1112"
         assert "v_students" in ans, f"[{q}] Missing v_students population reference"
         assert "v_admitted_students" in ans, f"[{q}] Missing v_admitted_students population reference"
-        assert "disjoint and complete" in ans.lower(), f"[{q}] Missing explicit disjoint assumption"
+        assert "incomplete across cohorts" in ans.lower(), f"[{q}] Missing incomplete-cohort truthfulness notice"
 
         # 2. Must cite the aggregate evidence records
         cited_ids = {s.record_id for s in resp.sources}
@@ -50,7 +50,7 @@ def test_student_totals_fifteen_paraphrases_consistency():
 
         # Extract normalized numbers
         nums = set(extract_numbers_from_text(ans))
-        assert {16.0, 1096.0, 1112.0}.issubset(nums), f"[{q}] Expected 16, 1096, 1112 in extracted numbers {nums}"
+        assert {16.0, 1096.0}.issubset(nums), f"[{q}] Expected 16 and 1096 in extracted numbers {nums}"
 
         # 3. Assert strict consistency across all 15 paraphrases
         if first_numbers is None:

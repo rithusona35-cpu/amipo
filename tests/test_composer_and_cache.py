@@ -98,7 +98,7 @@ def test_composer_company_eligibility():
     assert "8.75" in ans
     assert "8.0" in ans
     assert len(sources) > 0
-    assert "[company_eligibility_check:row_1]" in ans
+    assert "[companies:STU001]" in ans
 
 
 def test_composer_students_eligible_list():

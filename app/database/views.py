@@ -551,7 +551,7 @@ VIEW_SCHEMA_CATALOG: Dict[str, Dict[str, object]] = {
     },
     "v_module_catalog": {
         "description": "Institutional training and elective module catalog with skills covered, syllabi descriptions, credits, and duration.",
-        "keywords": ["module catalog", "modules", "training modules", "skills covered", "electives", "module credits", "curriculum"],
+        "keywords": ["module catalog", "supp_module_catalog", "modules", "training modules", "supplementary", "skill modules", "skills covered", "electives", "module credits", "curriculum"],
         "columns": {
             "module_id": "Unique module identifier (e.g., 'MOD_CS_01')",
             "module_code": "Canonical course module code (e.g., 'CS-MOD-01')",

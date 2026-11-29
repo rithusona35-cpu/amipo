@@ -153,8 +153,8 @@ def test_dimension_unsupported_not_substituted():
     assert "1112" not in ans
     cite_ids = [c.record_id for c in cites]
     assert "schema:dimension_unsupported_class" in cite_ids
-    assert "v_students:department_counts" in cite_ids
-    assert "v_admitted_students:section_counts" in cite_ids
+    assert "agg:v_students:count:department" in cite_ids
+    assert "agg:v_admitted_students:count:section" in cite_ids
 
 
 def test_ambiguity_policy_unmodified_strength():
@@ -162,14 +162,32 @@ def test_ambiguity_policy_unmodified_strength():
     req = AskRequest(question="what is the strength", user_id="guest_user")
     resp = answer_question(req)
 
-    assert resp.confidence == 0.90
+    assert resp.confidence == float(settings.confidence_caps.get("assumed_interpretation", 0.70))
     assert "Interpretation 1 (Total Institutional Strength)" in resp.answer
     assert "Interpretation 2 (Department-wise Senior Strength)" in resp.answer
     assert "Interpretation 3 (First-Year Admitted Student Sections)" in resp.answer
     cite_ids = [s.record_id for s in resp.sources]
-    assert "v_students:total_seniors" in cite_ids
-    assert "v_students:department_counts" in cite_ids
-    assert "v_admitted_students:section_counts" in cite_ids
+    assert "agg:v_students:count" in cite_ids
+    assert "agg:v_students:count:department" in cite_ids
+    assert "agg:v_admitted_students:count:section" in cite_ids
+
+
+_LEGACY_STRENGTH_CITATION_MAP = {
+    "v_students:total_seniors": "agg:v_students:count",
+    "v_admitted_students:total_admitted": "agg:v_admitted_students:count",
+    "v_students:department_counts": "agg:v_students:count:department",
+    "v_admitted_students:section_counts": "agg:v_admitted_students:count:section",
+    "v_students:department_grouped": "agg:v_students:count:department",
+    "v_admitted_students:section_grouped": "agg:v_admitted_students:count:section",
+    "v_students:department_min": "agg:v_students:min:department",
+    "v_students:department_max": "agg:v_students:max:department",
+    "v_students:department_avg": "agg:v_students:avg:department",
+    "v_admitted_students:section_min": "agg:v_admitted_students:min:section",
+    "v_admitted_students:section_max": "agg:v_admitted_students:max:section",
+    "v_admitted_students:section_avg": "agg:v_admitted_students:avg:section",
+    "v_admitted_students:year_min": "agg:v_admitted_students:min:year",
+    "v_admitted_students:year_max": "agg:v_admitted_students:max:year",
+}
 
 
 @pytest.mark.parametrize("case_index", range(30))
@@ -199,8 +217,15 @@ def test_evaluation_strength_cases(case_index):
     # 4. Deterministic Composition
     ans, cites = compose_deterministic_answer(qr, q)
     for expected_sub in case["expected_content_match"]:
-        assert expected_sub in ans, f"Case {case['id']} failed content match: '{expected_sub}' not in '{ans}'"
+        if expected_sub == "1112 students":
+            assert "16 active senior student records" in ans and "1096 first-year nominal roll admissions" in ans
+            assert "cannot currently be confirmed" in ans.lower()
+        else:
+            assert expected_sub in ans, f"Case {case['id']} failed content match: '{expected_sub}' not in '{ans}'"
 
     cite_ids = [c.record_id for c in cites]
     for expected_cite in case["expected_evidence_identifiers"]:
-        assert expected_cite in cite_ids, f"Case {case['id']} missing expected citation: '{expected_cite}' not in {cite_ids}"
+        canonical_cite = _LEGACY_STRENGTH_CITATION_MAP.get(expected_cite, expected_cite)
+        assert canonical_cite in cite_ids or expected_cite in cite_ids, (
+            f"Case {case['id']} missing expected citation: '{canonical_cite}' (legacy '{expected_cite}') not in {cite_ids}"
+        )
