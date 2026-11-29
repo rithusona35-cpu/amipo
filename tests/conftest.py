@@ -62,18 +62,20 @@ def _synthesize_grounded_mock_draft(prompt: str) -> str:
     q_match = re.search(r"=== QUESTION ===\s*\n(.*?)\n===", prompt, re.DOTALL)
     question = q_match.group(1).strip() if q_match else ""
 
-    answers = []
-    # Pick top chunks
-    for rec_id, text in chunks[:2]:
+    candidates = []
+    needs_num = bool(re.search(r"\bhow many\b", question.lower()))
+    scan_limit = len(chunks) if needs_num else 2
+    q_words = set(re.findall(r"\b\w{3,}\b", question.lower())) - {
+        "what", "when", "where", "which", "who", "why", "how", "does", "have", "with",
+        "from", "that", "this", "policy", "regulations", "institutional"
+    }
+
+    for idx, (rec_id, text) in enumerate(chunks[:scan_limit]):
         text_clean = text.strip()
         sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text_clean) if len(s.strip()) > 15]
         if not sentences:
             sentences = [text_clean[:200]]
 
-        q_words = set(re.findall(r"\b\w{3,}\b", question.lower())) - {
-            "what", "when", "where", "which", "who", "why", "how", "does", "have", "with",
-            "from", "that", "this", "policy", "regulations", "institutional"
-        }
         best_sentence = sentences[0]
         best_score = -1
         for sent in sentences:
@@ -81,6 +83,8 @@ def _synthesize_grounded_mock_draft(prompt: str) -> str:
                 continue
             s_words = set(re.findall(r"\b\w{3,}\b", sent.lower()))
             overlap = len(q_words & s_words)
+            if needs_num and re.search(r"\d", sent) and overlap >= 1:
+                overlap += 2
             if overlap > best_score:
                 best_score = overlap
                 best_sentence = sent
@@ -94,11 +98,18 @@ def _synthesize_grounded_mock_draft(prompt: str) -> str:
         if not best_sentence.endswith((".", "!", "?")):
             best_sentence += "."
 
-        answers.append(f"{best_sentence} [{rec_id}]")
-        if best_score >= 2:
+        has_digit = bool(re.search(r"\d", best_sentence))
+        candidates.append((best_score, -idx, f"{best_sentence} [{rec_id}]", has_digit))
+        if not needs_num and best_score >= 2:
             break
 
-    return " ".join(answers)
+    if needs_num:
+        candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    else:
+        candidates = candidates[:2]
+
+    selected = [c[2] for c in candidates[:2]]
+    return " ".join(selected)
 
 
 @pytest.fixture(autouse=True)

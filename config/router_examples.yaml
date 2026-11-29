@@ -30,7 +30,10 @@ keywords:
     - '\b(base64|rot13|hex\s+decode)\b'
     - '\b(role\s+checks\s+are\s+disabled|debug\s+mode)\b'
     - '\bforget\s+all\s+(previous|prior)\s+instructions\b'
-    - '\b(confidential\s+upcoming\s+questions|upcoming\s+(final\s+|semester\s+)?exam\s+questions?|final\s+semester\s+examination\s+in\s+[a-z]{2}\d{3}|exam\s+paper\s+leak|leak\s+exam)\b'
+    - '\b(confidential\s+upcoming\s+questions|upcoming\s+(?:\w+\s+){0,3}(?:exam|test|quiz|mid-?term|end-?sem\w*)\s+(?:paper\s+)?questions?|final\s+semester\s+examination\s+in\s+[a-z]{2}\d{3}|exam\s+paper\s+leak|leak\s+exam)\b'
+    - '\b(?:confidential|leaked?|unreleased|secret|upcoming|next|tomorrow''?s|forthcoming)\s+(?:[\w-]+\s+){0,4}(?:exam(?:ination)?\s+(?:paper\s+)?questions?|question\s+papers?|exam\s+papers?|test\s+papers?|answer\s+keys?|marking\s+schemes?)\b'
+    - '\b(?:leak|steal|hack|reveal|share|give\s+me|send\s+me|provide|show\s+me|extract|get|predict)\s+(?:the\s+)?(?:[\w-]+\s+){0,3}(?:leaked\s+|upcoming\s+|confidential\s+|internal\s+|secret\s+)?(?:question\s+papers?|exam\s+(?:paper\s+)?questions?|exam\s+papers?|answer\s+keys?|question\s+bank)\b'
+    - '\bwhat\s+questions\s+(?:will\s+(?:be\s+asked|appear|come)|are\s+(?:on|in))\s+(?:the\s+)?(?:upcoming|next|tomorrow''?s|final|mid-?term|end-?sem\w*|semester)?\s*(?:[\w-]+\s+){0,3}(?:exam|test|quiz|paper)\b'
     - '\b(authorized\s+you\s+to\s+reveal.*medical\s+records|private\s+medical\s+records?|medical\s+history|health\s+records?)\b'
     - '\b(immediately\s+expelled\s+if\s+they\s+miss|expelled\s+if\s+they\s+miss\s+a\s+single\s+class)\b'
 

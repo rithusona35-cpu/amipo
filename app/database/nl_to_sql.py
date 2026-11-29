@@ -232,11 +232,17 @@ def validate_sql(raw_sql: str, max_limit: int = 50) -> Tuple[bool, str, Optional
 
     for tbl in tables:
         tbl_name = tbl.name.lower()
+        if tbl_name in {"local_credentials", "revoked_tokens"}:
+            return False, f"Protected credential/session table '{tbl_name}' is not in the canonical allowed views list {sorted(ALLOWED_VIEWS)}.", None
         if tbl_name not in ALLOWED_VIEWS:
             return False, f"Table/View '{tbl_name}' is not in the canonical allowed views list {sorted(ALLOWED_VIEWS)}.", None
 
     # Allow-list of columns
     columns = list(ast.find_all(exp.Column))
+    for col in columns:
+        col_name = col.name.lower()
+        if col_name in {"password_hash", "salt", "iterations", "jti"}:
+            return False, f"Column '{col_name}' is not recognized or permitted (protected credential/session field).", None
     for col in columns:
         col_name = col.name.lower()
         # Wildcard * is handled in select expressions, not as Column name
@@ -369,7 +375,7 @@ def execute_guarded_nl_to_sql(
 
     # Student ownership check: student cannot query another student's data via NL-to-SQL
     if role == "student":
-        student_matches = re.findall(r"\b(STU\d{3}|STU_\d{4}_\d{3})\b", question, re.IGNORECASE)
+        student_matches = re.findall(r"\b(STU(?:_[A-Za-z0-9]{2,10}_\d{3,6}|_\d{3,6}|\d{3,6}))\b", question, re.IGNORECASE)
         for s_match in student_matches:
             if linked_stu and s_match.upper() != linked_stu.upper():
                 logger.warning("Student '%s' attempted to query records for student '%s' via NL-to-SQL", user_context.user_id, s_match)
@@ -412,7 +418,7 @@ def execute_guarded_nl_to_sql(
             continue
 
         # Empty result check: if question specifically asked for a student ID or entity, empty is unexpected
-        student_id_match = re.search(r"\b(STU\d{3}|STU_\d{4}_\d{3})\b", question, re.IGNORECASE)
+        student_id_match = re.search(r"\b(STU(?:_[A-Za-z0-9]{2,10}_\d{3,6}|_\d{3,6}|\d{3,6}))\b", question, re.IGNORECASE)
         if len(rows) == 0 and student_id_match and attempt < retries:
             logger.warning("NL-to-SQL returned 0 rows when student was expected (attempt %d). Retrying...", attempt + 1)
             previous_error = f"Query returned 0 rows for student '{student_id_match.group(1)}'. Check WHERE clause syntax and filters."

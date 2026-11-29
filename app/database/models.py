@@ -26,6 +26,8 @@ TABLE_IMPORTED_NOMINAL_ROLL = "imported_nominal_roll"
 TABLE_EXCEL_IMPORT_AUDIT = "excel_import_audit"
 TABLE_USERS = "users"
 TABLE_FEEDBACK = "feedback"
+TABLE_LOCAL_CREDENTIALS = "local_credentials"
+TABLE_REVOKED_TOKENS = "revoked_tokens"
 
 SCHEMA_STATEMENTS = [
     """
@@ -243,8 +245,27 @@ SCHEMA_STATEMENTS = [
         error_summary TEXT
     );
     """,
+    """
+    CREATE TABLE IF NOT EXISTS local_credentials (
+        user_id TEXT PRIMARY KEY,
+        password_hash TEXT NOT NULL,
+        salt TEXT NOT NULL,
+        iterations INTEGER NOT NULL DEFAULT 310000,
+        is_demo INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+    );
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS revoked_tokens (
+        jti TEXT PRIMARY KEY,
+        exp INTEGER NOT NULL,
+        revoked_at TEXT NOT NULL
+    );
+    """,
     # Performance indexes
     "CREATE INDEX IF NOT EXISTS idx_users_student ON users(student_id);",
+    "CREATE INDEX IF NOT EXISTS idx_revoked_tokens_exp ON revoked_tokens(exp);",
     "CREATE INDEX IF NOT EXISTS idx_attendance_student ON attendance(student_id);",
     "CREATE INDEX IF NOT EXISTS idx_grades_student ON grades(student_id);",
     "CREATE INDEX IF NOT EXISTS idx_skills_student ON student_skills(student_id);",

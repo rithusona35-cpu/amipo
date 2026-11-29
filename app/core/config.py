@@ -1,11 +1,24 @@
 """Centralized configuration loader for settings.yaml."""
 
 from dataclasses import dataclass
+import os
 from pathlib import Path
+import sys
 from typing import Any, Dict, List, Optional
 import yaml
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+
+# Load .env cleanly in runtime processes without overriding explicit environment
+# variables or leaking workspace .env defaults into isolated pytest runs.
+if "pytest" not in sys.modules and not os.environ.get("PYTEST_CURRENT_TEST"):
+    try:
+        from dotenv import load_dotenv
+        _env_file = PROJECT_ROOT / ".env"
+        if _env_file.exists():
+            load_dotenv(_env_file, override=False)
+    except Exception:
+        pass
 
 
 
@@ -75,6 +88,10 @@ class AppConfig:
     @property
     def similarity_floor(self) -> float:
         return float(self.raw.get("retrieval", {}).get("similarity_floor", 0.45))
+
+    @property
+    def hybrid_search_enabled(self) -> bool:
+        return bool(self.raw.get("retrieval", {}).get("hybrid_search", {}).get("enabled", True))
 
     @property
     def bm25_weight(self) -> float:
@@ -365,6 +382,17 @@ class AppConfig:
         if sec and str(sec).strip():
             return str(sec).strip()
         return None
+
+    @property
+    def session_ttl_seconds(self) -> int:
+        import os
+        env_val = os.environ.get("SESSION_TTL_SECONDS")
+        if env_val:
+            try:
+                return max(60, int(env_val))
+            except ValueError:
+                pass
+        return max(60, int(self.raw.get("security", {}).get("session_ttl_seconds", 3600)))
 
     @property
     def service_token(self) -> Optional[str]:

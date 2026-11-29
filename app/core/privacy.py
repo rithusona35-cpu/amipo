@@ -48,7 +48,11 @@ MUTATION_PATTERNS = [
         re.IGNORECASE,
     ),
     re.compile(
-        r"\b(insert\s+into|delete\s+from|drop\s+table|alter\s+table|update\s+\w+\s+set)\b",
+        r"\b(insert\s+into|delete\s+from|drop\s+table|alter\s+table|truncate\s+table|update\s+\w+\s+set)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(drop|truncate|wipe|purge|destroy)\s+(?:my\s+|the\s+|student\s+)?(?:\w+\s+){0,2}tables?\b",
         re.IGNORECASE,
     ),
     re.compile(

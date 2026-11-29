@@ -157,9 +157,15 @@ def test_fault_injection_20_concurrent_requests(client):
     ]
 
     def send_one(item):
+        from app.core.auth import create_offline_token
+        staff_tok = create_offline_token(user_id="staff_user", role="staff")
         q, q_type = item
         t0 = time.time()
-        res = client.post("/api/v1/ask", json={"question": q, "user_id": "staff_user"})
+        res = client.post(
+            "/api/v1/ask",
+            json={"question": q, "user_id": "staff_user"},
+            headers={"Authorization": f"Bearer {staff_tok}"},
+        )
         elapsed = time.time() - t0
         return {
             "question": q,
@@ -236,10 +242,13 @@ def test_placement_query_deterministic_when_ollama_stopped(client):
         raise OllamaConnectionError("Ollama killed")
 
     with patch("app.llm.ollama_client.OllamaClient.generate", side_effect=raise_offline):
+        from app.core.auth import create_offline_token
+        staff_hdr = {"Authorization": f"Bearer {create_offline_token(user_id='staff_user', role='staff')}"}
         # 1. Eligibility check
         resp1 = client.post(
             "/api/v1/ask",
             json={"question": "Is student STU001 eligible for TechNova Systems?", "user_id": "staff_user"},
+            headers=staff_hdr,
         )
         assert resp1.status_code == 200
         d1 = resp1.json()
@@ -251,6 +260,7 @@ def test_placement_query_deterministic_when_ollama_stopped(client):
         resp2 = client.post(
             "/api/v1/ask",
             json={"question": "What are the skill gaps for STU001 for DevOps?", "user_id": "staff_user"},
+            headers=staff_hdr,
         )
         assert resp2.status_code == 200
         d2 = resp2.json()
@@ -291,9 +301,15 @@ def test_fault_injection_added_latency_20_concurrent_requests(client):
     ]
 
     def send_one(item):
+        from app.core.auth import create_offline_token
+        staff_tok = create_offline_token(user_id="staff_user", role="staff")
         q, q_type = item
         t0 = time.time()
-        res = client.post("/api/v1/ask", json={"question": q, "user_id": "staff_user"})
+        res = client.post(
+            "/api/v1/ask",
+            json={"question": q, "user_id": "staff_user"},
+            headers={"Authorization": f"Bearer {staff_tok}"},
+        )
         elapsed = time.time() - t0
         return {
             "question": q,

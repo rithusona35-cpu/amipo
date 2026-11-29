@@ -14,15 +14,28 @@ import datetime
 import html
 import json
 import os
+import pathlib
 import re
 import secrets
+import sys
 import time
 from typing import Any, Dict, List, Optional
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 
 import streamlit as st
+
+# Load .env cleanly in runtime UI without polluting isolated pytest runs
+if "pytest" not in sys.modules and not os.environ.get("PYTEST_CURRENT_TEST"):
+    try:
+        from dotenv import load_dotenv
+        _ENV_PATH = pathlib.Path(__file__).resolve().parent.parent / ".env"
+        if _ENV_PATH.exists():
+            load_dotenv(dotenv_path=_ENV_PATH, override=False)
+    except Exception:
+        pass
 
 # Configuration
 BACKEND_HOST = os.environ.get("BACKEND_HOST", "127.0.0.1")
@@ -31,6 +44,9 @@ BACKEND_URL = os.environ.get("BACKEND_URL", f"http://{BACKEND_HOST}:{BACKEND_POR
 ASK_ENDPOINT = f"{BACKEND_URL}/api/v1/ask"
 HEALTH_ENDPOINT = f"{BACKEND_URL}/api/v1/health"
 FEEDBACK_ENDPOINT = f"{BACKEND_URL}/api/v1/feedback"
+AUTH_LOGIN_ENDPOINT = f"{BACKEND_URL}/api/v1/auth/login"
+AUTH_LOGOUT_ENDPOINT = f"{BACKEND_URL}/api/v1/auth/logout"
+AUTH_SESSION_ENDPOINT = f"{BACKEND_URL}/api/v1/auth/session"
 ADMIN_DOCUMENTS_ENDPOINT = f"{BACKEND_URL}/api/v1/admin/documents"
 ADMIN_REINDEX_ENDPOINT = f"{BACKEND_URL}/api/v1/admin/reindex"
 ADMIN_STATUS_ENDPOINT = f"{BACKEND_URL}/api/v1/admin/ingestion-status"
@@ -40,19 +56,87 @@ ADMIN_EXCEL_HISTORY_ENDPOINT = f"{BACKEND_URL}/api/v1/admin/excel/history"
 
 # Administrative Service Token (kept strictly server-side, never exposed to browser)
 ADMIN_SERVICE_TOKEN = (os.environ.get("SERVICE_TOKEN") or os.environ.get("ADMIN_SERVICE_TOKEN") or "").strip()
+if not ADMIN_SERVICE_TOKEN:
+    try:
+        from app.core.config import settings
+        ADMIN_SERVICE_TOKEN = (settings.service_token or "").strip()
+    except Exception:
+        pass
 
 
-def _build_admin_headers(user_id: str, extra_headers: Optional[Dict[str, str]] = None) -> Dict[str, str]:
+def _get_session_auth_token() -> str:
+    """Returns the backend-issued session bearer token stored in Streamlit session state."""
+    try:
+        tok = st.session_state.get("auth_token")
+        if tok and str(tok).strip():
+            return str(tok).strip()
+    except Exception:
+        pass
+    return ""
+
+
+def _get_active_admin_token() -> str:
+    """Resolves active administrative token for API requests."""
+    try:
+        auth_user = st.session_state.get("auth_user") or {}
+        tok = st.session_state.get("auth_token")
+        if auth_user.get("role") == "admin" and tok and str(tok).strip():
+            return str(tok).strip()
+        if st.session_state.get("admin_authenticated"):
+            adm_tok = st.session_state.get("admin_token")
+            if adm_tok and str(adm_tok).strip():
+                return str(adm_tok).strip()
+    except Exception:
+        pass
+    if ADMIN_SERVICE_TOKEN:
+        return ADMIN_SERVICE_TOKEN
+    return ""
+
+
+def _build_chat_headers(auth_token: Optional[str] = None) -> Dict[str, str]:
+    """Constructs server-side headers for UI auth, chat, and feedback API requests."""
+    headers: Dict[str, str] = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "Institutional-QA-UI/1.0",
+    }
+    if ADMIN_SERVICE_TOKEN:
+        headers["X-Service-Token"] = ADMIN_SERVICE_TOKEN
+    if auth_token and str(auth_token).strip():
+        clean_tok = str(auth_token).strip()
+        headers["Authorization"] = f"Bearer {clean_tok}"
+        headers["X-Auth-Token"] = clean_tok
+    return headers
+
+
+def _build_admin_headers(
+    user_id: str,
+    extra_headers: Optional[Dict[str, str]] = None,
+    auth_token: Optional[str] = None,
+) -> Dict[str, str]:
     """Constructs server-side administrative request headers.
 
-    Attaches X-Service-Token and Authorization headers only when operating under an administrative identity.
-    Keeps credentials server-side without exposing token values to client UI, HTML, or logs.
+    Attaches credentials strictly when operating as a verified administrator.
+    Keeps credentials server-side without exposing secrets to client UI, HTML, or logs.
     """
     headers: Dict[str, str] = {"X-User-Id": user_id}
-    # Only attach administrative credentials when caller is operating as an authenticated admin
-    if user_id in ("admin_user", "DIR001") and ADMIN_SERVICE_TOKEN:
-        headers["X-Service-Token"] = ADMIN_SERVICE_TOKEN
-        headers["Authorization"] = f"Bearer {ADMIN_SERVICE_TOKEN}"
+    if auth_token and str(auth_token).strip():
+        try:
+            auth_user = st.session_state.get("auth_user") or {}
+            session_role = auth_user.get("role")
+        except Exception:
+            session_role = None
+        if (session_role == "admin") or (session_role is None and user_id in ("admin_user", "DIR001")):
+            clean_tok = str(auth_token).strip()
+            headers["Authorization"] = f"Bearer {clean_tok}"
+            headers["X-Auth-Token"] = clean_tok
+            if ADMIN_SERVICE_TOKEN:
+                headers["X-Service-Token"] = ADMIN_SERVICE_TOKEN
+    else:
+        tok = _get_active_admin_token()
+        if user_id in ("admin_user", "DIR001") and tok:
+            headers["X-Service-Token"] = tok
+            headers["Authorization"] = f"Bearer {tok}"
     if extra_headers:
         headers.update(extra_headers)
     return headers
@@ -96,7 +180,7 @@ DEMO_USERS = {
         "badge": "🛡️ Administrator",
     },
     "guest_user": {
-        "user_id": None,
+        "user_id": "guest_user",
         "name": "Guest / Unauthenticated",
         "role": "guest",
         "student_id": None,
@@ -381,7 +465,86 @@ def check_backend_health() -> Dict[str, Any]:
     return res
 
 
-def submit_question(question_text: str, user_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+def _clear_ui_auth_session() -> None:
+    """Clears expired or logged-out authentication state from Streamlit session."""
+    try:
+        for key in ("auth_token", "auth_user", "auth_expires_at", "admin_authenticated", "admin_token"):
+            st.session_state.pop(key, None)
+    except Exception:
+        pass
+
+
+def login_user(user_id: str, password: str) -> Dict[str, Any]:
+    """Authenticates credentials via POST /api/v1/auth/login on backend."""
+    payload = json.dumps({"user_id": (user_id or "").strip(), "password": password or ""}).encode("utf-8")
+    req = urllib.request.Request(
+        AUTH_LOGIN_ENDPOINT,
+        data=payload,
+        headers=_build_chat_headers(),
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10.0) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            data["ok"] = True
+            return data
+    except urllib.error.HTTPError as err:
+        err_body = err.read().decode("utf-8", errors="replace")
+        try:
+            msg = json.loads(err_body).get("detail", err_body)
+        except Exception:
+            msg = err_body or f"HTTP {err.code}"
+        return {"ok": False, "code": err.code, "error": msg}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+def fetch_auth_session(auth_token: str) -> Optional[Dict[str, Any]]:
+    """Checks session validity on GET /api/v1/auth/session."""
+    if not auth_token or not str(auth_token).strip():
+        return None
+    req = urllib.request.Request(
+        AUTH_SESSION_ENDPOINT,
+        headers=_build_chat_headers(auth_token=auth_token),
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5.0) as resp:
+            if resp.status == 200:
+                return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as err:
+        if err.code == 401:
+            _clear_ui_auth_session()
+        return None
+    except Exception:
+        return None
+    return None
+
+
+def logout_user(auth_token: Optional[str]) -> bool:
+    """Revokes current session token via POST /api/v1/auth/logout and clears UI session."""
+    ok = False
+    if auth_token and str(auth_token).strip():
+        req = urllib.request.Request(
+            AUTH_LOGOUT_ENDPOINT,
+            data=b"{}",
+            headers=_build_chat_headers(auth_token=auth_token),
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=5.0) as resp:
+                ok = resp.status == 200
+        except Exception:
+            ok = False
+    _clear_ui_auth_session()
+    return ok
+
+
+def submit_question(
+    question_text: str,
+    user_id: Optional[str] = None,
+    auth_token: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
     """Submits natural language question to POST /api/v1/ask."""
     payload_dict: Dict[str, Any] = {"question": question_text}
     if user_id:
@@ -393,11 +556,7 @@ def submit_question(question_text: str, user_id: Optional[str] = None) -> Option
     req = urllib.request.Request(
         ASK_ENDPOINT,
         data=encoded_payload,
-        headers={
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-            "User-Agent": "Institutional-QA-UI/1.0",
-        },
+        headers=_build_chat_headers(auth_token=auth_token),
         method="POST",
     )
 
@@ -429,7 +588,10 @@ def submit_question(question_text: str, user_id: Optional[str] = None) -> Option
             msg = err_json.get("detail", err_body)
         except Exception:
             msg = err_body
-        if http_err.code == 503:
+        if http_err.code == 401:
+            _clear_ui_auth_session()
+            st.error(f"🔒 **Authentication / Session Expired (401)**: {msg}")
+        elif http_err.code == 503:
             st.error(f"🔴 **Local LLM Offline (Ollama down)**: {msg}")
         elif http_err.code == 422:
             st.error(f"⚠️ **Validation Error (422)**: {msg}")
@@ -452,7 +614,14 @@ def submit_question(question_text: str, user_id: Optional[str] = None) -> Option
         return None
 
 
-def submit_feedback(question: str, answer: str, rating: int, user_id: Optional[str] = None, comment: Optional[str] = None) -> bool:
+def submit_feedback(
+    question: str,
+    answer: str,
+    rating: int,
+    user_id: Optional[str] = None,
+    comment: Optional[str] = None,
+    auth_token: Optional[str] = None,
+) -> bool:
     """Submits user thumbs up (+1) or thumbs down (-1) to POST /api/v1/feedback."""
     payload = {
         "user_id": user_id,
@@ -465,7 +634,7 @@ def submit_feedback(question: str, answer: str, rating: int, user_id: Optional[s
     req = urllib.request.Request(
         FEEDBACK_ENDPOINT,
         data=encoded,
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        headers=_build_chat_headers(auth_token=auth_token),
         method="POST",
     )
     try:
@@ -475,7 +644,12 @@ def submit_feedback(question: str, answer: str, rating: int, user_id: Optional[s
         return False
 
 
-def upload_admin_document(file_bytes: bytes, filename: str, user_id: str) -> Dict[str, Any]:
+def upload_admin_document(
+    file_bytes: bytes,
+    filename: str,
+    user_id: str,
+    auth_token: Optional[str] = None,
+) -> Dict[str, Any]:
     """Uploads document to POST /api/v1/admin/documents using multipart/form-data."""
     boundary = "----FormBoundary" + uuid.uuid4().hex
     body = bytearray()
@@ -491,6 +665,7 @@ def upload_admin_document(file_bytes: bytes, filename: str, user_id: str) -> Dic
         headers=_build_admin_headers(
             user_id,
             {"Content-Type": f"multipart/form-data; boundary={boundary}"},
+            auth_token=auth_token,
         ),
         method="POST",
     )
@@ -508,7 +683,11 @@ def upload_admin_document(file_bytes: bytes, filename: str, user_id: str) -> Dic
         return {"status": "error", "error": str(exc)}
 
 
-def trigger_admin_reindex(user_id: str, force_rebuild: bool = False) -> Dict[str, Any]:
+def trigger_admin_reindex(
+    user_id: str,
+    force_rebuild: bool = False,
+    auth_token: Optional[str] = None,
+) -> Dict[str, Any]:
     """Triggers document reindex via POST /api/v1/admin/reindex."""
     payload = json.dumps({"force_rebuild": force_rebuild}).encode("utf-8")
     req = urllib.request.Request(
@@ -517,6 +696,7 @@ def trigger_admin_reindex(user_id: str, force_rebuild: bool = False) -> Dict[str
         headers=_build_admin_headers(
             user_id,
             {"Content-Type": "application/json"},
+            auth_token=auth_token,
         ),
         method="POST",
     )
@@ -534,11 +714,11 @@ def trigger_admin_reindex(user_id: str, force_rebuild: bool = False) -> Dict[str
         return {"status": "error", "error": str(exc)}
 
 
-def fetch_admin_ingestion_status(user_id: str) -> Dict[str, Any]:
+def fetch_admin_ingestion_status(user_id: str, auth_token: Optional[str] = None) -> Dict[str, Any]:
     """Retrieves document manifest and ingestion state from GET /api/v1/admin/ingestion-status."""
     req = urllib.request.Request(
         ADMIN_STATUS_ENDPOINT,
-        headers=_build_admin_headers(user_id),
+        headers=_build_admin_headers(user_id, auth_token=auth_token),
         method="GET",
     )
     try:
@@ -555,7 +735,12 @@ def fetch_admin_ingestion_status(user_id: str) -> Dict[str, Any]:
         return {"status": "error", "error": str(exc)}
 
 
-def preview_admin_excel(file_bytes: bytes, filename: str, user_id: str) -> Dict[str, Any]:
+def preview_admin_excel(
+    file_bytes: bytes,
+    filename: str,
+    user_id: str,
+    auth_token: Optional[str] = None,
+) -> Dict[str, Any]:
     """Uploads Excel file to POST /api/v1/admin/excel/preview using multipart/form-data."""
     boundary = "----FormBoundary" + uuid.uuid4().hex
     body = bytearray()
@@ -571,6 +756,7 @@ def preview_admin_excel(file_bytes: bytes, filename: str, user_id: str) -> Dict[
         headers=_build_admin_headers(
             user_id,
             {"Content-Type": f"multipart/form-data; boundary={boundary}"},
+            auth_token=auth_token,
         ),
         method="POST",
     )
@@ -588,7 +774,13 @@ def preview_admin_excel(file_bytes: bytes, filename: str, user_id: str) -> Dict[
         return {"status": "error", "error": str(exc)}
 
 
-def commit_admin_excel(file_bytes: bytes, filename: str, update_policy: str, user_id: str) -> Dict[str, Any]:
+def commit_admin_excel(
+    file_bytes: bytes,
+    filename: str,
+    update_policy: str,
+    user_id: str,
+    auth_token: Optional[str] = None,
+) -> Dict[str, Any]:
     """Commits Excel file to POST /api/v1/admin/excel/commit?update_policy=... using multipart/form-data."""
     boundary = "----FormBoundary" + uuid.uuid4().hex
     body = bytearray()
@@ -605,6 +797,7 @@ def commit_admin_excel(file_bytes: bytes, filename: str, update_policy: str, use
         headers=_build_admin_headers(
             user_id,
             {"Content-Type": f"multipart/form-data; boundary={boundary}"},
+            auth_token=auth_token,
         ),
         method="POST",
     )
@@ -622,11 +815,11 @@ def commit_admin_excel(file_bytes: bytes, filename: str, update_policy: str, use
         return {"status": "error", "error": str(exc)}
 
 
-def fetch_admin_excel_history(user_id: str) -> List[Dict[str, Any]]:
+def fetch_admin_excel_history(user_id: str, auth_token: Optional[str] = None) -> List[Dict[str, Any]]:
     """Retrieves Excel upload audit log from GET /api/v1/admin/excel/history."""
     req = urllib.request.Request(
         ADMIN_EXCEL_HISTORY_ENDPOINT,
-        headers=_build_admin_headers(user_id),
+        headers=_build_admin_headers(user_id, auth_token=auth_token),
         method="GET",
     )
     try:
@@ -858,32 +1051,96 @@ def main():
             st.error("🔴 **Backend Offline**")
             st.caption(f"Endpoint: `{BACKEND_URL}`")
 
-        st.markdown('<div class="sidebar-section-header">👤 User Context (Demo Roles)</div>', unsafe_allow_html=True)
-        user_keys = list(DEMO_USERS.keys())
-        default_idx = 0
-        if "user" in st.query_params and st.query_params["user"] in user_keys:
-            default_idx = user_keys.index(st.query_params["user"])
-        selected_user_key = st.selectbox(
-            "Active Session User",
-            options=user_keys,
-            format_func=lambda k: DEMO_USERS[k]["badge"],
-            index=default_idx,
-        )
-        active_user = DEMO_USERS[selected_user_key]
+        st.markdown('<div class="sidebar-section-header">🔐 User Session</div>', unsafe_allow_html=True)
 
-        st.markdown(
-            f"""
-            <div class="user-profile-card">
-                <div class="user-profile-name">{active_user['name']}</div>
-                <div class="user-profile-role">
-                    <b>Role</b>: {active_user['role'].upper()}<br>
-                    <b>Department</b>: {active_user['department']}<br>
-                    <b>Email</b>: <code>{active_user['email']}</code>
+        # Resolve and validate local session expiration
+        auth_tok = st.session_state.get("auth_token")
+        auth_user = st.session_state.get("auth_user")
+        auth_exp = st.session_state.get("auth_expires_at")
+        if auth_tok and auth_exp and int(auth_exp) <= int(time.time()):
+            _clear_ui_auth_session()
+            auth_tok = None
+            auth_user = None
+            st.warning("⏱️ Session expired. Switched back to Guest mode.")
+
+        if auth_tok and isinstance(auth_user, dict):
+            active_user = {
+                "user_id": auth_user.get("user_id"),
+                "name": auth_user.get("name", auth_user.get("user_id", "Authenticated User")),
+                "role": str(auth_user.get("role", "guest")).lower(),
+                "student_id": auth_user.get("student_id"),
+                "department": "Verified Institutional Session",
+                "email": f"{auth_user.get('user_id', 'user')}@institution.edu",
+                "badge": f"🔓 {auth_user.get('user_id')} ({str(auth_user.get('role', 'user')).upper()})",
+            }
+            exp_display = (
+                datetime.datetime.fromtimestamp(int(auth_exp)).strftime("%H:%M:%S")
+                if auth_exp
+                else "Session active"
+            )
+            st.markdown(
+                f"""
+                <div class="user-profile-card">
+                    <div class="user-profile-name">{html.escape(str(active_user['name']))}</div>
+                    <div class="user-profile-role">
+                        <b>User ID</b>: <code>{html.escape(str(active_user['user_id']))}</code><br>
+                        <b>Role</b>: {html.escape(active_user['role'].upper())}<br>
+                        <b>Student ID</b>: {html.escape(str(active_user['student_id'] or 'N/A'))}<br>
+                        <b>Expires</b>: <code>{html.escape(exp_display)}</code>
+                    </div>
                 </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+                """,
+                unsafe_allow_html=True,
+            )
+            if st.button("🚪 Sign Out / Logout", key="btn_ui_logout", use_container_width=True):
+                logout_user(auth_tok)
+                st.session_state["messages"] = []
+                st.session_state["feedback_recorded"] = set()
+                st.rerun()
+        else:
+            active_user = {
+                "user_id": None,
+                "name": "Guest (Public Access)",
+                "role": "guest",
+                "student_id": None,
+                "department": "Public Visitor",
+                "email": "anonymous@public.local",
+                "badge": "👤 Guest (Public Only)",
+            }
+            st.markdown(
+                """
+                <div class="user-profile-card">
+                    <div class="user-profile-name">Guest (Public Access)</div>
+                    <div class="user-profile-role">
+                        <b>Role</b>: GUEST<br>
+                        <b>Scope</b>: Public policies & aggregates only<br>
+                        <b>Auth</b>: Unauthenticated
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            with st.expander("🔐 Sign In (Local Account)", expanded=True):
+                with st.form("local_login_form", clear_on_submit=True):
+                    login_uid = st.text_input("User ID", placeholder="e.g. student_aarav", key="login_user_id")
+                    login_pwd = st.text_input("Password", type="password", placeholder="Password", key="login_password")
+                    submitted = st.form_submit_button("🔓 Sign In", use_container_width=True)
+                    if submitted:
+                        res = login_user(login_uid, login_pwd)
+                        if res.get("ok"):
+                            st.session_state["auth_token"] = res["access_token"]
+                            st.session_state["auth_expires_at"] = res["expires_at"]
+                            st.session_state["auth_user"] = {
+                                "user_id": res["user_id"],
+                                "name": res["name"],
+                                "role": res["role"],
+                                "student_id": res.get("student_id"),
+                            }
+                            st.session_state["messages"] = []
+                            st.session_state["feedback_recorded"] = set()
+                            st.rerun()
+                        else:
+                            st.error(f"Login failed: {res.get('error', 'Invalid credentials.')}")
 
         st.markdown('<div class="sidebar-section-header">💡 Sample Scenarios</div>', unsafe_allow_html=True)
 
@@ -1188,6 +1445,7 @@ def main():
                         with st.popover("📋 Copy Answer"):
                             st.code(body_text, language="markdown")
 
+                    active_auth_token = _get_session_auth_token() or None
                     feedback_key = f"fb_{msg_idx}"
                     with c_up:
                         if st.button("👍", key=f"up_{msg_idx}", help="Helpful answer"):
@@ -1195,7 +1453,8 @@ def main():
                                 question=(st.session_state.get("messages", [])[msg_idx - 1].get("content", "") if msg_idx > 0 and len(st.session_state.get("messages", [])) >= msg_idx else ""),
                                 answer=body_text,
                                 rating=1,
-                                user_id=active_user["user_id"],
+                                user_id=active_user.get("user_id"),
+                                auth_token=active_auth_token,
                             )
                             st.session_state["feedback_recorded"].add(feedback_key)
                             st.rerun()
@@ -1206,7 +1465,8 @@ def main():
                                 question=(st.session_state.get("messages", [])[msg_idx - 1].get("content", "") if msg_idx > 0 and len(st.session_state.get("messages", [])) >= msg_idx else ""),
                                 answer=body_text,
                                 rating=-1,
-                                user_id=active_user["user_id"],
+                                user_id=active_user.get("user_id"),
+                                auth_token=active_auth_token,
                             )
                             st.session_state["feedback_recorded"].add(feedback_key)
                             st.rerun()
@@ -1235,7 +1495,11 @@ def main():
 
             with st.chat_message("assistant"):
                 with st.spinner("Analyzing institutional regulations and database records..."):
-                    response_data = submit_question(user_query, user_id=active_user["user_id"])
+                    response_data = submit_question(
+                        user_query,
+                        user_id=active_user.get("user_id"),
+                        auth_token=_get_session_auth_token() or None,
+                    )
 
                 st.session_state["is_generating"] = False
 
@@ -1265,202 +1529,218 @@ def main():
 
     with tab_admin:
         st.markdown("### ⚙️ Institutional Document & Ingestion Management")
-        is_admin = (active_user.get("role") == "admin")
+
+        flash = st.session_state.pop("admin_flash_message", None)
+        if flash:
+            level, text = flash
+            if level == "success":
+                st.success(text)
+            elif level == "warning":
+                st.warning(text)
+            elif level == "error":
+                st.error(text)
+
+        active_auth_token = _get_session_auth_token() or None
+        is_admin = (active_user.get("role") == "admin") and bool(active_auth_token)
 
         if not is_admin:
             st.session_state["admin_authenticated"] = False
+            st.session_state.pop("admin_token", None)
             st.warning(
-                f"🔒 **Admin Role Required**: Currently active as **{active_user['name']}** (`role={active_user['role']}`). "
-                "To upload policy documents or trigger reindexing, select **🛡️ Administrator** in the sidebar."
+                f"🔒 **Administrator Login Required**: Currently active as **{active_user['name']}** (`role={active_user['role']}`). "
+                "Sign in via the sidebar with an administrator account verified by the backend."
             )
-        elif ADMIN_SERVICE_TOKEN and not st.session_state.get("admin_authenticated", False):
-            st.info(f"🛡️ **Administrator Persona**: Operating as `{active_user['user_id']}` ({active_user['name']}).")
-            st.warning(
-                "🔒 **Administrative Passkey Required**: Selecting the Administrator demo persona in the sidebar establishes role context, but privileged ingestion, reindexing, and database modification actions require entering the administrative service key."
-            )
-            c_auth1, c_auth2 = st.columns([3, 1])
-            with c_auth1:
-                entered_token = st.text_input(
-                    "Enter Administrative Passkey",
-                    type="password",
-                    placeholder="Enter SERVICE_TOKEN to unlock privileged actions...",
-                    key="admin_unlock_passkey",
-                )
-            with c_auth2:
-                st.write("")
-                st.write("")
-                if st.button("🔓 Authenticate Session", key="btn_unlock_admin"):
-                    if ADMIN_SERVICE_TOKEN and secrets.compare_digest(entered_token.strip(), ADMIN_SERVICE_TOKEN):
-                        st.session_state["admin_authenticated"] = True
-                        st.success("Administrative session authenticated.")
-                        st.rerun()
-                    else:
-                        st.error("Invalid administrative passkey.")
         else:
-            st.success(f"🛡️ **Admin Authenticated**: Operating with administrative privileges as `{active_user['user_id']}`.")
-            c_l1, c_l2 = st.columns([4, 1])
-            with c_l2:
-                if ADMIN_SERVICE_TOKEN and st.button("🔒 Lock Admin Session", key="btn_relock_admin"):
-                    st.session_state["admin_authenticated"] = False
-                    st.rerun()
-
-            # 1. Ingestion Status Section
-            st.markdown("#### 📊 Document Ingestion Status")
-            status_data = fetch_admin_ingestion_status(active_user["user_id"])
-            if "error" in status_data:
-                st.error(f"Failed to fetch ingestion status: {status_data['error']}")
+            # Verify server-side status (distinguishes ENABLE_ADMIN=false 404 vs expired 401 vs 200)
+            status_data = fetch_admin_ingestion_status(active_user["user_id"], auth_token=active_auth_token)
+            if status_data.get("code") == 404:
+                st.info("🔒 **Administrative Endpoints Disabled**: `ENABLE_ADMIN=false` on backend. Privileged upload and reindex operations are turned off.")
+            elif status_data.get("code") == 401:
+                _clear_ui_auth_session()
+                st.error("🔒 **Session Expired or Revoked**: Please sign in again via the sidebar.")
             else:
-                col1, col2, col3, col4 = st.columns(4)
-                col1.metric("📄 Documents Indexed", status_data.get("document_count", 0))
-                col2.metric("🧩 Chunks Created", status_data.get("chunk_count", 0))
-                col3.metric("🗃️ ChromaDB Vectors", status_data.get("collection_total", 0))
-                last_idx = status_data.get("last_indexed_time")
-                col4.metric("🕒 Last Indexed", last_idx[:19].replace("T", " ") if last_idx else "Never")
+                st.success(f"🛡️ **Admin Authenticated**: Verified server session for `{active_user['user_id']}`.")
 
-                files_list = status_data.get("files", [])
-                if files_list:
-                    with st.expander(f"📁 Tracked Documents Manifest ({len(files_list)})", expanded=True):
-                        for f in files_list:
-                            warn_badge = f" ⚠️ {f['warning']}" if f.get("warning") else ""
-                            st.markdown(
-                                f"- **`{f['filename']}`** ({f.get('size_bytes', 0):,} bytes) — "
-                                f"`{f.get('chunk_count', 0)} chunks` • "
-                                f"SHA: `{f.get('sha256', '')}` • "
-                                f"Status: **{f.get('status', 'indexed')}**{warn_badge}"
-                            )
-
-            st.divider()
-
-            # 2. Upload Document Section
-            st.markdown("#### 📤 Upload Institutional Document")
-            st.caption("Supported formats: `.pdf`, `.txt`, `.csv`, `.md` (Max 25MB). Scanned PDFs without extractable text are flagged with warnings.")
-            uploaded_file = st.file_uploader(
-                "Choose a document file",
-                type=["pdf", "txt", "csv", "md"],
-                key="admin_file_uploader",
-            )
-            if uploaded_file is not None:
-                c_up_btn, c_up_info = st.columns([1.5, 4])
-                with c_up_btn:
-                    if st.button("🚀 Upload & Validate Document", key="btn_upload_doc"):
-                        with st.spinner("Validating and storing document..."):
-                            res = upload_admin_document(
-                                file_bytes=uploaded_file.getvalue(),
-                                filename=uploaded_file.name,
-                                user_id=active_user["user_id"],
-                            )
-                        if res.get("status") == "uploaded":
-                            st.success(f"✅ {res.get('message', 'Uploaded successfully!')}")
-                            if res.get("warning"):
-                                st.warning(f"⚠️ {res['warning']}")
-                            st.info(f"SHA-256: `{res.get('sha256')}` | Chunks/Pages detected: `{res.get('page_count')}`")
-                            st.rerun()
-                        else:
-                            st.error(f"❌ Upload failed: {res.get('error', 'Unknown error')}")
-
-            st.divider()
-
-            # 3. Trigger Reindex Section
-            st.markdown("#### ⚡ Reindex Knowledge Base")
-            st.caption("Incremental reindexing uses SHA-256 hashes to skip unchanged documents, re-embed updated files, and purge deleted documents from ChromaDB and BM25.")
-            force_rebuild = st.checkbox("Force full rebuild (re-embed all documents from scratch)", value=False)
-            if st.button("🔄 Trigger Reindex", key="btn_trigger_reindex"):
-                with st.spinner("Executing incremental reindexing across ChromaDB and BM25..."):
-                    reindex_res = trigger_admin_reindex(
-                        user_id=active_user["user_id"],
-                        force_rebuild=force_rebuild,
-                    )
-                if reindex_res.get("status") == "success":
-                    st.success(f"🎉 Reindexing completed in {reindex_res.get('duration_seconds', 0)}s!")
-                    rc1, rc2, rc3, rc4 = st.columns(4)
-                    rc1.metric("Added", len(reindex_res.get("added_files", [])))
-                    rc2.metric("Updated", len(reindex_res.get("updated_files", [])))
-                    rc3.metric("Skipped", len(reindex_res.get("skipped_files", [])))
-                    rc4.metric("Deleted", len(reindex_res.get("deleted_files", [])))
-                    if reindex_res.get("errors"):
-                        st.error("Errors encountered: " + ", ".join(reindex_res["errors"]))
-                    st.rerun()
+                # 1. Ingestion Status Section
+                st.markdown("#### 📊 Document Ingestion Status")
+                if "error" in status_data:
+                    st.error(f"Failed to fetch ingestion status: {status_data['error']}")
                 else:
-                    st.error(f"❌ Reindexing failed: {reindex_res.get('error', 'Unknown error')}")
+                    col1, col2, col3, col4 = st.columns(4)
+                    col1.metric("📄 Documents Indexed", status_data.get("document_count", 0))
+                    col2.metric("🧩 Chunks Created", status_data.get("chunk_count", 0))
+                    col3.metric("🗃️ ChromaDB Vectors", status_data.get("collection_total", 0))
+                    last_idx = status_data.get("last_indexed_time")
+                    col4.metric("🕒 Last Indexed", last_idx[:19].replace("T", " ") if last_idx else "Never")
 
-            st.divider()
-
-            # 4. Nominal Roll Excel Ingestion (AY 2026-2027)
-            st.markdown("#### 📊 Nominal Roll Excel Ingestion (AY 2026–2027)")
-            st.caption(
-                "Upload and ingest multi-sheet nominal roll workbooks (.xlsx, .xls) across all 12 branches for Years 1–4. "
-                "Inspect sheet previews, detect duplicates, and commit verified student records directly into the institutional database."
-            )
-            excel_file = st.file_uploader(
-                "Choose an Excel nominal roll workbook",
-                type=["xlsx", "xls"],
-                key="admin_excel_uploader",
-            )
-            if excel_file is not None:
-                c_prev_btn, c_pol_sel = st.columns([1.5, 3])
-                with c_pol_sel:
-                    update_pol = st.selectbox(
-                        "Deduplication Update Policy",
-                        options=["skip", "update", "reject_all"],
-                        index=0,
-                        help="'skip': preserve existing rows; 'update': overwrite existing rows with uploaded values; 'reject_all': abort batch if duplicates found.",
-                        key="excel_update_policy",
-                    )
-                with c_prev_btn:
-                    if st.button("🔍 Inspect & Preview Workbook", key="btn_preview_excel"):
-                        with st.spinner("Parsing sheets and analyzing rows..."):
-                            st.session_state["excel_preview_data"] = preview_admin_excel(
-                                file_bytes=excel_file.getvalue(),
-                                filename=excel_file.name,
-                                user_id=active_user["user_id"],
-                            )
-
-                prev_data = st.session_state.get("excel_preview_data")
-                if prev_data:
-                    if "error" in prev_data or prev_data.get("status") == "error":
-                        st.error(f"❌ Preview Error: {prev_data.get('error', 'Unknown parsing error')}")
-                    else:
-                        st.success(f"Workbook verified: `{prev_data.get('filename')}` (SHA-256: `{prev_data.get('sha256', '')[:12]}...`)")
-                        mc1, mc2, mc3, mc4 = st.columns(4)
-                        mc1.metric("Total Rows", prev_data.get("total_rows", 0))
-                        mc2.metric("Valid Rows", prev_data.get("valid_rows", 0))
-                        mc3.metric("Invalid Rows", prev_data.get("invalid_rows", 0))
-                        mc4.metric("Existing Duplicates", len(prev_data.get("existing_duplicates", [])))
-
-                        with st.expander(f"📑 Sheets Overview ({len(prev_data.get('sheets', []))} sheets)", expanded=False):
-                            for s in prev_data.get("sheets", []):
-                                st.markdown(f"- **{s.get('sheet_name')}**: {s.get('valid_rows', 0)} valid rows / {s.get('row_count', 0)} total rows")
-
-                        if st.button("📥 Commit Verified Records to Database", key="btn_commit_excel"):
-                            with st.spinner("Committing records inside transactional boundary..."):
-                                commit_res = commit_admin_excel(
-                                    file_bytes=excel_file.getvalue(),
-                                    filename=excel_file.name,
-                                    update_policy=update_pol,
-                                    user_id=active_user["user_id"],
+                    files_list = status_data.get("files", [])
+                    if files_list:
+                        with st.expander(f"📁 Tracked Documents Manifest ({len(files_list)})", expanded=True):
+                            for f in files_list:
+                                warn_badge = f" ⚠️ {f['warning']}" if f.get("warning") else ""
+                                st.markdown(
+                                    f"- **`{f['filename']}`** ({f.get('size_bytes', 0):,} bytes) — "
+                                    f"`{f.get('chunk_count', 0)} chunks` • "
+                                    f"SHA: `{f.get('sha256', '')}` • "
+                                    f"Status: **{f.get('status', 'indexed')}**{warn_badge}"
                                 )
-                            if commit_res.get("status") == "committed":
-                                st.success(f"🎉 {commit_res.get('message', 'Import completed successfully!')}")
-                                c_m1, c_m2, c_m3 = st.columns(3)
-                                c_m1.metric("Inserted", commit_res.get("inserted_count", 0))
-                                c_m2.metric("Updated", commit_res.get("updated_count", 0))
-                                c_m3.metric("Skipped", commit_res.get("skipped_count", 0))
-                                st.session_state.pop("excel_preview_data", None)
+
+                st.divider()
+
+                # 2. Upload Document Section
+                st.markdown("#### 📤 Upload Institutional Document")
+                st.caption("Supported formats: `.pdf`, `.txt`, `.csv`, `.md` (Max 25MB). Scanned PDFs without extractable text are flagged with warnings.")
+                uploaded_file = st.file_uploader(
+                    "Choose a document file",
+                    type=["pdf", "txt", "csv", "md"],
+                    key="admin_file_uploader",
+                )
+                if uploaded_file is not None:
+                    auto_reindex = st.checkbox("⚡ Automatically reindex knowledge base after upload", value=True, key="chk_auto_reindex")
+                    c_up_btn, c_up_info = st.columns([1.5, 4])
+                    with c_up_btn:
+                        if st.button("🚀 Upload & Validate Document", key="btn_upload_doc"):
+                            with st.spinner("Validating and storing document..."):
+                                res = upload_admin_document(
+                                    file_bytes=uploaded_file.getvalue(),
+                                    filename=uploaded_file.name,
+                                    user_id=active_user["user_id"],
+                                    auth_token=active_auth_token,
+                                )
+                            if res.get("status") == "uploaded":
+                                success_msg = f"✅ {res.get('message', 'Uploaded successfully!')}"
+                                if res.get("warning"):
+                                    success_msg += f"\n⚠️ {res['warning']}"
+                                success_msg += f"\nSHA-256: `{res.get('sha256')}` | Chunks/Pages detected: `{res.get('page_count')}`"
+
+                                if auto_reindex:
+                                    with st.spinner("Executing incremental reindexing into ChromaDB and BM25..."):
+                                        reindex_res = trigger_admin_reindex(
+                                            user_id=active_user["user_id"],
+                                            auth_token=active_auth_token,
+                                        )
+                                        if reindex_res.get("status") == "success":
+                                            success_msg += f"\n⚡ Automatically indexed in {reindex_res.get('duration_seconds', 0)}s (Added: {len(reindex_res.get('added_files', []))}, Updated: {len(reindex_res.get('updated_files', []))})."
+                                        elif reindex_res.get("errors"):
+                                            success_msg += f"\n⚠️ Reindex warning: {', '.join(reindex_res['errors'])}"
+
+                                st.session_state["admin_flash_message"] = ("success", success_msg)
                                 st.rerun()
                             else:
-                                st.error(f"❌ Commit Failed: {commit_res.get('error', 'Unknown error')}")
+                                st.error(f"❌ Upload failed: {res.get('error', 'Unknown error')}")
 
-            # 5. Ingestion Audit History
-            hist = fetch_admin_excel_history(active_user["user_id"])
-            if hist:
-                with st.expander(f"📜 Excel Ingestion Audit Log ({len(hist)} batches)", expanded=False):
-                    for h in hist:
-                        st.markdown(
-                            f"- **`{h.get('filename')}`** ({h.get('academic_year')}) — "
-                            f"Inserted: **{h.get('inserted_count')}**, Updated: **{h.get('updated_count')}**, "
-                            f"Skipped: **{h.get('skipped_count')}** • Status: **{h.get('status')}** • "
-                            f"Admin: `{h.get('uploaded_by')}` • Time: `{str(h.get('upload_timestamp', ''))[:19]}`"
+                st.divider()
+
+                # 3. Trigger Reindex Section
+                st.markdown("#### ⚡ Reindex Knowledge Base")
+                st.caption("Incremental reindexing uses SHA-256 hashes to skip unchanged documents, re-embed updated files, and purge deleted documents from ChromaDB and BM25.")
+                force_rebuild = st.checkbox("Force full rebuild (re-embed all documents from scratch)", value=False)
+                if st.button("🔄 Trigger Reindex", key="btn_trigger_reindex"):
+                    with st.spinner("Executing incremental reindexing across ChromaDB and BM25..."):
+                        reindex_res = trigger_admin_reindex(
+                            user_id=active_user["user_id"],
+                            force_rebuild=force_rebuild,
+                            auth_token=active_auth_token,
                         )
+                    if reindex_res.get("status") == "success":
+                        summary_msg = f"🎉 Reindexing completed in {reindex_res.get('duration_seconds', 0)}s! Added: {len(reindex_res.get('added_files', []))}, Updated: {len(reindex_res.get('updated_files', []))}, Skipped: {len(reindex_res.get('skipped_files', []))}, Deleted: {len(reindex_res.get('deleted_files', []))}."
+                        if reindex_res.get("errors"):
+                            summary_msg += f"\n⚠️ Errors encountered: {', '.join(reindex_res['errors'])}"
+                        st.session_state["admin_flash_message"] = ("success", summary_msg)
+                        st.rerun()
+                    else:
+                        st.error(f"❌ Reindexing failed: {reindex_res.get('error', 'Unknown error')}")
+
+                st.divider()
+
+                # 4. Nominal Roll Excel Ingestion (AY 2026-2027)
+                st.markdown("#### 📊 Nominal Roll Excel Ingestion (AY 2026–2027)")
+                st.caption(
+                    "Upload and ingest multi-sheet nominal roll workbooks (.xlsx, .xls) across all 12 branches for Years 1–4. "
+                    "Inspect sheet previews, detect duplicates, and commit verified student records directly into the institutional database."
+                )
+                excel_file = st.file_uploader(
+                    "Choose an Excel nominal roll workbook",
+                    type=["xlsx", "xls"],
+                    key="admin_excel_uploader",
+                )
+                if excel_file is not None:
+                    c_prev_btn, c_pol_sel = st.columns([1.5, 3])
+                    with c_pol_sel:
+                        update_pol = st.selectbox(
+                            "Deduplication Update Policy",
+                            options=["skip", "update", "reject_all"],
+                            index=0,
+                            help="'skip': preserve existing rows; 'update': overwrite existing rows with uploaded values; 'reject_all': abort batch if duplicates found.",
+                            key="excel_update_policy",
+                        )
+                    with c_prev_btn:
+                        if st.button("🔍 Inspect & Preview Workbook", key="btn_preview_excel"):
+                            with st.spinner("Parsing sheets and analyzing rows..."):
+                                st.session_state["excel_preview_data"] = preview_admin_excel(
+                                    file_bytes=excel_file.getvalue(),
+                                    filename=excel_file.name,
+                                    user_id=active_user["user_id"],
+                                    auth_token=active_auth_token,
+                                )
+
+                    prev_data = st.session_state.get("excel_preview_data")
+                    if prev_data:
+                        if "error" in prev_data or prev_data.get("status") == "error":
+                            st.error(f"❌ Preview Error: {prev_data.get('error', 'Unknown parsing error')}")
+                        else:
+                            sha_str = str(prev_data.get("file_sha256") or prev_data.get("sha256") or "")
+                            st.success(f"Workbook verified: `{prev_data.get('filename')}` (SHA-256: `{sha_str[:12]}...`)")
+                            tot_rows = prev_data.get("total_rows_read", prev_data.get("total_rows", 0))
+                            val_rows = prev_data.get("valid_rows_count", prev_data.get("valid_rows", 0))
+                            inv_rows = prev_data.get("rejected_rows_count", prev_data.get("invalid_rows", 0))
+                            dup_rows = prev_data.get("duplicate_rows_count", len(prev_data.get("existing_duplicates", [])))
+
+                            mc1, mc2, mc3, mc4 = st.columns(4)
+                            mc1.metric("Total Rows", tot_rows)
+                            mc2.metric("Valid Rows", val_rows)
+                            mc3.metric("Invalid Rows", inv_rows)
+                            mc4.metric("Existing Duplicates", dup_rows)
+
+                            with st.expander(f"📑 Sheets Overview ({len(prev_data.get('sheets', []))} sheets)", expanded=False):
+                                for s in prev_data.get("sheets", []):
+                                    st.markdown(f"- **{s.get('sheet_name')}**: {s.get('valid_rows', 0)} valid rows / {s.get('total_rows', 0)} total rows")
+
+                            if st.button("📥 Commit Verified Records to Database", key="btn_commit_excel"):
+                                with st.spinner("Committing records inside transactional boundary..."):
+                                    commit_res = commit_admin_excel(
+                                        file_bytes=excel_file.getvalue(),
+                                        filename=excel_file.name,
+                                        update_policy=update_pol,
+                                        user_id=active_user["user_id"],
+                                        auth_token=active_auth_token,
+                                    )
+                                if commit_res.get("status") == "committed":
+                                    ins_cnt = commit_res.get("rows_inserted", commit_res.get("inserted_count", 0))
+                                    upd_cnt = commit_res.get("rows_updated", commit_res.get("updated_count", 0))
+                                    skp_cnt = commit_res.get("rows_skipped", commit_res.get("skipped_count", 0))
+                                    commit_msg = f"🎉 {commit_res.get('message', 'Import completed successfully!')} (Inserted: {ins_cnt}, Updated: {upd_cnt}, Skipped: {skp_cnt})"
+                                    st.session_state["admin_flash_message"] = ("success", commit_msg)
+                                    st.session_state.pop("excel_preview_data", None)
+                                    st.rerun()
+                                else:
+                                    st.error(f"❌ Commit Failed: {commit_res.get('error', 'Unknown error')}")
+
+                # 5. Ingestion Audit History
+                hist = fetch_admin_excel_history(active_user["user_id"], auth_token=active_auth_token)
+                if hist:
+                    with st.expander(f"📜 Excel Ingestion Audit Log ({len(hist)} batches)", expanded=False):
+                        for h in hist:
+                            ins = h.get("valid_rows_imported", h.get("inserted_count", 0))
+                            dup = h.get("duplicate_rows_detected", h.get("skipped_count", 0))
+                            rej = h.get("rejected_rows_count", 0)
+                            tot = h.get("total_rows_read", 0)
+                            st.markdown(
+                                f"- **`{h.get('filename')}`** (Batch: `{str(h.get('batch_id', ''))[:12]}`) — "
+                                f"Total Read: **{tot}**, Imported: **{ins}**, Duplicates: **{dup}**, "
+                                f"Rejected: **{rej}** • Status: **{h.get('status')}** • "
+                                f"Admin: `{h.get('uploaded_by')}` • Time: `{str(h.get('upload_timestamp', ''))[:19]}`"
+                            )
 
 
 if __name__ == "__main__" or (hasattr(st, "runtime") and st.runtime.exists()):

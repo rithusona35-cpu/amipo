@@ -16,6 +16,7 @@ import json
 import logging
 import os
 import re
+import secrets
 import time
 from typing import AsyncGenerator
 import uuid
@@ -25,8 +26,6 @@ os.environ.setdefault("HF_HUB_OFFLINE", "1")
 os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
 os.environ.setdefault("HF_DATASETS_OFFLINE", "1")
 os.environ.setdefault("ANONYMIZED_TELEMETRY", "False")
-os.environ.setdefault("FORCE_CPU", "1")
-os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
 
 from pathlib import Path
 from fastapi import FastAPI, Request, status
@@ -39,6 +38,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api.admin import router as admin_router
 from app.api.ask import router as ask_router
+from app.api.auth import router as auth_router
 from app.api.feedback import router as feedback_router
 from app.api.health import router as health_router
 from app.core.config import settings
@@ -155,7 +155,7 @@ class ServiceTokenMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         if (
             path.startswith("/api/v1/health")
-            or path in ("/docs", "/redoc", "/openapi.json", "/favicon.ico")
+            or path in ("/api/v1/ready", "/ready", "/docs", "/redoc", "/openapi.json", "/favicon.ico")
             or request.method == "OPTIONS"
         ):
             return await call_next(request)
@@ -164,23 +164,35 @@ class ServiceTokenMiddleware(BaseHTTPMiddleware):
         svc_header = request.headers.get("X-Service-Token", "")
 
         bearer_token = (
-            auth_header.replace("Bearer ", "").strip()
-            if auth_header.startswith("Bearer ")
+            auth_header[7:].strip()
+            if auth_header.lower().startswith("bearer ")
             else auth_header.strip()
         )
-        incoming = svc_header.strip() or bearer_token
+        svc_tok = svc_header.strip()
 
-        if incoming != token:
-            from app.core.auth import verify_offline_token
-            if incoming and verify_offline_token(incoming):
-                return await call_next(request)
-            req_id = getattr(request.state, "request_id", "unknown")
-            logger.warning("[%s] Unauthorized service request: missing or invalid service token", req_id)
-            return JSONResponse(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                content={"detail": "Unauthorized: Invalid or missing service token."},
-                headers={"X-Request-ID": req_id, "WWW-Authenticate": "Bearer"},
-            )
+        is_service_valid = bool(
+            svc_tok and secrets.compare_digest(svc_tok.encode("utf-8"), token.encode("utf-8"))
+        )
+        if not is_service_valid:
+            if svc_tok:
+                # An explicit X-Service-Token was provided and did not match SERVICE_TOKEN
+                bearer_valid = False
+            else:
+                bearer_valid = bool(
+                    bearer_token
+                    and secrets.compare_digest(bearer_token.encode("utf-8"), token.encode("utf-8"))
+                )
+            if not bearer_valid:
+                from app.core.auth import verify_offline_token
+                if bearer_token and verify_offline_token(bearer_token):
+                    return await call_next(request)
+                req_id = getattr(request.state, "request_id", "unknown")
+                logger.warning("[%s] Unauthorized service request: missing or invalid service token", req_id)
+                return JSONResponse(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    content={"detail": "Unauthorized: Invalid or missing service token."},
+                    headers={"X-Request-ID": req_id, "WWW-Authenticate": "Bearer"},
+                )
 
         return await call_next(request)
 
@@ -487,6 +499,7 @@ async def generic_exception_handler(request: Request, exc: Exception) -> JSONRes
 
 # Register API v1 routes
 app.include_router(health_router, prefix="/api/v1")
+app.include_router(auth_router, prefix="/api/v1")
 app.include_router(ask_router, prefix="/api/v1")
 app.include_router(feedback_router, prefix="/api/v1")
 app.include_router(admin_router, prefix="/api/v1")

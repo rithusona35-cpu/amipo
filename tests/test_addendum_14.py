@@ -210,10 +210,15 @@ def test_refusal_reason_headers(monkeypatch):
     assert res_oos.status_code == 200
     assert res_oos.headers.get("X-Refusal-Reason") == "out_of_scope"
 
+    from app.core.auth import create_offline_token
+    stu_tok = create_offline_token(user_id="student_aarav", role="student")
+    auth_hdr = {"Authorization": f"Bearer {stu_tok}"}
+
     # 2. Access denied
     res_denied = client.post(
         "/api/v1/ask",
         json={"question": "What is the CGPA of student STU002?", "user_id": "student_aarav"},
+        headers=auth_hdr,
     )
     assert res_denied.status_code == 200
     assert res_denied.headers.get("X-Refusal-Reason") == "access_denied"
@@ -222,6 +227,7 @@ def test_refusal_reason_headers(monkeypatch):
     res_ok = client.post(
         "/api/v1/ask",
         json={"question": "What is the CGPA of STU001?", "user_id": "student_aarav"},
+        headers=auth_hdr,
     )
     assert res_ok.status_code == 200
     assert "X-Refusal-Reason" not in res_ok.headers

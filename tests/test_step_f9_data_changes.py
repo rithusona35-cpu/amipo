@@ -69,9 +69,11 @@ def test_startup_self_check_fail_fast_on_missing_column():
 
 def test_change_database_row_updates_answer(client):
     """Verify modifying a database row immediately alters the query response."""
+    from app.core.auth import create_offline_token
+    staff_hdr = {"Authorization": f"Bearer {create_offline_token(user_id='staff_user', role='staff')}"}
     get_question_cache().clear()
     # 1. Fetch baseline CGPA for STU001
-    res1 = client.post("/api/v1/ask", json={"question": "What is the CGPA of student STU001?", "user_id": "staff_user"})
+    res1 = client.post("/api/v1/ask", json={"question": "What is the CGPA of student STU001?", "user_id": "staff_user"}, headers=staff_hdr)
     assert res1.status_code == 200
     
     # 2. Mutate CGPA in active database
@@ -88,7 +90,7 @@ def test_change_database_row_updates_answer(client):
         get_question_cache().clear()
         
         # 3. Query again and assert mutated CGPA is returned
-        res2 = client.post("/api/v1/ask", json={"question": "What is the CGPA of student STU001?", "user_id": "staff_user"})
+        res2 = client.post("/api/v1/ask", json={"question": "What is the CGPA of student STU001?", "user_id": "staff_user"}, headers=staff_hdr)
         assert res2.status_code == 200
         ans = res2.json()["answer"]
         assert "2.45" in ans or "2.4" in ans
@@ -165,7 +167,9 @@ def test_swap_database_through_schema_mapping_only(client):
             yaml.dump(mapping_data, f)
             
         # Ask question for STU001
-        res = client.post("/api/v1/ask", json={"question": "What is the name of student STU001?", "user_id": "staff_user"})
+        from app.core.auth import create_offline_token
+        staff_hdr = {"Authorization": f"Bearer {create_offline_token(user_id='staff_user', role='staff')}"}
+        res = client.post("/api/v1/ask", json={"question": "What is the name of student STU001?", "user_id": "staff_user"}, headers=staff_hdr)
         assert res.status_code == 200
         ans = res.json()["answer"]
         assert "Alexander Hamilton" in ans
@@ -182,9 +186,11 @@ def test_swap_database_through_schema_mapping_only(client):
 
 def test_reindex_without_downtime_serves_queries(client):
     """Verify queries continue to be served before, during, and after reindexing."""
+    from app.core.auth import create_offline_token
+    staff_hdr = {"Authorization": f"Bearer {create_offline_token(user_id='staff_user', role='staff')}"}
     get_question_cache().clear()
     # Query before reindex (deterministic database query)
-    res1 = client.post("/api/v1/ask", json={"question": "What is the CGPA of student STU002?", "user_id": "staff_user"})
+    res1 = client.post("/api/v1/ask", json={"question": "What is the CGPA of student STU002?", "user_id": "staff_user"}, headers=staff_hdr)
     assert res1.status_code == 200
     assert "STU002" in res1.json()["answer"]
     
@@ -193,6 +199,6 @@ def test_reindex_without_downtime_serves_queries(client):
     assert summary["status"] == "success"
     
     # Query immediately after reindex
-    res2 = client.post("/api/v1/ask", json={"question": "What is the CGPA of student STU002?", "user_id": "staff_user"})
+    res2 = client.post("/api/v1/ask", json={"question": "What is the CGPA of student STU002?", "user_id": "staff_user"}, headers=staff_hdr)
     assert res2.status_code == 200
     assert "STU002" in res2.json()["answer"]

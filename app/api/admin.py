@@ -212,10 +212,16 @@ async def upload_document(
         extracted_text = content.decode("utf-8", errors="ignore")
     elif suffix == ".pdf":
         try:
-            from pypdf import PdfReader
-            reader = PdfReader(io.BytesIO(content))
-            for page in reader.pages[:10]:
-                extracted_text += (page.extract_text() or "") + "\n"
+            try:
+                from pypdf import PdfReader
+                reader = PdfReader(io.BytesIO(content))
+                for page in reader.pages[:10]:
+                    extracted_text += (page.extract_text() or "") + "\n"
+            except ImportError:
+                import fitz  # PyMuPDF fallback when pypdf is not installed
+                with fitz.open(stream=content, filetype="pdf") as pdf_doc:
+                    for page in list(pdf_doc)[:10]:
+                        extracted_text += (page.get_text("text") or "") + "\n"
         except Exception as read_err:
             logger.debug("PDF text scan warning: %s", read_err)
 
@@ -394,6 +400,13 @@ async def commit_excel(
             user_id=admin_user.user_id or "admin_user",
             update_policy=update_policy,
         )
+        try:
+            from app.core.cache import invalidate_all_caches
+            from app.core.entities import get_entity_registry
+            invalidate_all_caches()
+            get_entity_registry(force_reload=True)
+        except Exception as exc:
+            logger.warning("Could not refresh entity registry or caches after Excel commit: %s", exc)
         return ExcelCommitResponse(**commit_res)
     except ValueError as ve:
         raise HTTPException(
