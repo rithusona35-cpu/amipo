@@ -89,9 +89,31 @@ def _get_cached_collection(dir_str: str, collection_name: str) -> chromadb.Colle
 
 
 def clear_collection_cache() -> None:
-    """Clears the collection and client LRU caches."""
+    """Clears the collection and client LRU caches and closes Chroma shared systems.
+
+    Prevents stale in-process SQLite file handles after in-place index replacement
+    across both ChromaDB 0.4.x (_identifer_to_system) and 1.x (_identifier_to_system).
+    """
     _get_cached_collection.cache_clear()
     _get_cached_chroma_client.cache_clear()
+    try:
+        from chromadb.api.client import SharedSystemClient
+
+        for attr_name in ("_identifier_to_system", "_identifer_to_system"):
+            sys_map = getattr(SharedSystemClient, attr_name, None)
+            if isinstance(sys_map, dict):
+                for sys_obj in list(sys_map.values()):
+                    try:
+                        stop_fn = getattr(sys_obj, "stop", None)
+                        if callable(stop_fn):
+                            stop_fn()
+                    except Exception:
+                        pass
+        clear_fn = getattr(SharedSystemClient, "clear_system_cache", None)
+        if callable(clear_fn):
+            clear_fn()
+    except Exception as exc:
+        logger.debug("Chroma SharedSystemClient cache clear skipped: %s", exc)
 
 
 def get_or_create_collection(

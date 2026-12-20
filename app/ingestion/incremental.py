@@ -136,6 +136,22 @@ def delete_file_chunks_from_chroma(
     return 0
 
 
+def _replace_directory_contents(src_dir: Path, dst_dir: Path) -> None:
+    """Replaces directory contents in place without removing mount-point root directories."""
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    for child in list(dst_dir.iterdir()):
+        if child.is_dir() and not child.is_symlink():
+            shutil.rmtree(child)
+        else:
+            child.unlink()
+    for child in src_dir.iterdir():
+        target = dst_dir / child.name
+        if child.is_dir() and not child.is_symlink():
+            shutil.copytree(child, target)
+        else:
+            shutil.copy2(child, target)
+
+
 def _safe_staged_rebuild(
     documents_dir: Optional[Path | str] = None,
     persist_dir: Optional[Path | str] = None,
@@ -180,9 +196,17 @@ def _safe_staged_rebuild(
         if staged_count == 0 and summary.get("document_count", 0) > 0:
             raise RuntimeError(f"Rebuild validation failed: Staged collection has 0 chunks despite {summary.get('document_count')} documents.")
 
-        # Probe query to ensure embeddings and similarity search work
+        # Probe query using the LOCAL offline embedding model (never ChromaDB default ONNX download)
         if staged_count > 0:
-            probe_res = staged_col.query(query_texts=["institutional policy academic regulations"], n_results=1)
+            from app.ingestion.embed_and_store import get_embedding_model
+            probe_model = get_embedding_model()
+            probe_emb = probe_model.encode(
+                ["institutional policy academic regulations"],
+                normalize_embeddings=True,
+                show_progress_bar=False,
+            )
+            probe_vec = probe_emb[0].tolist() if hasattr(probe_emb[0], "tolist") else list(probe_emb[0])
+            probe_res = staged_col.query(query_embeddings=[probe_vec], n_results=1)
             if not probe_res or not probe_res.get("ids") or len(probe_res["ids"][0]) == 0:
                 raise RuntimeError("Rebuild validation failed: Probe query returned no results against staged vector store.")
 
@@ -203,11 +227,8 @@ def _safe_staged_rebuild(
             shutil.copy2(target_chunks_path, backup_dir / target_chunks_path.name)
 
         try:
-            # Replace target directories and files
-            target_chroma_dir.parent.mkdir(parents=True, exist_ok=True)
-            if target_chroma_dir.exists():
-                shutil.rmtree(target_chroma_dir, ignore_errors=True)
-            shutil.copytree(stage_chroma, target_chroma_dir)
+            # Replace target directory contents safely (works on Docker volume mount points too)
+            _replace_directory_contents(stage_chroma, target_chroma_dir)
 
             if stage_manifest.exists():
                 target_manifest_path.parent.mkdir(parents=True, exist_ok=True)
@@ -221,9 +242,7 @@ def _safe_staged_rebuild(
             logger.error("Error during vectorstore replacement; triggering automatic rollback: %s", replace_exc)
             # Rollback from backup
             if (backup_dir / "vectorstore").exists():
-                if target_chroma_dir.exists():
-                    shutil.rmtree(target_chroma_dir, ignore_errors=True)
-                shutil.copytree(backup_dir / "vectorstore", target_chroma_dir)
+                _replace_directory_contents(backup_dir / "vectorstore", target_chroma_dir)
             if (backup_dir / target_manifest_path.name).exists():
                 shutil.copy2(backup_dir / target_manifest_path.name, target_manifest_path)
             if (backup_dir / target_chunks_path.name).exists():
