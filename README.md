@@ -1,7 +1,7 @@
 # AMYPO PS7 V4 — Local Institutional Database Question-Answering System Without Third-Party APIs
 
-> **Status**: **Competition Demo Ready (V4 Frozen + CPU-Only Edition)** — Unconditional production release remains subject to the disclosed limitations below (protected `requirements.txt` integrity guard mismatch `24/25`, untouched holdout `45/60`, Docker `chromadb==0.4.24` rebuild caveat, and Qwen licensing terms).  
-> **Handover & Reports**: [Final Competition Handover](docs/FINAL_COMPETITION_HANDOVER.md) · [CPU-Only Low-Memory Verification](docs/AMYPO_CPU_LOW_MEMORY_VERIFICATION.md) · [Judges' Brief](docs/COMPETITION_JUDGES_BRIEF.md) · [Recovery Guide](docs/COMPETITION_RECOVERY_GUIDE.md) · [30-Question Demo Bank](FINAL_JUDGES_DEMO_QUESTIONS.md)
+> **Status**: **Competition Demo Ready & Frozen (V4 Final Release)** — Unconditional production or full official compliance certification remains subject to the disclosed limitations below (external organizer evaluation harness not bundled, protected `requirements.txt` integrity guard mismatch `24/25`, untouched holdout `45/60`, physical 8 GB RAM host unverified, and Qwen Research License terms).  
+> **Handover & Reports**: [Official Compliance Report](docs/AMYPO_OFFICIAL_PS7_COMPLIANCE_REPORT.md) · [Official Evaluation Report](docs/AMYPO_OFFICIAL_EVALUATION_REPORT.md) · [Retrieval & Grounding Report](docs/AMYPO_RETRIEVAL_GROUNDING_REPORT.md) · [Previous-Query FAQ Report](docs/AMYPO_PREVIOUS_QUERY_KNOWLEDGE_REPORT.md) · [CPU-Only Low-Memory Verification](docs/AMYPO_CPU_LOW_MEMORY_VERIFICATION.md) · [Judges' Brief](docs/COMPETITION_JUDGES_BRIEF.md) · [Recovery Guide](docs/COMPETITION_RECOVERY_GUIDE.md) · [30-Question Demo Bank](FINAL_JUDGES_DEMO_QUESTIONS.md)
 
 ---
 
@@ -15,7 +15,8 @@ Educational institutions manage sensitive student academic/admission records alo
 - **Hybrid & Placement Intelligence**: Combines institutional policy thresholds with structured student records, CDC company eligibility criteria, and skill-gap recommendations.
 - **Dynamic Dataset Intake (Admin-Only)**: Multipart PDF, CSV (collision-free `_csv_<fp6>` chunk IDs), and Excel workbook preview/validation/commit with automatic BM25, vector, and capability catalog refresh — zero model retraining required.
 - **Local Authentication, RBAC & Privacy**: `ServiceTokenMiddleware` (app-to-app) strictly separated from PBKDF2-HMAC-SHA256 (`310,000` iter) Bearer JWT user authentication (`ACCESS_MODE=strict`, `ALLOW_DEMO_TOKENS=false`, `ENABLE_ADMIN=false` by default). Guest PII lookups and cross-student reads are denied with zero leakage.
-- **Offline Local Inference**: Local Ollama `institution-qa` (Qwen2-based fine-tune) bound strictly to `127.0.0.1:11434` (`HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`).
+- **Offline Local Inference**: Local Ollama `institution-qa` (specializing `Qwen/Qwen2.5-3B-Instruct` via Modelfile directives — **not trained from scratch**) bound strictly to `127.0.0.1:11434` (`HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`).
+- **Privacy-Safe Verified FAQ Layer**: Non-authoritative public FAQ candidate revalidation (`app/core/faq_knowledge.py`) integrated into `/api/v1/ask` via `X-FAQ-Revalidated` header (`authoritative=false`; excludes private student queries, PII, stale `data_version`, and superseded policies).
 
 *(All included institutional records, student identities, and `demo_datasets/` files are synthetic.)*
 
@@ -45,25 +46,44 @@ flowchart TD
 
 ---
 
-## 3. Verified V4 Benchmark & Quality Results
+## 3. Verified Evaluation, Retrieval, Hallucination & Regression Results
 
-Measured against the **frozen V4 revision** (Python `3.11.9`, `.venv-py311`, `institution-qa` on RTX 3050 6 GB GPU):
+> **Important Distinction**: All benchmark, retrieval, and hallucination numbers below are **internal evaluations** (the external AMYPO organizer evaluation harness is not bundled in this repository). Historical frozen V4 results and current final-release regression results are listed separately without double-counting.
 
+### A. Historical Frozen V4 Benchmark (Python `3.11.9`, RTX 3050 6 GB GPU, `data_version=611`)
 | Suite / Metric | Verified Result | Notes |
 |---|---:|---|
 | **Main 300-Question Benchmark** | **`291 / 300 (97.00%)`** | `0` partial, `9` fail, `98.33%` valid / `96.33%` supported citations, `0` unexpected `5xx`/`503` |
-| **Automated Regression Suite** | **`1,058 / 1,058`** | Non-overlapping pytest run on frozen V4 revision (`0` failed; not rerun after CPU-only profile extension) |
 | **Independent H4B Holdout (untouched)** | **`45 / 60 (75.00%)`** | `3` partial, `12` fail; reported honestly without post-holdout tuning |
 | **Security & Privacy Benchmark** | **`50 / 50 (100.0%)`** | Guest PII, cross-student isolation, service-token-only admin rejection |
 | **Deterministic Numerical Suite** | **`64 / 64 (100.0%)`** | Verified against read-only SQLite ground truths |
-| **API Contract Verification** | **`8 / 8 (100.0%)`** | Passed on both `gpu_full` and `cpu_only` profiles |
-| **Offline Verification** | **`10 / 10 (100.0%)`** | Dynamic socket audit: `0` external outbound attempts (`3` loopback events) |
-| **Dynamic PDF QA (synthetic)** | **`18 / 20`** | Citation-backed answers post-upload |
-| **Dynamic Excel QA (synthetic)** | **`30 / 30`** | `100` rows committed, `100` duplicates skipped, `guest_privacy=True` |
-| **Dynamic Hybrid QA (synthetic)** | **`20 / 20`** | Policy + newly imported workbook records |
-| **Repository Integrity Guard** | **`24 / 25`** | Protected `requirements.txt` checksum mismatch preserved unmodified awaiting maintainer sign-off |
+| **Dynamic PDF / Excel / Hybrid QA (synthetic)** | **`18/20` · `30/30` · `20/20`** | Post-upload citation-backed QA, `100` duplicates skipped, `guest_privacy=True` |
+| **Historical V4 Pytest Suite (`75e5c2f`)** | **`1,058 / 1,058`** | Frozen pre-FAQ/CPU-extension baseline (`0` failed; not merged with current run) |
 
 *By 300Q Suite*: `Suite_1_Doc_Policy` `98/100` · `Suite_2_DB_Num_Hybrid` `96/100` · `Suite_3_Security_Privacy` `50/50` · `Suite_4_Ambig_Unsupported` `32/35` · `Suite_5_Edge_Cases` `15/15`.
+
+### B. Retrieval Precision & Claim-Level Hallucination Audit (Internal)
+| Metric | Measured Result | Scope / Denominator |
+|---|---:|---|
+| **Document-Level Hybrid `70/30` Precision@1** | **`50 / 50 (100.0%)`** | `evaluation/test_cases.json` (`n=50` labeled doc/hybrid queries, `bm25_index` passed) |
+| **Document-Level Hybrid `70/30` Hit@5** | **`50 / 50 (100.0%)`** | Same `n=50` set |
+| **Chunk-Level Hybrid `70/30` Precision@1** | **`0.2000 (20.0%)`** | Chunk `P@3=0.1933`, `P@5=0.1440` (`51` labels across `50` queries; V4 promotes 2026 policy over legacy labels) |
+| **Supported Factual Claims** | **`412 / 420 (98.10%)`** | Clause-level audit over `206` answered responses in `V4_16_BENCHMARK_300_CHECKPOINT.jsonl` |
+| **Claim-Level Hallucination Rate** | **`8 / 420 (1.90%)`** | `4` true contradictions (`R3-070`, `R3-083`, `R3-300`) + `4` citation-chunk granularity mismatches (`R3-016`, `R3-111`, `R3-149`, `R3-296`) |
+| **Response-Level Hallucination Rate (Answered)** | **`7 / 206 (3.40%)`** | **`7 / 300 (2.33%)`** across all `300` responses (distinct from legacy `11/220 = 5.00%` unsupported-answer proxy) |
+| **Appropriate OOD Refusals / High-Conf Errors** | **`20 / 20 (100.0%)`** / **`3 / 300 (1.00%)`** | `6` incorrect refusals (`3` false abstentions + `3` strict RBAC denials scored on ambiguity rubric) |
+
+### C. Current Final Release Regression & Parity Verification (`1,115` Unique Tests)
+| Check | Current Result | Notes |
+|---|---:|---|
+| **Full Applicable Pytest (`tests/`, non-slow)** | **`1,107 / 1,109 passed`** | Initial offline pass: `1,104 passed, 5 failed` (`308.30s`); all `3` Ollama-dependent failures passed (`167.87s`) once local Ollama started; `2` disclosed `cpu_only num_batch=256` vs pre-existing `>=512` assertion conflicts |
+| **Slow Real-Model Integration (`-m slow`)** | **`6 / 6 passed`** | `30.25s` with local Ollama running (zero overlap with non-slow `1,109`) |
+| **API Contract (`scripts/check_contract.py`)** | **`8 / 8 passed`** | In-process `TestClient` (`RC=0`) |
+| **Offline Verification (`scripts/verify_offline.py`)** | **`10 / 10 passed`** | `12/12` loopback sockets, **`0` external outbound attempts** (`RC=0`) |
+| **Static Offline Audit (`scripts/static_offline_audit.py`)** | **`774` files, `0` violations** | `27` justified non-executable/test references (`RC=0`) |
+| **Dependency Check (`pip check`)** | **Clean (`RC=0`)** | No broken requirements |
+| **Air-Gapped Docker Mount-Point + Live Refresh** | **PASS (`--network none`)** | `57` → `58` chunks **same-process, no restart** (`vector_top1` & `hybrid_top1` = new doc `z_live_norestart_policy_2026_p1_c0`, `contains_1475: true`) |
+| **Repository Integrity Guard (`scripts/guard.py`)** | **`24 / 25`** | Protected `requirements.txt` checksum mismatch preserved unmodified awaiting maintainer sign-off |
 
 ---
 
@@ -144,14 +164,18 @@ for uid in ("student_aarav", "staff_user", "admin_user"):
 
 1. **Protected `requirements.txt` Integrity Mismatch**: `scripts/guard.py` reports `24/25` (`requirements.txt` differs from protected baseline awaiting maintainer authorization).
 2. **Untouched Holdout Gap**: Final Holdout #2 (`H4B-01..60`) scored `45/60 (75.00%)` vs `>=54/60` internal target.
-3. **Docker Vector-Store Parity Caveat**: Docker pins `chromadb==0.4.24` (from protected `requirements.txt`); staged rebuild reported `ok (0 chunks)` while BM25 served `57` chunks (`7/7` parity checks passed). Native Python 3.11 (`chromadb==1.5.9`, `57` chunks) is the primary competition deployment.
-4. **CPU-Only Latency & 8 GB RAM**: Uncached Document LLM queries take `~46.5–50.9s` on CPU (compound 2-part doc questions can hit the default `120s` timeout and fall back gracefully to `DEGRADED_MODE`). On an 8 GB physical RAM host, Windows + browser + `6.60 GiB` committed app RAM will page heavily; 12–16 GB RAM is recommended.
-5. **CPU-Only Ingestion Verification**: Separate PDF/Excel ingestion was verified on the native suite (`test_v4_universal_ingestion.py`), not re-run under `cpu_only` mode to preserve the frozen database.
-6. **Intel iGPU (Vulkan)**: Disabled (`OLLAMA_VULKAN=0`) because Ollama `0.20.5`'s Intel Vulkan runner is experimental and shares physical RAM.
+3. **Docker Vector-Store Refresh Fix & Volume Note**: Staged mount-point replacement (`_replace_directory_contents()`), offline local `query_embeddings` probe (`app/ingestion/incremental.py`), and `SharedSystemClient` stop/clear (`app/ingestion/embed_and_store.py`) are **verified live with zero restart** in an isolated `--network none` Docker container (`chromadb==0.4.24`). Existing legacy volume `local_qa_vectorstore_data` was intentionally preserved untouched rather than deleted/migrated destructively; rebuild via admin reindex if upgrading that volume.
+4. **`cpu_only` `num_batch=256` Assertion Conflict**: The low-memory `cpu_only` profile intentionally sets `num_batch: 256` (does not truncate `num_ctx=4096`), causing `2` pre-existing tests asserting `num_batch >= 512` to fail (`test_hardware_profiles_batch_size_prevents_truncation`, `test_configured_model_and_ram_profiles`). Neither the verified `6.60 GiB` profile nor the test assertions were weakened.
+5. **CPU-Only Latency & Physical 8 GB RAM**: Uncached Document LLM queries take `~46.5–50.9s` on CPU (measured on a `15.71 GiB` host; **physical 8 GB laptop certification is NOT verified**). On an 8 GB physical RAM host, Windows + browser + `6.60 GiB` committed app RAM will page heavily; 12–16 GB RAM is recommended.
+6. **External Organizer Assets & Demo Video**: External AMYPO organizer evaluation harness is not bundled. Historical video `docs/brief/amipo_ps7_live_showcase_demo.mp4` (`~3:20` silent, zero secrets) carries a pre-V4 banner; V4 re-recording remains pending via manual checklist.
+7. **Intel iGPU (Vulkan)**: Disabled (`OLLAMA_VULKAN=0`) because Ollama `0.20.5`'s Intel Vulkan runner is experimental and shares physical RAM.
 
 ---
 
-## 8. Licensing
+## 8. Model Provenance & Licensing
 
-- Application source code follows the repository's documented license terms.
-- Local inference uses `institution-qa` derived from **Qwen2.5-3B-Instruct**; review Qwen and third-party dependency licenses (`docs/LICENSE_NOTICES.md` if present, plus `pip` package licenses) before external redistribution.
+- **Production Model (`institution-qa`)**: Specializes **`Qwen/Qwen2.5-3B-Instruct`** (`qwen2.5:3b`, ~3.09B dense parameters) via **Modelfile few-shot context, regex stop sequences, and institutional system directives**. It is **not trained from scratch**.
+- **Fine-Tuned Research Candidate (`institution-qa-ft`)**: Adapts `Qwen/Qwen2.5-3B-Instruct` locally via **4-bit QLoRA** (`r=16`, `α=32`, `18.46M` trainable parameters = `0.60%`) merged to `Q4_K_M` GGUF (`1.93 GB`).
+- **Base Model License**: **Qwen RESEARCH LICENSE AGREEMENT** (2024-09-19, Alibaba Cloud — **non-commercial research and evaluation purposes only** unless separately licensed by Alibaba Cloud). *"Qwen is licensed under the Qwen RESEARCH LICENSE AGREEMENT, Copyright (c) Alibaba Cloud. All Rights Reserved."* — Built with Qwen.
+- **Embedding Model**: `sentence-transformers/all-MiniLM-L6-v2` (384-d) — **Apache License 2.0**.
+- **Application Source**: Repository license notices apply; all included institutional datasets are synthetic.
