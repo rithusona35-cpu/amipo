@@ -166,7 +166,7 @@ def test_supplementary_performance_tables_exist_and_populated():
 def test_company_criteria_table_has_mandatory_rules():
     con = get_db_connection(DEFAULT_DB_PATH)
     try:
-        cnt = con.execute("SELECT COUNT(*) FROM company_criteria").fetchone()[0]
+        cnt = con.execute("SELECT COUNT(*) FROM v_company_criteria").fetchone()[0]
         assert cnt >= 4
     finally:
         con.close()
