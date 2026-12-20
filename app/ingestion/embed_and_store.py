@@ -50,8 +50,11 @@ def get_embedding_model(model_name: Optional[str] = None) -> SentenceTransformer
             logger.info("Resolved local offline embedding model path: %s", target_model)
             break
 
-    logger.info("Loading SentenceTransformer model: %s (offline=True)", target_model)
+    embed_device = os.environ.get("EMBEDDING_DEVICE", "").strip() or None
+    logger.info("Loading SentenceTransformer model: %s (offline=True, device=%s)", target_model, embed_device or "auto")
     try:
+        if embed_device:
+            return SentenceTransformer(target_model, device=embed_device)
         return SentenceTransformer(target_model)
     except TypeError:
         # Fallback for version differences

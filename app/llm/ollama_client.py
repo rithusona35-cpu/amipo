@@ -7,6 +7,7 @@ Features:
 """
 
 import logging
+import os
 import time
 from typing import Any, Dict, Optional
 
@@ -147,7 +148,7 @@ class OllamaClient:
             "prompt": clean_prompt,
             "stream": False,
             "options": req_options,
-            "keep_alive": "30m",
+            "keep_alive": os.environ.get("OLLAMA_KEEP_ALIVE", "30m"),
         }
         if system:
             payload["system"] = system

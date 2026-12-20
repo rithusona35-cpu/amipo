@@ -60,7 +60,7 @@ def detect_hardware(force_cpu: Optional[bool] = None, reload: bool = False) -> H
         cuda_vis = os.environ.get("CUDA_VISIBLE_DEVICES", None)
         is_forced_cpu = (
             env_force in ("1", "true", "yes") or
-            (cuda_vis is not None and cuda_vis.strip() == "")
+            (cuda_vis is not None and cuda_vis.strip() in ("", "-1"))
         )
     else:
         is_forced_cpu = force_cpu
