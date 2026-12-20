@@ -108,13 +108,13 @@ def get_document_metadata(document_id: str, doc_text: str = "", source_file: str
                 authority_rank = int(m_ar.group(1).strip())
             except ValueError:
                 pass
-        m_eff = re.search(r"Effective Date:\s*([^\n\(\)]+)", doc_text, re.IGNORECASE)
+        m_eff = re.search(r"Effective Date:\s*([^\n\(\)\|;]+)", doc_text, re.IGNORECASE)
         if m_eff and not effective_date:
             effective_date = m_eff.group(1).strip()
-        m_ver = re.search(r"Version:\s*([^\n]+)", doc_text, re.IGNORECASE)
+        m_ver = re.search(r"Version:\s*([^\n\|;]+)", doc_text, re.IGNORECASE)
         if m_ver and version in ("1.0", ""):
             version = m_ver.group(1).strip()
-        m_sup = re.search(r"Supersedes:\s*([^\n]+)", doc_text, re.IGNORECASE)
+        m_sup = re.search(r"Supersedes:\s*([^\n\|;]+)", doc_text, re.IGNORECASE)
         if m_sup and not supersedes:
             supersedes = m_sup.group(1).strip()
 
@@ -289,10 +289,16 @@ def chunk_document(
         t = text.strip()
         if not t:
             return
+        base_doc_id = doc.document_id
+        if doc.document_type == "csv" and "_csv" not in base_doc_id.lower():
+            import hashlib
+            fp_src = str((doc.metadata or {}).get("file_path") or doc.source_file or base_doc_id)
+            fp6 = hashlib.sha256(fp_src.encode("utf-8")).hexdigest()[:6]
+            base_doc_id = f"{base_doc_id}_csv_{fp6}"
         chunk_records.append(
             ChunkRecord(
-                chunk_id=f"{doc.document_id}_p{doc.page}_c{chunk_counter}",
-                document_id=doc.document_id,
+                chunk_id=f"{base_doc_id}_p{doc.page}_c{chunk_counter}",
+                document_id=base_doc_id,
                 source_file=doc.source_file,
                 document_type=doc_type,
                 page=doc.page,
@@ -362,8 +368,36 @@ def chunk_documents(
     chunk_size: Optional[int] = None,
     chunk_overlap: Optional[int] = None,
 ) -> List[ChunkRecord]:
-    """Chunks a list of loaded documents."""
+    """Chunks a list of loaded documents, propagating doc metadata and preventing chunk_id collisions."""
+    import hashlib
+
+    # Pre-scan earliest/primary metadata (Effective Date / Version / Supersedes) per source document
+    doc_primary_meta: Dict[str, Dict[str, Any]] = {}
+    for d in docs:
+        src_key = str((d.metadata or {}).get("file_path") or d.source_file or d.document_id)
+        if src_key not in doc_primary_meta and d.text:
+            m = get_document_metadata(d.document_id, d.text, d.source_file)
+            if m.get("effective_date") or m.get("supersedes") or m.get("version") != "1.0":
+                doc_primary_meta[src_key] = m
+
     all_chunks: List[ChunkRecord] = []
+    seen_chunk_ids: Dict[str, str] = {}
     for doc in docs:
-        all_chunks.extend(chunk_document(doc, chunk_size, chunk_overlap))
+        src_key = str((doc.metadata or {}).get("file_path") or doc.source_file or doc.document_id)
+        doc_chunks = chunk_document(doc, chunk_size, chunk_overlap)
+        prim = doc_primary_meta.get(src_key, {})
+        for ch in doc_chunks:
+            if prim:
+                if prim.get("effective_date") and not ch.effective_date:
+                    ch.effective_date = prim["effective_date"]
+                if prim.get("supersedes") and not ch.supersedes:
+                    ch.supersedes = prim["supersedes"]
+                if prim.get("version") and prim["version"] != "1.0" and ch.version == "1.0":
+                    ch.version = prim["version"]
+            if ch.chunk_id in seen_chunk_ids and seen_chunk_ids[ch.chunk_id] != src_key:
+                fp6 = hashlib.sha256(src_key.encode("utf-8")).hexdigest()[:6]
+                ch.document_id = f"{ch.document_id}_{fp6}"
+                ch.chunk_id = f"{ch.document_id}_p{ch.page}_c{ch.chunk_index}"
+            seen_chunk_ids[ch.chunk_id] = src_key
+            all_chunks.append(ch)
     return all_chunks

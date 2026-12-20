@@ -207,4 +207,9 @@ def invalidate_all_caches() -> None:
     """Global invalidation hook called during data re-indexing."""
     question_cache.invalidate()
     embedding_cache.clear()
-    logger.info("All caches (question + embedding) cleared successfully.")
+    try:
+        from app.core.capabilities import invalidate_capability_catalog
+        invalidate_capability_catalog()
+    except Exception:
+        pass
+    logger.info("All caches (question + embedding + capability catalog) cleared successfully.")

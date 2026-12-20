@@ -19,9 +19,12 @@ Score Fusion Methodology:
 """
 
 import logging
+from pathlib import Path
 import re
 import time
 from typing import Dict, List, Optional, Tuple
+
+import yaml
 
 from app.core.config import settings
 from app.retrieval.bm25_search import BM25Index
@@ -46,15 +49,40 @@ class TimedResultList(list):
         self.rerank_ms = float(rerank_ms)
 
 
+_DOC_SUPERSESSION_CACHE: Optional[Dict[str, Dict[str, str]]] = None
+
+
+def _get_documents_authority_meta() -> Dict[str, Dict[str, str]]:
+    """Loads document supersession/effective_date metadata from config/documents.yaml."""
+    global _DOC_SUPERSESSION_CACHE
+    if _DOC_SUPERSESSION_CACHE is not None:
+        return _DOC_SUPERSESSION_CACHE
+    meta: Dict[str, Dict[str, str]] = {}
+    doc_yaml = Path("config/documents.yaml")
+    if doc_yaml.exists():
+        try:
+            raw = yaml.safe_load(doc_yaml.read_text(encoding="utf-8")) or {}
+            docs_dict = raw.get("documents", {}) or {}
+            if isinstance(docs_dict, dict):
+                for k, v in docs_dict.items():
+                    if isinstance(v, dict):
+                        meta[str(k)] = {
+                            "effective_date": str(v.get("effective_date") or ""),
+                            "version": str(v.get("version") or "1.0"),
+                            "supersedes": str(v.get("supersedes") or ""),
+                        }
+        except Exception:
+            pass
+    _DOC_SUPERSESSION_CACHE = meta
+    return meta
+
+
 def order_chunks_by_authority_and_recency(
     chunks: List[RetrievalResult],
     score_similarity_margin: float = 0.03,
+    query: str = "",
 ) -> List[RetrievalResult]:
-    """Orders retrieved chunks primarily by relevance score.
-    Authority (policy 1 > FAQ 2 > course_material 3 > logged_query 4)
-    and recency (newer effective date first) are used strictly as tie-breakers
-    among near-equal chunks (scores within score_similarity_margin).
-    """
+    """Orders retrieved chunks with policy authority, effective-date freshness, and supersession awareness."""
     if not chunks:
         return []
 
@@ -62,15 +90,94 @@ def order_chunks_by_authority_and_recency(
         digits = re.sub(r"[^\d]", "", str(d or ""))
         return int(digits) if digits else 0
 
-    # 1. Initial sort by exact relevance score descending
-    by_score = sorted(chunks, key=lambda c: c.score, reverse=True)
+    q_low = (query or "").lower()
+    asks_historical = bool(re.search(r"\b(2024|old|previous|prior|former|superseded|before\s+2026|historical)\b", q_low))
+    asks_comparison = bool(re.search(r"\b(compare|comparison|difference|changed|changes|versus|vs\.?|between\s+2024\s+and\s+2026)\b", q_low))
+    doc_meta = _get_documents_authority_meta()
+
+    # Identify superseded document families/prefixes when current rules are requested
+    superseded_tokens: List[str] = []
+    superseding_docs: set = set()
+    for c in chunks:
+        doc_id = str(getattr(c, "document_id", "") or "")
+        sup = str(getattr(c, "supersedes", None) or doc_meta.get(doc_id, {}).get("supersedes") or "").strip()
+        if sup:
+            superseding_docs.add(doc_id)
+            superseded_tokens.append(sup.lower())
+        m_sup_txt = re.search(r"supersedes\s*[:\-]?\s*(?:previous\s+)?([a-z0-9\-]+)", getattr(c, "text", "") or "", re.IGNORECASE)
+        if m_sup_txt:
+            superseding_docs.add(doc_id)
+            superseded_tokens.append(m_sup_txt.group(1).lower())
+
+    def _is_superseded_chunk(c: RetrievalResult) -> bool:
+        doc_id = str(getattr(c, "document_id", "") or "")
+        if doc_id in superseding_docs:
+            return False
+        txt_low = (getattr(c, "text", "") or "").lower()
+        doc_low = doc_id.lower()
+        for tok in superseded_tokens:
+            if tok and (tok in txt_low or tok in doc_low):
+                return True
+        # Also detect older version in same topic family (e.g. attendance_policy_2024 vs attendance_policy_2026)
+        c_date = date_num(getattr(c, "effective_date", "") or doc_meta.get(doc_id, {}).get("effective_date", ""))
+        for sd in superseding_docs:
+            sd_stem = re.sub(r"_\d{4}$", "", sd.lower())
+            c_stem = re.sub(r"_\d{4}$", "", doc_low)
+            sd_date = date_num(doc_meta.get(sd, {}).get("effective_date", "20260101"))
+            if sd_stem and (sd_stem == c_stem) and c_date and sd_date and c_date < sd_date:
+                return True
+        return False
+
+    # Adjust effective sorting scores for active vs superseded documents unless historical/comparison asked
+    q_words_doc = set(re.findall(r"[a-z]{4,}", q_low)) - {
+        "policy", "policies", "rule", "rules", "regulation", "regulations", "track",
+        "program", "minimum", "maximum", "required", "student", "students", "what",
+        "when", "which", "where", "how", "much", "many", "under", "institutional",
+    }
+    # Only activate supersession re-ranking when either the superseded/superseding topic
+    # matches query terms or an actual superseded pair co-occurs with strong relevance.
+    active_superseding = set()
+    active_sup_tokens = []
+    for sd in superseding_docs:
+        sd_toks = set(re.findall(r"[a-z]{4,}", sd.lower().replace("_", " "))) - {"policy", "policies", "rules", "regulations"}
+        top_sd = max((float(c.score) for c in chunks if str(getattr(c, "document_id", "") or "") == sd), default=0.0)
+        has_topic_overlap = bool(q_words_doc & sd_toks) or any(t in q_low for t in superseded_tokens if t)
+        if has_topic_overlap or top_sd >= 0.55:
+            active_superseding.add(sd)
+    if active_superseding:
+        active_sup_tokens = superseded_tokens
+
+    eff_scores: Dict[int, float] = {}
+    for idx, c in enumerate(chunks):
+        sc = float(c.score)
+        doc_id = str(getattr(c, "document_id", "") or "")
+        doc_name_toks = set(re.findall(r"[a-z]{4,}", doc_id.lower().replace("_", " "))) - {"policy", "policies", "rules"}
+        has_named_doc_match = bool(q_words_doc & doc_name_toks)
+        is_sup = _is_superseded_chunk(c) if active_sup_tokens else False
+        if has_named_doc_match and not (active_sup_tokens and is_sup and not asks_historical and not asks_comparison):
+            sc += 0.08
+        if active_sup_tokens and not asks_comparison:
+            if asks_historical:
+                if is_sup or "2024" in doc_id:
+                    sc += 0.12
+                elif doc_id in active_superseding:
+                    sc -= 0.08
+            else:
+                if doc_id in active_superseding:
+                    sc += 0.14
+                elif is_sup:
+                    sc -= 0.10
+        eff_scores[id(c)] = sc
+
+    # 1. Initial sort by authority-adjusted score descending
+    by_score = sorted(chunks, key=lambda c: eff_scores[id(c)], reverse=True)
 
     # 2. Group into near-equal score clusters
     clusters: List[List[RetrievalResult]] = []
     current_cluster: List[RetrievalResult] = [by_score[0]]
 
     for c in by_score[1:]:
-        if current_cluster[0].score - c.score <= score_similarity_margin:
+        if eff_scores[id(current_cluster[0])] - eff_scores[id(c)] <= score_similarity_margin:
             current_cluster.append(c)
         else:
             clusters.append(current_cluster)
@@ -78,14 +185,26 @@ def order_chunks_by_authority_and_recency(
     if current_cluster:
         clusters.append(current_cluster)
 
-    # 3. Within each cluster, sort by authority (1 < 2 < 3 < 4), then newer recency, then exact score
+    # 3. Within each cluster, prioritize supersession/authority only when policy revisions compete;
+    # otherwise preserve relevance order so unrelated dated circulars cannot displace higher-scoring docs.
     result: List[RetrievalResult] = []
     for cluster in clusters:
-        cluster.sort(key=lambda c: (
-            getattr(c, "authority_rank", 1) or 1,
-            -date_num(getattr(c, "effective_date", "")),
-            -c.score,
-        ))
+        cluster_has_supersession = bool(
+            superseded_tokens
+            and any((getattr(c, "document_id", "") or "") in superseding_docs or _is_superseded_chunk(c) for c in cluster)
+        )
+        if cluster_has_supersession:
+            cluster.sort(key=lambda c: (
+                getattr(c, "authority_rank", 1) or 1,
+                -date_num(getattr(c, "effective_date", "")),
+                -eff_scores[id(c)],
+            ))
+        else:
+            cluster.sort(key=lambda c: (
+                getattr(c, "authority_rank", 1) or 1,
+                -eff_scores[id(c)],
+                -date_num(getattr(c, "effective_date", "")),
+            ))
         result.extend(cluster)
     return result
 
@@ -218,7 +337,7 @@ def hybrid_search(
     # Authority and recency re-ranking (Step F3):
     # Authority order: policy (1) > FAQ (2) > course_material (3) > logged_query (4).
     # Recency: higher effective date breaks ties within comparable relevance scores.
-    fused_candidates = order_chunks_by_authority_and_recency(fused_candidates)
+    fused_candidates = order_chunks_by_authority_and_recency(fused_candidates, query=query)
 
     # Cross-document distractor pruning: if top chunk has high confidence (score >= 0.65),
     # suppress chunks from different documents whose scores are significantly lower (< 0.75 * top_score).

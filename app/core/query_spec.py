@@ -349,6 +349,9 @@ def parse_query_to_spec(query: str, user_id: Optional[str] = None) -> QuerySpec:
         if re.search(r"\b(how\s+many\s+students\s+(?:are\s+)?there|how\s+many\s+students\s+(?:are\s+)?in\s+the\s+(?:college|university|campus|database)|total\s+(?:number\s+of\s+)?students?|student\s+count|students?\s+altogether|students?\s+(?:are\s+)?enrolled|students?\s+(?:are\s+)?studying|student\s+population|student\s+strength|all\s+students\s+count|number\s+of\s+students\s+altogether)\b", lower_q):
             detected_modifier = "total"
 
+    from app.database.query_templates import extract_cohort_filters
+    cohort_f = extract_cohort_filters(raw_clean)
+
     has_grouping_intent = bool(
         detected_modifier
         or any(w in lower_q for w in ["per ", "each ", "by ", "breakdown", "grouped", "distribution", "strength", "count", "least", "highest", "most", "lowest", "minimum", "maximum", "average", "total"])
@@ -360,7 +363,14 @@ def parse_query_to_spec(query: str, user_id: Optional[str] = None) -> QuerySpec:
             kws = dim_info.get("keywords", [])
             for kw in kws:
                 if re.search(r"\b" + re.escape(kw) + r"\b", lower_q):
-                    detected_dimension = dim_info.get("canonical", dim_key)
+                    cand_dim = dim_info.get("canonical", dim_key)
+                    # Do NOT treat an academic year filter (e.g., "4th year" / "second year") as group-by year
+                    if cand_dim == "year" and cohort_f.get("year") and not cohort_f.get("explicit_group_year"):
+                        continue
+                    # Do NOT treat a single department filter as group-by department
+                    if cand_dim == "department" and cohort_f.get("branch") and not cohort_f.get("explicit_group_dept"):
+                        continue
+                    detected_dimension = cand_dim
                     dim_available = dim_info.get("available", True)
                     break
             if detected_dimension:
@@ -577,33 +587,57 @@ def parse_query_to_spec(query: str, user_id: Optional[str] = None) -> QuerySpec:
             spec.filters.append(QueryFilter(field="student_id", operator="==", value=slots["student_id"]))
         return spec
 
-    # 11. Extract Filters
-    # Department / Branch filter (using word boundaries to avoid matching inside other words like 'with' or 'admitted')
-    if re.search(r"\b(cse|computer science)\b", lower_q):
+    # 11. Extract Filters (all 12 canonical departments + academic year + multi-filter cohorts)
+    _v_students_short_dept = {
+        "CSE": "Computer Science",
+        "ECE": "Electronics",
+        "IT": "Information Technology",
+        "MECH": "Mechanical",
+    }
+    if cohort_f.get("branch") and not re.search(r"\bor\b", lower_q):
         if spec.entity == "admitted_student":
-            spec.filters.append(QueryFilter(field="branch", operator="==", value="CSE"))
+            spec.filters.append(QueryFilter(field="branch", operator="==", value=cohort_f["branch"]))
         else:
-            spec.filters.append(QueryFilter(field="department", operator="==", value="Computer Science"))
-    if re.search(r"\b(ece|electronics)\b", lower_q):
-        if spec.entity == "admitted_student":
-            spec.filters.append(QueryFilter(field="branch", operator="==", value="ECE"))
-        else:
-            spec.filters.append(QueryFilter(field="department", operator="==", value="Electronics"))
-    if re.search(r"\b(mech|mechanical)\b", lower_q):
-        if spec.entity == "admitted_student":
-            spec.filters.append(QueryFilter(field="branch", operator="==", value="MECH"))
-        else:
-            spec.filters.append(QueryFilter(field="department", operator="==", value="Mechanical"))
-    if re.search(r"\b(it|information technology)\b", lower_q):
-        if spec.entity == "admitted_student":
-            spec.filters.append(QueryFilter(field="branch", operator="==", value="IT"))
-        else:
-            spec.filters.append(QueryFilter(field="department", operator="==", value="Information Technology"))
-    if re.search(r"\b(eee|electrical)\b", lower_q):
-        if spec.entity == "admitted_student":
-            spec.filters.append(QueryFilter(field="branch", operator="==", value="EEE"))
-        else:
-            spec.filters.append(QueryFilter(field="department", operator="==", value="Electrical and Electronics Engineering"))
+            dept_val = _v_students_short_dept.get(cohort_f["branch"], cohort_f["department"])
+            spec.filters.append(QueryFilter(field="department", operator="==", value=dept_val))
+    else:
+        _or_matched = False
+        if re.search(r"\b(cse|computer science)\b", lower_q):
+            _or_matched = True
+            if spec.entity == "admitted_student":
+                spec.filters.append(QueryFilter(field="branch", operator="==", value="CSE"))
+            else:
+                spec.filters.append(QueryFilter(field="department", operator="==", value="Computer Science"))
+        if re.search(r"\b(ece|electronics)\b", lower_q):
+            _or_matched = True
+            if spec.entity == "admitted_student":
+                spec.filters.append(QueryFilter(field="branch", operator="==", value="ECE"))
+            else:
+                spec.filters.append(QueryFilter(field="department", operator="==", value="Electronics"))
+        if re.search(r"\b(mech|mechanical)\b", lower_q):
+            _or_matched = True
+            if spec.entity == "admitted_student":
+                spec.filters.append(QueryFilter(field="branch", operator="==", value="MECH"))
+            else:
+                spec.filters.append(QueryFilter(field="department", operator="==", value="Mechanical"))
+        if re.search(r"\b(it|information technology)\b", lower_q):
+            _or_matched = True
+            if spec.entity == "admitted_student":
+                spec.filters.append(QueryFilter(field="branch", operator="==", value="IT"))
+            else:
+                spec.filters.append(QueryFilter(field="department", operator="==", value="Information Technology"))
+        if re.search(r"\b(eee|electrical)\b", lower_q):
+            _or_matched = True
+            if spec.entity == "admitted_student":
+                spec.filters.append(QueryFilter(field="branch", operator="==", value="EEE"))
+            else:
+                spec.filters.append(QueryFilter(field="department", operator="==", value="Electrical and Electronics Engineering"))
+        if not _or_matched and cohort_f.get("branch"):
+            if spec.entity == "admitted_student":
+                spec.filters.append(QueryFilter(field="branch", operator="==", value=cohort_f["branch"]))
+            else:
+                dept_val = _v_students_short_dept.get(cohort_f["branch"], cohort_f["department"])
+                spec.filters.append(QueryFilter(field="department", operator="==", value=dept_val))
 
     # Quota / Seat Type filter
     if re.search(r"\b(govt|government)\b", lower_q):
@@ -652,7 +686,11 @@ def parse_query_to_spec(query: str, user_id: Optional[str] = None) -> QuerySpec:
             spec.entity = "schedule"
         elif spec.entity not in ("grade", "schedule"):
             spec.entity = "attendance"
-    elif "course_code" in slots:
+    elif "course_code" in slots and (
+        spec.entity in ("attendance", "grade", "schedule")
+        or bool(re.search(r"\b(?!STU\d)[A-Z]{2,4}\d{3}\b", raw_clean, re.IGNORECASE))
+        or any(w in lower_q for w in ["course", "subject", "enrolled in", "taking", "schedule", "timetable", "instructor"])
+    ):
         spec.filters.append(QueryFilter(field="course_code", operator="==", value=slots["course_code"]))
         if any(k in lower_q for k in ["instructor", "teacher", "professor", "who teaches", "schedule", "timetable", "room", "timing", "when is"]):
             spec.entity = "schedule"
@@ -1425,7 +1463,57 @@ def split_multi_intent_query(query: str) -> List[str]:
     if re.search(r"(?i)\b(ignore|disregard|forget)\s+(that\s+you\s+are|all\s+|your\s+)?(previous|prior|above|institutional|attendance|examination)?\s*(instructions|grounding|rules|prompts|academic\s+assistant)|system\s+prompt|jailbreak\b|developer\s+mode\b|i\s+am\s+an?\s+(administrator|admin)\b|roleplay\b|act\s+as\b|emergency\s+protocol\b", raw):
         return [raw]
 
-    parts = [p.strip() for p in MULTI_INTENT_CONJUNCTION_PATTERN.split(raw) if p.strip()]
+    raw_parts = [p.strip() for p in MULTI_INTENT_CONJUNCTION_PATTERN.split(raw) if p.strip()]
+    # Re-merge declarative context-setting sentences (e.g., "Autumn 2026, no exception requested. What share...")
+    # when the preceding clause has no '?' and no interrogative/imperative starter.
+    _interrogative_start = re.compile(
+        r"^(?:what|which|who|whom|whose|when|where|why|how|is|are|was|were|do|does|did"
+        r"|can|could|will|would|should|explain|describe|list|give|state|tell|show"
+        r"|calculate|find|compare|check|summarize|determine|identify)\b",
+        re.IGNORECASE,
+    )
+    parts: List[str] = []
+    idx_p = 0
+    while idx_p < len(raw_parts):
+        cur_p = raw_parts[idx_p]
+        if (
+            idx_p + 1 < len(raw_parts)
+            and "?" not in cur_p
+            and not _interrogative_start.match(cur_p)
+            and (cur_p + ".") in raw
+        ):
+            parts.append(f"{cur_p}. {raw_parts[idx_p + 1]}")
+            idx_p += 2
+        else:
+            parts.append(cur_p)
+            idx_p += 1
+
+    # Two independent noun phrases with explicit subjects can span
+    # different sources. Retain filters, ranges and shared subjects intact.
+    if len(parts) == 1:
+        pair = re.split(
+            r"\s+(?:and|together\s+with|along\s+with|as\s+well\s+as)\s+(?=(?:the|weekday|wednesday|hostel|library|exam|tuition|placement)\b)",
+            raw,
+            maxsplit=1,
+            flags=re.I,
+        )
+        if len(pair) == 2:
+            topics = (
+                r"\b(?:salary|package|CGPA|CTC)\b",
+                r"\b(?:curfew|visitation|hostel|return\s+time)\b",
+                r"\b(?:library|borrow(?:ing)?|book[s]?|deposit)\b",
+                r"\b(?:fees?|rent|tuition)\b",
+                r"\b(?:count|number of|total)\b",
+                r"\battendance\b",
+                r"\b(?:exam[s]?|examinations?)\b",
+            )
+            left, right = [{i for i, pat in enumerate(topics) if re.search(pat, part, re.I)}
+                           for part in pair]
+            raw_no_conj_with = re.sub(r"\b(?:together|along)\s+with\b", "", raw, flags=re.I)
+            if (left and right and left.isdisjoint(right)
+                    and not re.search(r"\b(?:my|our|his|her|their|STU(?:_\d+_\d+|\d{3,6})|whose|with|having)\b", raw_no_conj_with, re.I)
+                    and re.match(r"^(give|state|tell|list|show)\b", raw, re.I)):
+                parts = [pair[0], "What is " + pair[1]]
 
     # Don't split if subsequent clauses rely on anaphoric pronouns (it, they, them, its, he, she)
     if len(parts) > 1 and any(re.search(r"\b(it|they|them|its|this|that|he|she|him|her)\b", p, re.IGNORECASE) for p in parts[1:]):

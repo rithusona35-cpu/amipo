@@ -57,9 +57,11 @@ def extract_from_csv(csv_path: Path | str) -> List[LoadedDocument]:
     if not cleaned_text:
         return []
 
+    import hashlib
+    path_fp = hashlib.sha256(str(path.resolve().as_posix()).encode("utf-8")).hexdigest()[:6]
     return [
         LoadedDocument(
-            document_id=path.stem,
+            document_id=f"{path.stem}_csv_{path_fp}",
             source_file=path.name,
             document_type="csv",
             page=1,

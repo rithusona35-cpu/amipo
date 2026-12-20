@@ -59,47 +59,39 @@ def require_admin_role(
     x_service_token: Optional[str] = Header(None, alias="X-Service-Token"),
     x_auth_token: Optional[str] = Header(None, alias="X-Auth-Token"),
 ) -> UserContext:
-    """Dependency ensuring admin endpoints are enabled, authenticated via token, and verified as admin."""
+    """Dependency ensuring admin endpoints are enabled, authenticated via verified admin user session, and authorized."""
     if not settings.enable_admin:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Admin endpoints are disabled by default (ENABLE_ADMIN=false). Set ENABLE_ADMIN=true to enable.",
         )
 
-    token = None
-    if authorization and authorization.lower().startswith("bearer "):
-        token = authorization[7:].strip()
-    elif authorization:
-        token = authorization.strip()
-    elif x_service_token and x_service_token.strip():
-        token = x_service_token.strip()
-    elif x_auth_token and x_auth_token.strip():
-        token = x_auth_token.strip()
+    from app.core.auth import extract_bearer_token, verify_offline_token
 
+    # Require an explicit end-user bearer/auth token; NEVER accept X-Service-Token alone as admin identity.
+    token = extract_bearer_token(
+        authorization=authorization,
+        x_auth_token=x_auth_token,
+        x_service_token=None,
+    )
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Unauthorized: Admin endpoints require an administrative authentication token via Authorization: Bearer <token> or X-Service-Token header.",
+            detail="Unauthorized: Admin endpoints require a verified administrator session token via Authorization: Bearer <token>.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
     expected_svc = settings.service_token
-    effective_id = x_user_id or user_id
-
-    # 1. If verified via configured SERVICE_TOKEN (constant-time comparison)
-    if expected_svc and secrets.compare_digest(token, expected_svc):
-        target_uid = effective_id.strip() if (effective_id and effective_id.strip()) else "admin_user"
-        user_ctx = get_user_context(target_uid)
-        if user_ctx.role != "admin":
-            logger.warning("Access denied to /api/v1/admin: User '%s' has role '%s' (admin required)", target_uid, user_ctx.role)
+    if expected_svc and not (x_auth_token and x_auth_token.strip()):
+        if secrets.compare_digest(token.encode("utf-8"), expected_svc.encode("utf-8")):
+            logger.warning("Rejected /api/v1/admin access attempt using SERVICE_TOKEN without user authentication")
             raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Forbidden: Admin role required. User has role '{user_ctx.role}' in institutional records.",
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Unauthorized: Service token alone does not grant administrator privileges; authenticate as an admin user.",
+                headers={"WWW-Authenticate": "Bearer"},
             )
-        return user_ctx
 
-    # 2. If verified via cryptographic token or demo token
-    from app.core.auth import verify_offline_token
+    effective_id = x_user_id or user_id
     verified_ctx = verify_offline_token(token)
     if verified_ctx:
         if verified_ctx.role != "admin":
@@ -118,7 +110,7 @@ def require_admin_role(
 
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Unauthorized: Invalid administrative credentials or token.",
+        detail="Unauthorized: Invalid, expired, or revoked administrator credentials.",
         headers={"WWW-Authenticate": "Bearer"},
     )
 

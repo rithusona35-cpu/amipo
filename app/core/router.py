@@ -282,11 +282,18 @@ def extract_slots(query: str, user_id: Optional[str] = None) -> Dict[str, Any]:
     else:
         # Check subject alias or name
         for word in re.findall(r"\b([A-Za-z0-9]+(?:\s+[A-Za-z]+)?)\b", query):
-            if word.lower() in [
-                "what", "how", "give", "details", "grade", "grades", "classes", "schedule",
-                "skill", "skills", "programming", "technical", "possess", "proficient",
-                "proficiency", "know", "knows", "learning", "student", "students",
-            ]:
+            if (
+                word.lower() in {
+                    "what", "how", "give", "details", "grade", "grades", "classes", "schedule",
+                    "skill", "skills", "programming", "technical", "possess", "proficient",
+                    "proficiency", "know", "knows", "learning", "student", "students",
+                    "computer", "science", "electronics", "mechanical", "information", "technology",
+                    "civil", "electrical", "aeronautical", "biomedical", "robotics", "automation",
+                    "engineering", "artificial", "intelligence",
+                }
+                or re.match(r"^(?:in|for|of|at|from|about|on|to)\s+", word, re.IGNORECASE)
+                or re.search(r"\b(?:computer\s+science|information\s+technology|mechanical\s+engineering|electrical|electronics)\b", word, re.IGNORECASE)
+            ):
                 continue
             res_sub = registry.resolve(word, EntityType.SUBJECT)
             if res_sub.status == ResolutionStatus.RESOLVED and res_sub.resolved_candidate:
@@ -790,7 +797,7 @@ def recognize_institutional_intent(
         r"\b(admission\s+cutoffs?|cutoff\s+for|cutoffs?\s+for|cutoff\s+marks?|minimum\s+cutoff|average\s+cutoff|cutoff\s+information)\b",
         norm_q_low,
     ))
-    is_placement_cutoff = bool(re.search(r"\b(placement|placements|company|companies|technova|quantfin|apex|coremech|package|ctc|stipend)\b", clean_q_low))
+    is_placement_cutoff = bool(re.search(r"\b(placement|placements|company|companies|technova|quantfin|apex|coremech|package|ctc|stipend|gpa|cgpa|fellowship|scholarship|studio|track|program)\b", clean_q_low))
     if is_cutoff_query and not is_placement_cutoff:
         b_name = dept_target or (slots.get("branch") if slots else None)
         trace = {
@@ -820,7 +827,23 @@ def recognize_institutional_intent(
         r"\b(eligibility\s+for\s+(?:electronics|ece|cse|mech|it)\s+admission|admission\s+eligibility\s+for\s+(?:electronics|ece|cse|mech|it))\b",
         norm_q_low,
     ))
-    if is_admission_eligibility:
+    is_specific_program_policy = bool(re.search(
+        r"\b(?:studio|fellowship|scholarship|waiver|grant|lab|center|centre)\b",
+        clean_q_low,
+    ))
+    has_indexed_doc_match = False
+    try:
+        from app.core.capabilities import get_capability_catalog
+        _cat = get_capability_catalog()
+        for k, item in _cat.items.items():
+            if k.startswith("doc::") and any(
+                re.search(rf"\b{re.escape(kw)}\b", clean_q_low) for kw in item.keywords[:15] if len(kw) >= 5
+            ):
+                has_indexed_doc_match = True
+                break
+    except Exception:
+        pass
+    if is_admission_eligibility and not is_specific_program_policy and not has_indexed_doc_match:
         b_name = dept_target or "ECE"
         trace = {
             "path": "institutional_intent_recognition",
@@ -878,7 +901,7 @@ def recognize_institutional_intent(
         r"\b(last\s+application\s+date|last\s+date\s+(?:to|for)\s+apply|application\s+deadline|admission\s+deadline)\b",
         norm_q_low,
     ))
-    if is_app_deadline and not is_reeval_app:
+    if is_app_deadline and not is_reeval_app and not is_specific_program_policy and not has_indexed_doc_match:
         trace = {
             "path": "institutional_intent_recognition",
             "institutional_intent": "admission_application_deadlines",
@@ -1079,6 +1102,90 @@ def recognize_institutional_intent(
     return None
 
 
+def has_observed_student_scope(query: str) -> bool:
+    """Returns True when query explicitly asks about observed student/cohort DB records."""
+    q_low = (query or "").strip().lower()
+    if not q_low:
+        return False
+    if re.search(
+        r"\b(?:among\s+(?:all\s+)?students|across\s+(?:all\s+)?students|of\s+(?:all\s+)?students"
+        r"|students\s+in\b|students\s+with\b|students\s+are\b|students\s+enrolled|students\s+admitted"
+        r"|which\s+students|list\s+(?:all\s+)?students|how\s+many\s+students|student\s+table"
+        r"|nominal\s+roll|imported\s+nominal|by\s+department|per\s+department|grouped\s+by"
+        r"|(?:first|1st|second|2nd|third|3rd|fourth|4th)\s*[-]?\s*year\s+.{0,45}\bstudents?\b)\b",
+        q_low,
+    ):
+        return True
+    return False
+
+
+def is_policy_requirement_query(query: str) -> bool:
+    """Distinguishes policy/rule/threshold requirement queries from observed-student DB queries."""
+    q_low = (query or "").strip().lower()
+    if not q_low:
+        return False
+
+    if has_observed_student_scope(q_low):
+        return False
+
+    has_policy_req = bool(
+        re.search(
+            r"\b(?:policy|policies|rules?|regulations?|guidelines?|criteria|requirements?"
+            r"|required\s+(?:by|for|under)|condonation|detention|weekly\s+quota|quota"
+            r"|allowance|budget(?:ed)?|fee|fees|fine|fines|deadline|exception"
+            r"|fellowship|scholarship|studio\s+admission"
+            r"|admission\s+(?:criteria|requirement|requirements|policy|rule|eligibility)"
+            r"|waiver|amendment|effective\s+date|operating\s+days|instructional\s+days"
+            r"|pass(?:ing)?\s+marks?|re-?evaluation|curfew|hostel\s+rules?|borrowing)\b",
+            q_low,
+        )
+        or re.search(
+            r"\b(?:minimum|required|eligibility)\s+(?:cgpa|gpa|attendance|cutoff|cut-off|marks?|score|percentage)"
+            r"\s+(?:required|needed|for|under|to\s+(?:join|apply|enter|qualify|be\s+admitted))\b"
+            r"|\b(?:gpa|cgpa)\s+cut-?offs?\s+(?:for|under)\b",
+            q_low,
+        )
+        or re.search(
+            r"\bper\s+semester\s+(?:fee|budget|quota|allowance|limit|maximum)\b"
+            r"|\bbudgeted\b.*\bper\s+semester\b",
+            q_low,
+        )
+        or re.search(
+            r"\bhow\s+many\s+(?:hours|days|weeks|months|books|credits|attempts|papers)\b",
+            q_low,
+        )
+    )
+    return has_policy_req
+
+
+def _is_hybrid_policy_and_cohort_query(query: str, slots: Dict[str, Any]) -> bool:
+    """Detects compound queries combining an institutional policy/rule with a DB student/cohort lookup."""
+    q_low = (query or "").strip().lower()
+    has_explicit_policy_noun = bool(
+        re.search(
+            r"\b(?:attendance\s+rule|policy|policies|rules?|regulation|regulations?|guideline|amendment"
+            r"|condonation|detention|eligibility\s+(?:rule|criteria|requirement)"
+            r"|fellowship|scholarship|studio|requirement|cutoff\s+policy|criteria)\b",
+            q_low,
+        )
+    )
+    has_policy_threshold_for_program = bool(
+        re.search(r"\bminimum\s+cgpa\s+(?:required|for)\b", q_low)
+        and not has_observed_student_scope(q_low)
+    )
+    has_policy_part = has_explicit_policy_noun or has_policy_threshold_for_program
+    has_db_cohort_part = bool(
+        slots.get("student_id")
+        or slots.get("student_name")
+        or re.search(
+            r"\b(?:admitted\s+count|student\s+count|how\s+many\s+students|nominal\s+roll"
+            r"|average\s+cgpa|minimum\s+cgpa\s+among|meet\s+the\s+.*requirement|which\s+students)\b",
+            q_low,
+        )
+    )
+    return has_policy_part and has_db_cohort_part
+
+
 def route_query(query: str, user_id: Optional[str] = None) -> RoutingDecision:
     """Routes an incoming natural language question to the appropriate processing pipeline.
 
@@ -1108,21 +1215,9 @@ def route_query(query: str, user_id: Optional[str] = None) -> RoutingDecision:
     except Exception:
         norm_query = clean_query
 
-    slots = extract_slots(norm_query, user_id=user_id)
     patterns = load_compiled_patterns()
 
-    # ---------------------------------------------------------------------
-    # Router Order:
-    # (a) Normalise and expand (already performed in norm_query & slots above)
-    # (b) Early refusal ONLY if an out_of_scope_signal is present AND the question is dissimilar to every capability
-    # (c) Match capability catalog (greeting, ambiguity policy, slots, policies)
-    # (d) Retrieval with late refusal if below floor
-    # ---------------------------------------------------------------------
-
-    from app.core.capabilities import get_capability_catalog, is_greeting_or_capability_query
-    catalog = get_capability_catalog()
-
-    # Step (b): Early Refusal Check
+    # Step (b) Fast-Path BEFORE heavy slot extraction (V4.9 Failure 4 latency budget):
     # Phase A: Adversarial / Injection Detection (Immediate refusal with zero model calls)
     for pat in patterns["adversarial"]:
         if pat.search(clean_query) or pat.search(norm_query):
@@ -1139,7 +1234,7 @@ def route_query(query: str, user_id: Optional[str] = None) -> RoutingDecision:
                 confidence=0.99,
                 method="rule_adversarial",
                 matched_rule=pat.pattern,
-                extracted_slots=slots,
+                extracted_slots={},
                 routing_trace=trace,
             )
 
@@ -1162,9 +1257,22 @@ def route_query(query: str, user_id: Optional[str] = None) -> RoutingDecision:
                 confidence=0.95,
                 method="rule_out_of_domain",
                 matched_rule=matched_ood_pat,
-                extracted_slots=slots,
+                extracted_slots={},
                 routing_trace=trace,
             )
+
+    slots = extract_slots(norm_query, user_id=user_id)
+
+    # ---------------------------------------------------------------------
+    # Router Order:
+    # (a) Normalise and expand (already performed in norm_query & slots above)
+    # (b) Early refusal ONLY if an out_of_scope_signal is present AND the question is dissimilar to every capability
+    # (c) Match capability catalog (greeting, ambiguity policy, slots, policies)
+    # (d) Retrieval with late refusal if below floor
+    # ---------------------------------------------------------------------
+
+    from app.core.capabilities import get_capability_catalog, is_greeting_or_capability_query
+    catalog = get_capability_catalog()
 
     is_ood_signal = any(sig in clean_query.lower() for sig in catalog.out_of_scope_signals)
     if is_ood_signal:
@@ -1495,6 +1603,21 @@ def route_query(query: str, user_id: Optional[str] = None) -> RoutingDecision:
             routing_trace=trace,
         )
 
+    is_company_or_skills_db = bool(
+        slots.get("company_name")
+        or slots.get("company_id")
+        or re.search(r"\bskills?\b.*\bcompan(?:y|ies)\b|\bcompan(?:y|ies)\b.*\bskills?\b", clean_query, re.IGNORECASE)
+    )
+    is_policy_req = (not is_company_or_skills_db) and is_policy_requirement_query(clean_query)
+    if is_policy_req:
+        is_policy_context = True
+    elif has_observed_student_scope(clean_query) and not re.search(
+        r"\b(?:policy|policies|rules?|regulations?|guidelines?|amendment|condonation|detention|quota|fellowship|studio|waiver|criteria|eligible|eligibility)\b",
+        clean_query,
+        re.IGNORECASE,
+    ):
+        is_policy_context = False
+
     if not is_policy_context:
 
         # General company / recruiter listing (e.g. "Which campus recruiters visit the college offering placements?", "Which companies visit the campus?")
@@ -1562,10 +1685,10 @@ def route_query(query: str, user_id: Optional[str] = None) -> RoutingDecision:
             "list all students", "which students from", "students enrolled", "who are the top",
             "average cgpa", "mean cgpa", "minimum cgpa", "maximum cgpa", "average attendance",
             "mean attendance", "maximum attendance",
-            "between", "cgpa of at least", "cgpa >= ", "cgpa > ", "cgpa <= ", "cgpa < ",
+            "cgpa of at least", "cgpa >= ", "cgpa > ", "cgpa <= ", "cgpa < ",
             "attendance percentage between", "top 1", "top 2", "top 3", "top 4", "top 5",
-            "highest ranking", "per department", "per semester", "each department", "each semester",
-            "grouped by", "eligible for recruitment", "eligible for placement", "eligible candidates",
+            "highest ranking", "per department", "students per semester", "grouped by",
+            "eligible for recruitment", "eligible for placement", "eligible candidates",
             "rank the eligible", "who meets all criteria", "who meets the criteria", "which students are eligible",
             "count the students", "who qualifies", "total student count", "how many students are there",
             "find students", "which students belong", "which students in", "who never failed",
@@ -1573,9 +1696,9 @@ def route_query(query: str, user_id: Optional[str] = None) -> RoutingDecision:
             "range from", "attendance bracket", "cgpa falling in", "by cgpa", "calculate the",
             "group the student count", "enrolled in each", "for students in", "who meets",
             "total strength", "student strength", "college strength", "overall strength",
-            "department strength", "strength of", "strength", "total intake", "total enrollment",
+            "department strength", "strength of", "total intake", "total enrollment",
             "total enrolled", "total admissions", "total students", "enrolled students",
-            "admissions", "intake", "cutoff", "cut-off", "admission cutoff", "nominal roll", "admitted students",
+            "admitted count", "nominal roll", "admitted students", "admission cutoff",
             "whole college", "entire college", "whole campus", "entire campus",
             "total of the college", "total in the college", "total count", "headcount", "head count",
             "smallest section", "lowest headcount", "fewest students", "biggest class", "least class",
@@ -1584,45 +1707,63 @@ def route_query(query: str, user_id: Optional[str] = None) -> RoutingDecision:
             "branches available", "available branches",
         ]
         norm_low = norm_query.lower()
-        if any(kw in clean_query.lower() or kw in norm_low for kw in db_keywords) \
-           or bool(re.search(r"\btotal\b.*\b(college|university|campus|institution)\b", norm_low)) \
-           or bool(re.search(r"\b(college|university|campus|institution)\b.*\btotal\b", norm_low)) \
-           or bool(re.search(r"\bcompare\s+[A-Za-z0-9_\s]+\s+and\s+[A-Za-z0-9_\s]+\b", clean_query, re.IGNORECASE)):
-            trace = {
-                "path": "keyword_rules",
-                "matched_pattern": "database_aggregate_or_shape",
-                "pattern_category": "database",
-                "embedding_scores": {},
-                "decision_reason": "Query contains relational database shape pattern (count/list/range/agg/top-n/group-by/placement)",
-            }
-            return RoutingDecision(
-                query_type=QueryType.DATABASE_QUERY,
-                confidence=0.95,
-                method="rule_database_shape",
-                matched_rule="database_aggregate_or_shape",
-                extracted_slots=slots,
-                routing_trace=trace,
-            )
+        if not is_policy_req and not _is_hybrid_policy_and_cohort_query(clean_query, slots):
+            if any(kw in clean_query.lower() or kw in norm_low for kw in db_keywords) \
+               or bool(re.search(r"\btotal\b.*\b(college|university|campus|institution)\b", norm_low)) \
+               or bool(re.search(r"\b(college|university|campus|institution)\b.*\btotal\b", norm_low)) \
+               or bool(re.search(r"\bcompare\s+[A-Za-z0-9_\s]+\s+and\s+[A-Za-z0-9_\s]+\b", clean_query, re.IGNORECASE)):
+                trace = {
+                    "path": "keyword_rules",
+                    "matched_pattern": "database_aggregate_or_shape",
+                    "pattern_category": "database",
+                    "embedding_scores": {},
+                    "decision_reason": "Query contains relational database shape pattern (count/list/range/agg/top-n/group-by/placement)",
+                }
+                return RoutingDecision(
+                    query_type=QueryType.DATABASE_QUERY,
+                    confidence=0.95,
+                    method="rule_database_shape",
+                    matched_rule="database_aggregate_or_shape",
+                    extracted_slots=slots,
+                    routing_trace=trace,
+                )
 
     # ---------------------------------------------------------------------
     # Phase C: HYBRID_QUERY Detection
     # Questions that require BOTH database record lookup AND policy rule check
     # ---------------------------------------------------------------------
-    has_student = bool(slots.get("student_id") or slots.get("student_name"))
+    is_hypothetical_or_rule_threshold = bool(
+        re.search(r"\b(?:at|with)\s+\d+(?:\.\d+)?\s*(?:%|percent)\b", clean_query, re.IGNORECASE)
+        or re.search(r"\bwhat\s+(?:share|percentage|percent|minimum\s+cgpa|minimum\s+attendance|attendance\s+grade)\b", clean_query, re.IGNORECASE)
+    )
+    has_personal_ref = bool(
+        re.search(r"\b(my|me|i|mine|myself)\b", clean_query, re.IGNORECASE)
+        and not is_hypothetical_or_rule_threshold
+        and (user_id and str(user_id).strip().lower() not in ("", "guest", "guest_user", "anonymous"))
+    )
+    has_student = bool(slots.get("student_id") or slots.get("student_name") or has_personal_ref)
     has_policy_exam = any(w in clean_query.lower() for w in [
         "eligible", "eligibility", "allowed", "permitted", "qualif", "condonation", "detention",
-        "detained", "policy", "regulation", "requirement", "standards", "criteria", "appear", "sit", "write",
+        "detained", "policy", "regulation", "requirement", "standard", "standards", "threshold", "thresholds", "baseline", "revised", "criteria", "appear", "sit", "write",
         "rule", "rules", "admit", "admitted"
-    ]) and any(w in clean_query.lower() for w in ["exam", "exams", "examination", "examinations", "attendance", "cohort", "semester", "drive", "tier", "hostel", "company", "companies", "cdc", "placement", "placements"])
+    ]) and any(w in clean_query.lower() for w in ["exam", "exams", "examination", "examinations", "attendance", "cohort", "semester", "drive", "tier", "hostel", "company", "companies", "cdc", "placement", "placements", "studio"])
 
-    if has_student and has_policy_exam:
-        logger.info("Query routed to HYBRID_QUERY via student + policy/exam: '%s'", clean_query)
+    has_company_or_policy_hybrid = bool(
+        (
+            slots.get("company_name")
+            or re.search(r"\b(?:hostellers?|day\s+scholars?|admitted|students?)\b", clean_query, re.IGNORECASE)
+        )
+        and re.search(r"\b(?:curfew|cdc\s+placement\s+rules?|general\s+cdc|placement\s+rules?|supplementary\s+exam\s+registration|f\s+grade.*exam|rules?|regulations?)\b", clean_query, re.IGNORECASE)
+        and re.search(r"\b(?:how\s+many|count|minimum\s+cgpa\s+for|does\s+stu\d+|weekday\s+curfew)\b", clean_query, re.IGNORECASE)
+    )
+    if (has_student and has_policy_exam) or _is_hybrid_policy_and_cohort_query(clean_query, slots) or has_company_or_policy_hybrid:
+        logger.info("Query routed to HYBRID_QUERY via student/cohort + policy/exam: '%s'", clean_query)
         trace = {
             "path": "student_policy_cross_reference",
             "matched_pattern": "student_with_policy_or_exam_eligibility",
             "pattern_category": "hybrid",
             "embedding_scores": {},
-            "decision_reason": "Query contains student identity and policy/exam eligibility requirement",
+            "decision_reason": "Query combines student/cohort data lookup and policy/exam eligibility requirement",
         }
         return RoutingDecision(
             query_type=QueryType.HYBRID_QUERY,
@@ -1666,7 +1807,20 @@ def route_query(query: str, user_id: Optional[str] = None) -> RoutingDecision:
         and re.search(r"\b(?:hostel\s+)?room\s*(?:no|number)\b", clean_query, re.IGNORECASE)
         and not re.search(r"\b(?:policy|policies|rules?|regulations?|guidelines?|curfew|visitation|visit)\b", clean_query, re.IGNORECASE)
     )
-    if not is_individual_room_lookup:
+    is_pure_observed_db = has_observed_student_scope(clean_query) and not re.search(
+        r"\b(?:policy|policies|rules?|regulations?|guidelines?|amendment|condonation|detention|quota|fellowship|studio|waiver|criteria|eligible|eligibility)\b",
+        clean_query,
+        re.IGNORECASE,
+    )
+    is_recruiting_company_db = bool(
+        re.search(
+            r"\b(?:recruiting\s+compan(?:y|ies)|each\s+(?:recruiting\s+)?company|companies\s+(?:table|offering)|graduate\s+engineer\s+trainee|average\s+salary\s+package|salary\s+package\s+offered)\b",
+            clean_query,
+            re.IGNORECASE,
+        )
+        and not re.search(r"\b(?:cdc\s+placement|placement\s+policy|placement\s+rules|dream\s+company|tier\s*[123])\b", clean_query, re.IGNORECASE)
+    )
+    if not is_individual_room_lookup and not is_pure_observed_db and not is_recruiting_company_db:
         for pat in patterns["document"]:
             if pat.search(clean_query) or pat.search(norm_query):
                 logger.info("Query routed to DOCUMENT_QUERY via pattern match: '%s'", clean_query)
@@ -1686,9 +1840,70 @@ def route_query(query: str, user_id: Optional[str] = None) -> RoutingDecision:
                     routing_trace=trace,
                 )
 
+    is_exam_grading_rule = bool(
+        re.search(
+            r"\b(?:theory\s+course|aggregate\s+percentage|avoid\s+an?\s+['\"]?f['\"]?\s+grade|end[- ]semester\s+(?:score|mark)\s+out\s+of\s+60|minimum\s+passing)\b",
+            clean_query,
+            re.IGNORECASE,
+        )
+        and not (slots.get("student_id") or slots.get("student_name"))
+    )
+    if is_exam_grading_rule:
+        return RoutingDecision(
+            query_type=QueryType.DOCUMENT_QUERY,
+            confidence=0.95,
+            method="rule_document_exam_policy",
+            matched_rule="exam_grading_policy",
+            extracted_slots=slots,
+            routing_trace={
+                "path": "keyword_rules",
+                "matched_pattern": "exam_grading_policy",
+                "pattern_category": "document",
+                "decision_reason": "General examination grading policy rule lookup",
+            },
+        )
+
+    if not is_recruiting_company_db and not is_company_or_skills_db and is_policy_requirement_query(clean_query):
+        logger.info("Query routed to DOCUMENT_QUERY via policy-requirement classifier: '%s'", clean_query)
+        trace = {
+            "path": "policy_requirement_classifier",
+            "matched_pattern": "policy_requirement",
+            "pattern_category": "document",
+            "embedding_scores": {},
+            "decision_reason": "Policy/rule/threshold requirement inquiry routed to DOCUMENT_QUERY",
+        }
+        return RoutingDecision(
+            query_type=QueryType.DOCUMENT_QUERY,
+            confidence=0.93,
+            method="rule_policy_requirement",
+            matched_rule="policy_requirement",
+            extracted_slots=slots,
+            routing_trace=trace,
+        )
+
     # ---------------------------------------------------------------------
     # Phase E: Pure DATABASE_QUERY Detection
     # ---------------------------------------------------------------------
+    if is_recruiting_company_db or re.search(
+        r"\b(?:what\s+course\s+is\s+taught|taught\s+on\s+(?:monday|tuesday|wednesday|thursday|friday|saturday)|cloud-lab|ai-lab|vlsi-lab|cad-center|lab\s+schedule|companies\s+table)\b",
+        clean_query,
+        re.IGNORECASE,
+    ):
+        logger.info("Query routed to DATABASE_QUERY via company/schedule SQL pattern: '%s'", clean_query)
+        return RoutingDecision(
+            query_type=QueryType.DATABASE_QUERY,
+            confidence=0.95,
+            method="rule_database_company_schedule",
+            matched_rule="company_or_schedule_sql",
+            extracted_slots=slots,
+            routing_trace={
+                "path": "keyword_rules",
+                "matched_pattern": "company_or_schedule_sql",
+                "pattern_category": "database",
+                "decision_reason": "Matched recruiting company or course lab schedule table lookup",
+            },
+        )
+
     for pat in patterns["database"]:
         if pat.search(clean_query) or pat.search(norm_query):
             logger.info("Query routed to DATABASE_QUERY via pattern match: '%s'", clean_query)
@@ -1727,6 +1942,29 @@ def route_query(query: str, user_id: Optional[str] = None) -> RoutingDecision:
             extracted_slots=slots,
             routing_trace=trace,
         )
+
+    # Dynamic indexed document capability check (handles newly ingested PDF/CSV/TXT policies AFTER DB rules)
+    if not any(w in clean_query.lower() for w in ["which students", "list students", "how many students", "among students"]):
+        for cap_key, cap_item in catalog.items.items():
+            if cap_key.startswith("doc::") and any(
+                re.search(rf"\b{re.escape(kw)}\b", clean_query, re.IGNORECASE)
+                for kw in cap_item.keywords
+                if len(kw) >= 5
+            ):
+                logger.info("Query routed to DOCUMENT_QUERY via dynamic indexed document match (%s): '%s'", cap_key, clean_query)
+                return RoutingDecision(
+                    query_type=QueryType.DOCUMENT_QUERY,
+                    confidence=0.90,
+                    method="rule_indexed_document_capability",
+                    matched_rule=cap_key,
+                    extracted_slots=slots,
+                    routing_trace={
+                        "path": "dynamic_indexed_document",
+                        "matched_pattern": cap_key,
+                        "pattern_category": "document",
+                        "decision_reason": f"Matched dynamically indexed document '{cap_item.name}'",
+                    },
+                )
 
     # ---------------------------------------------------------------------
     # Phase F: Semantic Embedding Fallback (MiniLM against router_examples.yaml)

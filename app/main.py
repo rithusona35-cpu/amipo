@@ -176,12 +176,17 @@ class ServiceTokenMiddleware(BaseHTTPMiddleware):
         if not is_service_valid:
             if svc_tok:
                 # An explicit X-Service-Token was provided and did not match SERVICE_TOKEN
-                bearer_valid = False
-            else:
-                bearer_valid = bool(
-                    bearer_token
-                    and secrets.compare_digest(bearer_token.encode("utf-8"), token.encode("utf-8"))
+                req_id = getattr(request.state, "request_id", "unknown")
+                logger.warning("[%s] Unauthorized service request: invalid X-Service-Token", req_id)
+                return JSONResponse(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    content={"detail": "Unauthorized: Invalid or missing service token."},
+                    headers={"X-Request-ID": req_id, "WWW-Authenticate": "Bearer"},
                 )
+            bearer_valid = bool(
+                bearer_token
+                and secrets.compare_digest(bearer_token.encode("utf-8"), token.encode("utf-8"))
+            )
             if not bearer_valid:
                 from app.core.auth import verify_offline_token
                 if bearer_token and verify_offline_token(bearer_token):
@@ -283,19 +288,25 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         set_component_status("database", "ok")
         logger.info("Database connection verified and warmed (%.1fms).", t_db)
 
-        # 5. Warm Ollama LLM model with keep_alive
+        # 5. Warm Ollama LLM model asynchronously so HTTP socket binds rapidly without blocking /api/v1/health
         t_llm_0 = time.perf_counter()
         ollama_client = get_ollama_client()
         if ollama_client.is_available():
-            try:
-                ollama_client.generate(prompt="ping", options={"num_predict": 1})
-                set_component_status("ollama", f"ok ({ollama_client.model})")
-                from app.api.ask import set_time_to_first_answer
-                set_time_to_first_answer(round(time.perf_counter() - t_startup_0, 2))
-                logger.info("Ollama model '%s' loaded and resident (keep_alive: 30m).", ollama_client.model)
-            except Exception as e:
-                set_component_status("ollama", f"warmup_error: {e}")
-                logger.warning("Ollama warm-up query failed (non-fatal): %s", e)
+            set_component_status("ollama", f"warming ({ollama_client.model})")
+            import threading
+
+            def _bg_ollama_warmup() -> None:
+                try:
+                    ollama_client.generate(prompt="ping", options={"num_predict": 1})
+                    set_component_status("ollama", f"ok ({ollama_client.model})")
+                    from app.api.ask import set_time_to_first_answer
+                    set_time_to_first_answer(round(time.perf_counter() - t_startup_0, 2))
+                    logger.info("Ollama model '%s' loaded and resident (keep_alive: 30m).", ollama_client.model)
+                except Exception as e:
+                    set_component_status("ollama", f"warmup_error: {e}")
+                    logger.warning("Ollama warm-up query failed (non-fatal): %s", e)
+
+            threading.Thread(target=_bg_ollama_warmup, name="ollama-warmup", daemon=True).start()
         else:
             set_component_status("ollama", "unreachable")
             logger.warning("Ollama daemon is not reachable during startup warm-up.")

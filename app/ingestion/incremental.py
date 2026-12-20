@@ -53,9 +53,17 @@ def compute_file_sha256(file_path: Path | str) -> str:
     return hasher.hexdigest()
 
 
+def _resolve_manifest_path(manifest_path: Optional[Path] = None) -> Path:
+    return manifest_path or settings.ingestion_manifest_path
+
+
+def _resolve_chunks_path(cache_path: Optional[Path] = None) -> Path:
+    return cache_path or settings.chunks_json_path
+
+
 def load_manifest(manifest_path: Optional[Path] = None) -> Dict[str, Any]:
     """Loads the ingestion manifest from disk, returning an empty template if missing."""
-    target = manifest_path or DEFAULT_MANIFEST_PATH
+    target = _resolve_manifest_path(manifest_path)
     if target.exists():
         try:
             with open(target, "r", encoding="utf-8") as f:
@@ -73,7 +81,7 @@ def load_manifest(manifest_path: Optional[Path] = None) -> Dict[str, Any]:
 
 def save_manifest(manifest: Dict[str, Any], manifest_path: Optional[Path] = None) -> None:
     """Persists ingestion manifest to disk atomically as formatted JSON."""
-    target = manifest_path or DEFAULT_MANIFEST_PATH
+    target = _resolve_manifest_path(manifest_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     temp_target = target.with_suffix(f".tmp.{os.getpid()}")
     with open(temp_target, "w", encoding="utf-8") as f:
@@ -84,7 +92,7 @@ def save_manifest(manifest: Dict[str, Any], manifest_path: Optional[Path] = None
 
 def load_cached_chunks(cache_path: Optional[Path] = None) -> List[ChunkRecord]:
     """Loads cached chunk records from JSON."""
-    target = cache_path or DEFAULT_CHUNKS_PATH
+    target = _resolve_chunks_path(cache_path)
     if not target.exists():
         return []
     try:
@@ -98,7 +106,7 @@ def load_cached_chunks(cache_path: Optional[Path] = None) -> List[ChunkRecord]:
 
 def save_cached_chunks(chunks: List[ChunkRecord], cache_path: Optional[Path] = None) -> None:
     """Saves chunk records to disk atomically for fast BM25 loading."""
-    target = cache_path or DEFAULT_CHUNKS_PATH
+    target = _resolve_chunks_path(cache_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     serialized = [c.to_dict() for c in chunks]
     temp_target = target.with_suffix(f".tmp.{os.getpid()}")
@@ -144,8 +152,8 @@ def _safe_staged_rebuild(
     start_time = time.time()
     docs_dir = Path(documents_dir) if documents_dir else settings.documents_dir
     target_chroma_dir = Path(persist_dir) if persist_dir else settings.vectorstore_path
-    target_manifest_path = manifest_path or DEFAULT_MANIFEST_PATH
-    target_chunks_path = chunks_path or DEFAULT_CHUNKS_PATH
+    target_manifest_path = _resolve_manifest_path(manifest_path)
+    target_chunks_path = _resolve_chunks_path(chunks_path)
 
     logger.info("Initiating safe staged vector-store rebuild for: %s", target_chroma_dir)
     stage_dir = Path(tempfile.mkdtemp(prefix="amipo_vstore_stage_"))
@@ -309,8 +317,8 @@ def _run_incremental_internal(
     start_time = time.time()
     docs_dir = Path(documents_dir) if documents_dir else settings.documents_dir
     chroma_dir = Path(persist_dir) if persist_dir else settings.vectorstore_path
-    m_path = manifest_path or DEFAULT_MANIFEST_PATH
-    c_path = chunks_path or DEFAULT_CHUNKS_PATH
+    m_path = _resolve_manifest_path(manifest_path)
+    c_path = _resolve_chunks_path(chunks_path)
 
     logger.info("Starting incremental ingestion [force_rebuild=%s] on %s", force_rebuild, docs_dir)
 
@@ -463,10 +471,10 @@ def _run_incremental_internal(
         from app.core.orchestrator import reset_cached_bm25_index, get_cached_bm25_index
         from app.core.cache import invalidate_all_caches
         from app.retrieval.window_expansion import reset_chunk_index_map
+        invalidate_all_caches()
         reset_chunk_index_map()
         reset_cached_bm25_index()
         get_cached_bm25_index()  # Warm up the new index
-        invalidate_all_caches()
         logger.info("BM25 in-memory index refreshed with %d active chunks and all caches cleared", len(all_active_chunks))
         from app.core.entities import get_entity_registry
         get_entity_registry(force_reload=True)
@@ -514,7 +522,7 @@ def get_ingestion_status(
 ) -> Dict[str, Any]:
     """Retrieves current ingestion status, manifest breakdown, and live counts."""
     chroma_dir = Path(persist_dir) if persist_dir else settings.vectorstore_path
-    m_path = manifest_path or DEFAULT_MANIFEST_PATH
+    m_path = _resolve_manifest_path(manifest_path)
     manifest = load_manifest(m_path)
 
     collection = get_or_create_collection(collection_name=collection_name, persist_dir=chroma_dir)

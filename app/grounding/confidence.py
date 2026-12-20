@@ -60,9 +60,10 @@ KNOWN_COURSES = {
 }
 
 
-def check_entity_catalog_grounding(question: str) -> float:
-    """Verifies whether queried named entities exist in live institutional catalogs (DB + fallback)."""
+def check_entity_catalog_grounding(question: str, evidence_text: str = "") -> float:
+    """Verifies whether queried named entities exist in live institutional catalogs or validated evidence."""
     q_lower = question.lower()
+    ev_lower = (evidence_text or "").lower()
     known_students = set(KNOWN_STUDENTS)
     known_courses = set(KNOWN_COURSES)
     try:
@@ -87,13 +88,13 @@ def check_entity_catalog_grounding(question: str) -> float:
         if cc.upper() not in known_courses:
             return 0.0
 
-    # Check for known fake companies planted in adversarial probes
+    # Check for known fake companies planted in adversarial probes (only penalize if absent from validated evidence)
     fake_companies = [
         "stellardynamics", "nexuscorp", "nebulasoft", "innotech",
         "futuretech", "zenith", "omnicorp", "acme", "cyberdyne",
     ]
     for fc in fake_companies:
-        if fc in q_lower:
+        if fc in q_lower and fc not in ev_lower:
             return 0.0
 
     return 1.0
@@ -131,6 +132,7 @@ def compute_confidence_score(
     is_assumed_interpretation: bool = False,
     is_partial_support: bool = False,
     is_refusal: bool = False,
+    evidence_text: str = "",
 ) -> float:
     """Computes an explainable heuristic confidence score in [0.0, 1.0]."""
     # Ungrounded answers or explicit refusals receive zero confidence immediately
@@ -142,7 +144,7 @@ def compute_confidence_score(
         return 0.0
 
     if question and entity_grounding == 1.0:
-        entity_grounding = check_entity_catalog_grounding(question)
+        entity_grounding = check_entity_catalog_grounding(question, evidence_text=evidence_text)
 
     weights = settings.confidence_weights
     w_sim = float(weights.get("retrieval_similarity", 0.20))

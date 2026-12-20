@@ -58,7 +58,11 @@ async def ask_question(request: AskRequest, raw_request: Request, response: Resp
         shedding load with HTTP 503 Busy rather than exhausting system RAM or crashing.
     """
     request_id = getattr(raw_request.state, "request_id", None) or raw_request.headers.get("X-Request-ID")
-    session_id = raw_request.headers.get("X-Session-Id") or raw_request.headers.get("x-session-id")
+    session_id = (
+        raw_request.headers.get("X-Session-Id")
+        or raw_request.headers.get("x-session-id")
+        or getattr(request, "session_id", None)
+    )
     disable_fallback_header = raw_request.headers.get("X-Disable-Fallback") or raw_request.headers.get("x-disable-fallback")
     enable_nl_to_sql = False if disable_fallback_header in ("1", "true", "yes") else None
 
@@ -90,7 +94,14 @@ async def ask_question(request: AskRequest, raw_request: Request, response: Resp
 
     try:
         if not acquired:
-            acquired = await asyncio.to_thread(semaphore.acquire, timeout=settings.concurrency_timeout_seconds)
+            # Never leave a blocking acquire running after its waiter is cancelled.
+            deadline = time.monotonic() + settings.concurrency_timeout_seconds
+            while not acquired:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                await asyncio.sleep(min(0.01, remaining))
+                acquired = semaphore.acquire(blocking=False)
             if not acquired:
                 logger.warning(
                     "[%s] Concurrency limit exceeded (%d active workers); shedding load with 503 busy",
@@ -103,18 +114,24 @@ async def ask_question(request: AskRequest, raw_request: Request, response: Resp
                     headers={"Retry-After": "5", "X-Request-ID": request_id or ""},
                 )
 
-        # Offload synchronous orchestrator pipeline to threadpool with per-request timeout guard
-        result: AskResponse = await asyncio.wait_for(
-            asyncio.to_thread(
-                answer_question,
-                request,
-                request_id=request_id,
-                session_id=session_id,
-                enable_nl_to_sql=enable_nl_to_sql,
-                user_context=user_context,
-            ),
-            timeout=float(req_timeout),
+        # Cancelling an await cannot stop a running thread. Keep its permit
+        # until the actual pipeline returns, even after disconnect or HTTP 504.
+        def run_protected():
+            try:
+                return answer_question(
+                    request, request_id=request_id, session_id=session_id,
+                    enable_nl_to_sql=enable_nl_to_sql, user_context=user_context,
+                )
+            finally:
+                semaphore.release()
+
+        import contextvars
+        worker = asyncio.get_running_loop().run_in_executor(
+            None, contextvars.copy_context().run, run_protected
         )
+        acquired = False  # ownership transferred to the submitted worker
+        worker.add_done_callback(lambda f: None if f.cancelled() else f.exception())
+        result: AskResponse = await asyncio.wait_for(asyncio.shield(worker), float(req_timeout))
 
         # Measure serialisation overhead
         t_ser_0 = time.perf_counter()
@@ -249,7 +266,7 @@ async def ask_question(request: AskRequest, raw_request: Request, response: Resp
             headers={"X-Request-ID": request_id or ""},
         )
     except asyncio.CancelledError:
-        logger.info("[%s] Client disconnected mid-request; pipeline cancelled cleanly.", request_id)
+        logger.info("[%s] Client disconnected mid-request; worker retains permit until completion.", request_id)
         raise
     finally:
         if acquired:

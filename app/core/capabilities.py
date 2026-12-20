@@ -12,6 +12,7 @@ Features:
 """
 
 from dataclasses import dataclass, field
+import json
 import logging
 import os
 from pathlib import Path
@@ -140,8 +141,95 @@ class CapabilityCatalog:
             for kw in item.keywords:
                 self.all_keywords.add(kw)
 
+        # 3b. Dynamically register keywords/topics from indexed documents (chunks.json)
+        self._load_dynamic_indexed_documents()
+
         # 4. Ambiguity policy definitions
         self._initialize_ambiguity_definitions()
+
+    def _load_dynamic_indexed_documents(self) -> None:
+        """Dynamically indexes titles and domain terms from settings.chunks_json_path into capability catalog."""
+        chunks_path = Path(settings.chunks_json_path)
+        if not chunks_path.exists():
+            return
+        try:
+            raw = json.loads(chunks_path.read_text(encoding="utf-8"))
+            if not isinstance(raw, list):
+                return
+        except Exception as exc:
+            logger.debug("Could not read dynamic chunks for capability catalog: %s", exc)
+            return
+
+        stopwords = {
+            "this", "that", "with", "from", "have", "will", "shall", "must", "under",
+            "into", "upon", "such", "their", "there", "these", "those", "which", "where",
+            "when", "while", "being", "been", "were", "only", "more", "most", "each",
+            "every", "other", "some", "also", "then", "than", "both", "through", "between",
+            "institutional", "policy", "document", "section", "page", "effective", "students",
+            "student", "regulation", "regulations", "rules", "rule", "guidelines",
+            "company", "companies", "admitted", "admission", "admissions", "department",
+            "departments", "branch", "branches", "semester", "semesters", "attendance",
+            "cgpa", "grade", "grades", "salary", "package", "packages", "eligible",
+            "eligibility", "hosteller", "hostellers", "hostel", "campus", "academic",
+            "college", "saturday", "course", "courses", "faculty", "library", "exam",
+            "exams", "examination", "aadhaar", "phone", "address", "name", "number",
+            "total", "count", "average", "minimum", "maximum", "records", "table",
+        }
+        core_static_stems = {
+            "academic_calendar_policy",
+            "attendance_policy",
+            "attendance_policy_2024",
+            "attendance_policy_2026",
+            "exam_policy",
+            "fee_structure_2026",
+            "hostel_faq",
+            "hostel_policy",
+            "placement_policy",
+            "policy_with_exceptions",
+            "query_log_advisory",
+            "split_clause_policy",
+        }
+        doc_terms: Dict[str, Set[str]] = {}
+        doc_titles: Dict[str, str] = {}
+        for chunk in raw:
+            if not isinstance(chunk, dict):
+                continue
+            doc_id = str(chunk.get("document_id") or "").strip()
+            src_name = str(chunk.get("filename") or chunk.get("source_file") or doc_id).strip()
+            if not doc_id and not src_name:
+                continue
+            stem_low = Path(src_name).stem.lower()
+            if stem_low in core_static_stems or doc_id.lower() in core_static_stems:
+                continue
+            key = doc_id or Path(src_name).stem
+            terms = doc_terms.setdefault(key, set())
+            for tok in re.findall(r"[a-zA-Z]{5,}", f"{key} {src_name} {chunk.get('text', '')[:300]}".lower()):
+                if tok not in stopwords:
+                    terms.add(tok)
+            if key not in doc_titles:
+                doc_titles[key] = chunk.get("document_title") or Path(src_name).stem.replace("_", " ").title()
+
+        for key, terms in doc_terms.items():
+            cap_key = f"doc::{key}"
+            if cap_key in self.items or key in self.items:
+                for kw in terms:
+                    self.all_keywords.add(kw)
+                continue
+            kw_list = sorted(terms)[:25]
+            item = CapabilityItem(
+                key=cap_key,
+                category="document_policy",
+                name=doc_titles.get(key, key),
+                description=f"Indexed institutional document '{doc_titles.get(key, key)}' covering: {', '.join(kw_list[:8])}",
+                keywords=kw_list,
+                supported_queries=[],
+                document_topics=kw_list[:8],
+                glossary_synonyms=kw_list,
+                is_active=True,
+            )
+            self.items[cap_key] = item
+            for kw in kw_list:
+                self.all_keywords.add(kw)
 
     def _inspect_database_views(self) -> Dict[str, Dict[str, Any]]:
         """Connects to institutional SQLite database to inspect active views and compute real measures."""
@@ -516,6 +604,12 @@ class CapabilityCatalog:
 _GLOBAL_CATALOG: Optional[CapabilityCatalog] = None
 
 
+def invalidate_capability_catalog() -> None:
+    """Resets the cached CapabilityCatalog singleton so newly ingested files register cleanly."""
+    global _GLOBAL_CATALOG
+    _GLOBAL_CATALOG = None
+
+
 def get_capability_catalog(reload: bool = False) -> CapabilityCatalog:
     """Loads and caches singleton CapabilityCatalog."""
     global _GLOBAL_CATALOG
@@ -739,6 +833,8 @@ def handle_broad_topic_inquiry(question: str) -> Optional[Tuple[str, List[Any], 
         "re-evaluation fee", "reevaluation fee", "ctc", "salary", "lpa", "package", "tier 1",
         "tier 2", "tier-1", "tier-2", "cgpa", "sgpa", "gpa", "room number", "timetable",
         "what time", "what date", "which room", "who is", "who are", "malpractice penalty",
+        "admission", "quota", "weekly quota", "fellowship", "scholarship", "studio",
+        "budget", "budgeted", "waiver", "minimum cgpa", "criteria", "required",
     ]
     if any(sig in q_lower for sig in specific_signals):
         return None

@@ -147,6 +147,26 @@ class AppConfig:
         return p if p.is_absolute() else PROJECT_ROOT / p
 
     @property
+    def chunks_json_path(self) -> Path:
+        import os
+        env_chunks = os.environ.get("CHUNKS_JSON_PATH")
+        if env_chunks:
+            p = Path(env_chunks)
+            return p if p.is_absolute() else PROJECT_ROOT / p
+        p = Path(self.raw.get("paths", {}).get("chunks_file", "data/processed/chunks.json"))
+        return p if p.is_absolute() else PROJECT_ROOT / p
+
+    @property
+    def ingestion_manifest_path(self) -> Path:
+        import os
+        env_man = os.environ.get("INGESTION_MANIFEST_PATH")
+        if env_man:
+            p = Path(env_man)
+            return p if p.is_absolute() else PROJECT_ROOT / p
+        p = Path(self.raw.get("paths", {}).get("manifest_file", "data/processed/ingestion_manifest.json"))
+        return p if p.is_absolute() else PROJECT_ROOT / p
+
+    @property
     def router_semantic_cutoff(self) -> float:
         return float(self.raw.get("router", {}).get("semantic_similarity_cutoff", 0.35))
 

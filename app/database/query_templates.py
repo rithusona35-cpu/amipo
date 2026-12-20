@@ -9,8 +9,9 @@ Guarantees:
 from collections import defaultdict
 from dataclasses import asdict, dataclass
 import logging
+import re
 import sqlite3
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from app.core.criteria_engine import CriteriaEngine, CriteriaRule, EvaluationOutcome
 from app.database.init_db import get_db_connection, get_readonly_db_connection
@@ -166,7 +167,7 @@ def check_template_access(
                 "count_distinct_departments", "list_distinct_departments", "count_distinct_courses", "list_distinct_courses",
                 "imported_nominal_department_counts", "imported_nominal_total_strength",
                 "imported_nominal_year_department_matrix", "imported_nominal_avg_cgpa_by_dept",
-                "imported_nominal_hosteller_day_scholar",
+                "imported_nominal_hosteller_day_scholar", "cohort_multi_filter",
             }:
                 return
             raise AccessDeniedError(
@@ -192,7 +193,7 @@ def check_template_access(
         "count_by_group", "min_group", "max_group", "avg_group", "count_total", "dimension_not_available",
         "imported_nominal_department_counts", "imported_nominal_total_strength",
         "imported_nominal_year_department_matrix", "imported_nominal_avg_cgpa_by_dept",
-        "imported_nominal_hosteller_day_scholar",
+        "imported_nominal_hosteller_day_scholar", "cohort_multi_filter",
     }:
         return
 
@@ -1152,20 +1153,33 @@ def query_student_by_id(
 # Auxiliary Template: course_schedule
 # =========================================================================
 def query_course_schedule(
-    course_code: str,
+    course_code: Optional[str] = None,
+    day_of_week: Optional[str] = None,
+    room: Optional[str] = None,
     conn: Optional[sqlite3.Connection] = None,
     user_context: Optional[UserContext] = None,
 ) -> QueryResult:
-    """Retrieves lecture schedule, instructor, and classroom for a course."""
+    """Retrieves lecture schedule, instructor, and classroom by course code, weekday, and/or room."""
     check_template_access("course_schedule", user_context)
-    clean_course = course_code.strip().upper()
     db = conn or get_readonly_db_connection()
     close_conn = conn is None
 
-    sql = """
+    clauses = ["1=1"]
+    params_list: List[Any] = []
+    if course_code and str(course_code).strip():
+        clauses.append("UPPER(course_code) = ?")
+        params_list.append(str(course_code).strip().upper())
+    if day_of_week and str(day_of_week).strip():
+        clauses.append("LOWER(day_of_week) = LOWER(?)")
+        params_list.append(str(day_of_week).strip())
+    if room and str(room).strip():
+        clauses.append("LOWER(room) LIKE LOWER(?)")
+        params_list.append(f"%{str(room).strip()}%")
+
+    sql = f"""
         SELECT course_code, course_name, day_of_week, time_slot, room, instructor
         FROM schedules
-        WHERE UPPER(course_code) = ?
+        WHERE {' AND '.join(clauses)}
         ORDER BY CASE day_of_week
             WHEN 'Monday' THEN 1
             WHEN 'Tuesday' THEN 2
@@ -1175,7 +1189,7 @@ def query_course_schedule(
             ELSE 6
         END;
     """
-    params = (clean_course,)
+    params = tuple(params_list)
 
     try:
         cur = db.execute(sql, params)
@@ -3046,6 +3060,450 @@ def query_imported_nominal_hosteller_day_scholar(
             db.close()
 
 
+# =========================================================================
+# Canonical Multi-Filter Cohort & Student Numerical Intelligence (V4.3)
+# =========================================================================
+CANONICAL_COHORT_DEPARTMENTS: List[Tuple[str, str, str]] = [
+    ("computer science (integrated m.tech)", "MTECH CSE", "Computer Science (Integrated M.Tech)"),
+    ("mtech computer science and engineering", "MTECH CSE", "Computer Science (Integrated M.Tech)"),
+    ("m.tech computer science and engineering", "MTECH CSE", "Computer Science (Integrated M.Tech)"),
+    ("mtech computer science", "MTECH CSE", "Computer Science (Integrated M.Tech)"),
+    ("m.tech computer science", "MTECH CSE", "Computer Science (Integrated M.Tech)"),
+    ("integrated m.tech", "MTECH CSE", "Computer Science (Integrated M.Tech)"),
+    ("integrated mtech", "MTECH CSE", "Computer Science (Integrated M.Tech)"),
+    ("m.tech cse", "MTECH CSE", "Computer Science (Integrated M.Tech)"),
+    ("mtech cse", "MTECH CSE", "Computer Science (Integrated M.Tech)"),
+    ("artificial intelligence and data science", "AI&DS", "Artificial Intelligence and Data Science"),
+    ("ai & ds", "AI&DS", "Artificial Intelligence and Data Science"),
+    ("ai&ds", "AI&DS", "Artificial Intelligence and Data Science"),
+    ("aids", "AI&DS", "Artificial Intelligence and Data Science"),
+    ("electronics and instrumentation engineering", "EIE", "Electronics and Instrumentation Engineering"),
+    ("electronics and instrumentation", "EIE", "Electronics and Instrumentation Engineering"),
+    ("eie", "EIE", "Electronics and Instrumentation Engineering"),
+    ("electrical and electronics engineering", "EEE", "Electrical and Electronics Engineering"),
+    ("electrical and electronics", "EEE", "Electrical and Electronics Engineering"),
+    ("eee", "EEE", "Electrical and Electronics Engineering"),
+    ("electronics and communication engineering", "ECE", "Electronics and Communication Engineering"),
+    ("electronics and communication", "ECE", "Electronics and Communication Engineering"),
+    ("ece", "ECE", "Electronics and Communication Engineering"),
+    ("electronics", "ECE", "Electronics and Communication Engineering"),
+    ("aeronautical engineering", "AERO", "Aeronautical Engineering"),
+    ("aeronautical", "AERO", "Aeronautical Engineering"),
+    ("aero", "AERO", "Aeronautical Engineering"),
+    ("biomedical engineering", "BME", "Biomedical Engineering"),
+    ("biomedical", "BME", "Biomedical Engineering"),
+    ("bme", "BME", "Biomedical Engineering"),
+    ("civil engineering", "CIVIL", "Civil Engineering"),
+    ("civil", "CIVIL", "Civil Engineering"),
+    ("robotics and automation", "R&A", "Robotics and Automation"),
+    ("r&a", "R&A", "Robotics and Automation"),
+    ("r & a", "R&A", "Robotics and Automation"),
+    ("robotics", "R&A", "Robotics and Automation"),
+    ("computer science and engineering", "CSE", "Computer Science and Engineering"),
+    ("computer science", "CSE", "Computer Science and Engineering"),
+    ("cse", "CSE", "Computer Science and Engineering"),
+    ("information technology", "IT", "Information Technology"),
+    ("infotech", "IT", "Information Technology"),
+    ("mechanical engineering", "MECH", "Mechanical Engineering"),
+    ("mechanical", "MECH", "Mechanical Engineering"),
+    ("mech", "MECH", "Mechanical Engineering"),
+]
+
+
+def extract_cohort_filters(question: str) -> Dict[str, Any]:
+    """Extracts academic year, department/branch, semester, section, quota, and metric filters."""
+    raw = str(question or "").strip()
+    low = raw.lower()
+
+    # 1. Grouping intent checks (so 'per year' is not mistaken for a year filter)
+    explicit_group_year = bool(re.search(r"\b(?:per\s+year|each\s+year|by\s+year|year-?by-?year|year-?wise|grouped\s+by\s+year|across\s+(?:all\s+)?years)\b", low))
+    explicit_group_dept = bool(re.search(r"\b(?:per\s+department|each\s+department|by\s+department|across\s+departments?|all\s+departments?|department-?wise|grouped\s+by\s+department|each\s+branch|per\s+branch|by\s+branch)\b", low))
+    explicit_group_sec = bool(re.search(r"\b(?:per\s+section|each\s+section|by\s+section|grouped\s+by\s+section)\b", low))
+
+    # 2. Academic year extraction (1st/2nd/3rd/4th/first/second/third/fourth year — supports single OR multi-year sets)
+    year_val: Optional[str] = None
+    year_vals: List[str] = []
+    if not explicit_group_year:
+        year_patterns = [
+            ("FIRST", r"\b(?:first|1st)(?:\s*[-]?\s*year|\s*,\s*(?:second|2nd|third|3rd|fourth|4th))|\byear\s*[-]?\s*(?:1|one)\b"),
+            ("SECOND", r"\b(?:second|2nd)(?:\s*[-]?\s*year|\s*,\s*(?:third|3rd|fourth|4th)|\s+and\s+(?:third|3rd|fourth|4th))|\byear\s*[-]?\s*(?:2|two)\b"),
+            ("THIRD", r"\b(?:third|3rd)(?:\s*[-]?\s*year|\s*,\s*(?:fourth|4th)|\s+and\s+(?:fourth|4th))|\byear\s*[-]?\s*(?:3|three)\b"),
+            ("FOURTH", r"\b(?:fourth|4th)\s*[-]?\s*year\b|\byear\s*[-]?\s*(?:4|four|iv)\b|\bfinal\s+year\b"),
+        ]
+        for y_code, y_pat in year_patterns:
+            if re.search(y_pat, low):
+                year_vals.append(y_code)
+        if len(year_vals) == 1:
+            year_val = year_vals[0]
+
+    # 3. Canonical department / branch extraction (longest match first; guard IT pronoun)
+    branch_code: Optional[str] = None
+    dept_name: Optional[str] = None
+    if not explicit_group_dept:
+        for alias, b_code, d_full in CANONICAL_COHORT_DEPARTMENTS:
+            if re.search(r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])", low):
+                branch_code = b_code
+                dept_name = d_full
+                break
+        if branch_code is None:
+            if re.search(r"\bIT\b", raw) or re.search(r"\b(?:in|for|of|from|branch|dept|department)\s+it\b", low):
+                branch_code = "IT"
+                dept_name = "Information Technology"
+
+    # 4. Semester, section, quota, residence, gender
+    sem_val: Optional[int] = None
+    m_sem = re.search(r"\b(?:semester|sem)\s*[-]?\s*(\d+)\b|\b(\d+)(?:st|nd|rd|th)?\s*semester\b", low)
+    if m_sem:
+        sem_val = int(m_sem.group(1) or m_sem.group(2))
+
+    sec_val: Optional[str] = None
+    if not explicit_group_sec:
+        m_sec = re.search(r"\bsection\s+([a-d])\b|\bsec\s+([a-d])\b", low)
+        if m_sec:
+            sec_val = (m_sec.group(1) or m_sec.group(2)).upper()
+
+    seat_val: Optional[str] = None
+    if re.search(r"\b(?:govt|government)\b", low):
+        seat_val = "GOVERNMENT"
+    elif re.search(r"\bmanagement\b", low):
+        seat_val = "MANAGEMENT"
+
+    res_val: Optional[str] = None
+    if re.search(r"\bhostellers?\b", low) and "day scholar" not in low:
+        res_val = "Hosteller"
+    elif re.search(r"\bday\s+scholars?\b", low) and "hosteller" not in low:
+        res_val = "Day Scholar"
+
+    # 5. Numerical thresholds (CGPA & attendance)
+    cgpa_thresh: Optional[float] = None
+    cgpa_op: str = ">="
+    m_c_range = re.search(
+        r"cgpa\s*(?:of\s+)?(?:is\s+)?(>=|<=|>|<|at\s+least|at\s+most|above|greater\s+than|more\s+than|below|less\s+than|under)?\s*(?:the\s+)?(\d+(?:\.\d+)?)(?:\s+or\s+(higher|above|greater|more|lower|below|less))?",
+        low,
+    )
+    if m_c_range and (m_c_range.group(1) or m_c_range.group(3) or any(w in low for w in ["cgpa of ", "cgpa >", "cgpa <", "cgpa ="])):
+        raw_op = (m_c_range.group(1) or m_c_range.group(3) or ">=").lower()
+        cgpa_thresh = float(m_c_range.group(2))
+        if any(w in raw_op for w in ("above", "greater", "more")) and not m_c_range.group(3):
+            cgpa_op = ">"
+        elif m_c_range.group(3) in ("higher", "above", "greater", "more"):
+            cgpa_op = ">="
+        elif m_c_range.group(3) in ("lower", "below", "less"):
+            cgpa_op = "<="
+        elif any(w in raw_op for w in ("below", "less", "under")) or raw_op == "<":
+            cgpa_op = "<"
+        elif "at most" in raw_op or raw_op == "<=":
+            cgpa_op = "<="
+        else:
+            cgpa_op = ">="
+
+    att_thresh: Optional[float] = None
+    att_op: str = ">="
+    att_pat = re.compile(
+        r"(?:attendance\s*(?:of\s+)?)?(>=|<=|>|<|at\s+least|at\s+most|above|below|less\s+than|under)?\s*(?:the\s+)?(\d+(?:\.\d+)?)\s*(?:%|percent)\s*(?:or\s+(higher|above|below|less|lower))?\s*(?:attendance)?",
+        re.IGNORECASE,
+    )
+    if "attendance" in low or "%" in low or "percent" in low:
+        att_matches = list(att_pat.finditer(low))
+        chosen_att = None
+        for am in att_matches:
+            if am.group(1) or am.group(3):
+                chosen_att = am
+        if chosen_att is None and att_matches:
+            chosen_att = att_matches[-1]
+        if chosen_att:
+            raw_op = (chosen_att.group(1) or chosen_att.group(3) or ">=").lower()
+            att_thresh = float(chosen_att.group(2))
+            if any(w in raw_op for w in ("above", "greater", "more")) and not chosen_att.group(3):
+                att_op = ">"
+            elif chosen_att.group(3) in ("higher", "above"):
+                att_op = ">="
+            elif chosen_att.group(3) in ("lower", "below", "less"):
+                att_op = "<="
+            elif any(w in raw_op for w in ("below", "less", "under")) or raw_op == "<":
+                att_op = "<"
+            elif "at most" in raw_op or raw_op == "<=":
+                att_op = "<="
+            else:
+                att_op = ">="
+
+    has_imported_kw = any(w in low for w in ["imported", "nominal roll", "2026-2027", "upper year", "upper-year", "senior cohort"])
+    has_admitted_kw = any(w in low for w in ["admitted", "admission", "cutoff", "cut-off", "seat_type", "seat type", "allotted", "fresher"])
+
+    return {
+        "year": year_val,
+        "years": year_vals,
+        "branch": branch_code,
+        "department": dept_name,
+        "semester": sem_val,
+        "section": sec_val,
+        "seat_type": seat_val,
+        "residence": res_val,
+        "cgpa_threshold": cgpa_thresh,
+        "cgpa_op": cgpa_op,
+        "att_threshold": att_thresh,
+        "att_op": att_op,
+        "has_imported_kw": has_imported_kw,
+        "has_admitted_kw": has_admitted_kw,
+        "explicit_group_year": explicit_group_year,
+        "explicit_group_dept": explicit_group_dept,
+        "explicit_group_sec": explicit_group_sec,
+    }
+
+
+def query_cohort_multi_filter(
+    question: str,
+    operation: str = "count",
+    metric: str = "cgpa",
+    group_by: Optional[str] = None,
+    table_override: Optional[str] = None,
+    filters_override: Optional[Dict[str, Any]] = None,
+    user_context: Optional[UserContext] = None,
+    conn: Optional[sqlite3.Connection] = None,
+) -> QueryResult:
+    """Executes deterministic, parameterized multi-filter numerical SQL over institutional student/cohort tables."""
+    check_template_access("cohort_multi_filter", user_context)
+    f = dict(extract_cohort_filters(question))
+    if filters_override:
+        f.update({k: v for k, v in filters_override.items() if v is not None})
+
+    valid_tables = {"v_imported_nominal_roll", "v_admitted_students", "v_students"}
+    if table_override and table_override in valid_tables:
+        target_table = table_override
+    elif f.get("has_imported_kw"):
+        target_table = "v_imported_nominal_roll"
+    elif f.get("years") and len(f["years"]) > 1 and "FIRST" not in f["years"]:
+        target_table = "v_imported_nominal_roll"
+    elif f.get("year") in ("SECOND", "THIRD", "FOURTH"):
+        target_table = "v_imported_nominal_roll"
+    elif f.get("has_admitted_kw") or f.get("year") == "FIRST" or f.get("seat_type") or f.get("section"):
+        target_table = "v_admitted_students"
+    elif f.get("branch") in ("AERO", "AI&DS", "BME", "CIVIL", "EIE", "MTECH CSE", "R&A", "EEE"):
+        target_table = "v_imported_nominal_roll"
+    else:
+        target_table = "v_imported_nominal_roll" if f.get("has_imported_kw") else "v_students"
+
+    metric_col_map = {
+        "cgpa": "cgpa",
+        "attendance": "attendance_percentage",
+        "attendance_percentage": "attendance_percentage",
+        "cutoff": "cutoff",
+        "semester": "semester",
+    }
+    sql_metric = metric_col_map.get(str(metric or "cgpa").lower(), "cgpa")
+    if target_table == "v_students" and sql_metric == "attendance_percentage":
+        sql_metric = "cgpa"
+    if sql_metric == "cutoff":
+        target_table = "v_admitted_students"
+
+    allowed_ops = {"count", "distinct_count", "avg", "min", "max", "sum", "percentage"}
+    op = operation.lower() if operation.lower() in allowed_ops else "count"
+
+    def _build_where(include_thresholds: bool = True) -> Tuple[str, List[Any], List[str]]:
+        clauses = ["1=1"]
+        params: List[Any] = []
+        desc: List[str] = []
+
+        if f.get("years") and len(f["years"]) > 1:
+            ph = ", ".join(["UPPER(?)"] * len(f["years"]))
+            clauses.append(f"UPPER(year) IN ({ph})")
+            params.extend(f["years"])
+            desc.append(f"year IN ({', '.join(f['years'])})")
+        elif f.get("year"):
+            clauses.append("UPPER(year) = UPPER(?)")
+            params.append(f["year"])
+            desc.append(f"year={f['year']}")
+
+        if f.get("branch") or f.get("department"):
+            b_val = f.get("branch") or ""
+            d_val = f.get("department") or ""
+            if target_table == "v_students":
+                short_dept_map = {
+                    "CSE": "Computer Science",
+                    "ECE": "Electronics",
+                    "IT": "Information Technology",
+                    "MECH": "Mechanical",
+                }
+                d_core = short_dept_map.get(b_val, d_val)
+                clauses.append("LOWER(department) = LOWER(?)")
+                params.append(d_core)
+                desc.append(f"department={d_core}")
+            else:
+                clauses.append("(UPPER(branch) = UPPER(?) OR LOWER(department) = LOWER(?))")
+                params.extend([b_val, d_val])
+                desc.append(f"department={d_val} ({b_val})")
+
+        if f.get("semester") is not None:
+            clauses.append("semester = ?")
+            params.append(int(f["semester"]))
+            desc.append(f"semester={f['semester']}")
+
+        if f.get("section") and target_table in ("v_imported_nominal_roll", "v_admitted_students"):
+            clauses.append("UPPER(sec) = UPPER(?)")
+            params.append(f["section"])
+            desc.append(f"section={f['section']}")
+
+        if f.get("seat_type") and target_table in ("v_imported_nominal_roll", "v_admitted_students"):
+            clauses.append("UPPER(seat_type) = UPPER(?)")
+            params.append(f["seat_type"])
+            desc.append(f"quota={f['seat_type']}")
+
+        if f.get("residence") and target_table in ("v_imported_nominal_roll", "v_admitted_students"):
+            clauses.append("LOWER(hosteller_day_scholar) = LOWER(?)")
+            params.append(f["residence"])
+            desc.append(f"residence={f['residence']}")
+
+        if include_thresholds:
+            if f.get("cgpa_threshold") is not None:
+                c_op = f["cgpa_op"] if f.get("cgpa_op") in (">", ">=", "<", "<=", "=") else ">="
+                clauses.append(f"cgpa IS NOT NULL AND cgpa {c_op} ?")
+                params.append(float(f["cgpa_threshold"]))
+                desc.append(f"cgpa {c_op} {f['cgpa_threshold']}")
+
+            if f.get("att_threshold") is not None and target_table in ("v_imported_nominal_roll", "v_admitted_students"):
+                a_op = f["att_op"] if f.get("att_op") in (">", ">=", "<", "<=", "=") else ">="
+                clauses.append(f"attendance_percentage IS NOT NULL AND attendance_percentage {a_op} ?")
+                params.append(float(f["att_threshold"]))
+                desc.append(f"attendance {a_op} {f['att_threshold']}%")
+
+        return " AND ".join(clauses), params, desc
+
+    db = conn or get_readonly_db_connection()
+    close_conn = conn is None
+    try:
+        where_sql, params, desc_parts = _build_where(include_thresholds=True)
+        scope_label = ", ".join(desc_parts) if desc_parts else "all records"
+        rec_key = f"agg:{target_table}:{op}:{sql_metric}"
+
+        if group_by and group_by in {"department", "branch", "year", "semester", "sec", "seat_type", "hosteller_day_scholar"}:
+            grp_col = group_by
+            agg_expr = "COUNT(*)" if op == "count" else f"ROUND({op.upper()}({sql_metric}), 2)"
+            sql = f"SELECT COALESCE(CAST({grp_col} AS TEXT), 'Unknown') AS grp, {agg_expr} AS metric_val, COUNT(*) AS row_cnt FROM {target_table} WHERE {where_sql} GROUP BY {grp_col} ORDER BY grp ASC;"
+            cur = db.execute(sql, tuple(params))
+            g_rows = cur.fetchall()
+            tot_rows = sum(int(r[2]) for r in g_rows)
+            if tot_rows > 0:
+                check_aggregate_group_size(tot_rows, user_context)
+            rows = [{"group": r[0], "value": r[1], "count": int(r[2])} for r in g_rows]
+            summary = "; ".join(f"{r['group']}: {r['value']}" for r in rows) if rows else "0 matching groups"
+            return QueryResult(
+                template_name="cohort_multi_filter",
+                sql_executed=sql,
+                parameters=tuple(params),
+                columns=["operation", "metric", "group_by", "scope", "total_rows", "groups"],
+                rows=[{
+                    "operation": f"group_{op}",
+                    "metric": sql_metric,
+                    "group_by": grp_col,
+                    "scope": scope_label,
+                    "table": target_table,
+                    "total_rows": tot_rows,
+                    "groups": rows,
+                    "summary": summary,
+                }],
+                row_count=len(rows),
+                custom_citations=[{"record_id": rec_key, "snippet": f"{target_table} ({scope_label}) grouped by {grp_col}: {summary}"}],
+            )
+
+        if op == "percentage":
+            base_where, base_params, _ = _build_where(include_thresholds=False)
+            total_sql = f"SELECT COUNT(*) FROM {target_table} WHERE {base_where};"
+            match_sql = f"SELECT COUNT(*) FROM {target_table} WHERE {where_sql};"
+            base_cnt = int(db.execute(total_sql, tuple(base_params)).fetchone()[0])
+            match_cnt = int(db.execute(match_sql, tuple(params)).fetchone()[0])
+            if match_cnt > 0:
+                check_aggregate_group_size(match_cnt, user_context)
+            pct = round((100.0 * match_cnt / base_cnt), 2) if base_cnt > 0 else 0.0
+            return QueryResult(
+                template_name="cohort_multi_filter",
+                sql_executed=match_sql,
+                parameters=tuple(params),
+                columns=["operation", "metric", "value", "match_count", "base_count", "scope"],
+                rows=[{
+                    "operation": "percentage",
+                    "metric": sql_metric,
+                    "value": pct,
+                    "match_count": match_cnt,
+                    "base_count": base_cnt,
+                    "scope": scope_label,
+                    "table": target_table,
+                }],
+                row_count=1,
+                custom_citations=[{"record_id": rec_key, "snippet": f"Exact percentage ({scope_label} in {target_table}): {pct}% ({match_cnt} of {base_cnt} records)"}],
+            )
+
+        if op == "count":
+            sql = f"SELECT COUNT(*) FROM {target_table} WHERE {where_sql};"
+            cnt = int(db.execute(sql, tuple(params)).fetchone()[0])
+            if cnt > 0:
+                check_aggregate_group_size(cnt, user_context)
+            return QueryResult(
+                template_name="cohort_multi_filter",
+                sql_executed=sql,
+                parameters=tuple(params),
+                columns=["operation", "metric", "value", "count", "scope"],
+                rows=[{
+                    "operation": "count",
+                    "metric": "records",
+                    "value": cnt,
+                    "count": cnt,
+                    "scope": scope_label,
+                    "table": target_table,
+                }],
+                row_count=1,
+                custom_citations=[{"record_id": rec_key, "snippet": f"Exact count ({scope_label} in {target_table}): {cnt}"}],
+            )
+
+        if op == "distinct_count":
+            dist_col = "department" if "department" in question.lower() or "branch" in question.lower() else "student_id"
+            sql = f"SELECT COUNT(DISTINCT {dist_col}) FROM {target_table} WHERE {where_sql};"
+            cnt = int(db.execute(sql, tuple(params)).fetchone()[0])
+            return QueryResult(
+                template_name="cohort_multi_filter",
+                sql_executed=sql,
+                parameters=tuple(params),
+                columns=["operation", "metric", "value", "count", "scope"],
+                rows=[{
+                    "operation": "distinct_count",
+                    "metric": dist_col,
+                    "value": cnt,
+                    "count": cnt,
+                    "scope": scope_label,
+                    "table": target_table,
+                }],
+                row_count=1,
+                custom_citations=[{"record_id": rec_key, "snippet": f"Distinct {dist_col} count ({scope_label} in {target_table}): {cnt}"}],
+            )
+
+        # avg / min / max / sum
+        fn_sql = op.upper()
+        sql = f"SELECT ROUND({fn_sql}({sql_metric}), 2), COUNT({sql_metric}) FROM {target_table} WHERE {where_sql} AND {sql_metric} IS NOT NULL;"
+        row = db.execute(sql, tuple(params)).fetchone()
+        val = row[0] if row else None
+        cnt = int(row[1]) if row else 0
+        if cnt > 0:
+            check_aggregate_group_size(cnt, user_context)
+        return QueryResult(
+            template_name="cohort_multi_filter",
+            sql_executed=sql,
+            parameters=tuple(params),
+            columns=["operation", "metric", "value", "count", "scope"],
+            rows=[{
+                "operation": op,
+                "metric": sql_metric,
+                "value": val,
+                "count": cnt,
+                "scope": scope_label,
+                "table": target_table,
+            }],
+            row_count=1,
+            custom_citations=[{"record_id": rec_key, "snippet": f"{fn_sql}({sql_metric}) for {scope_label} in {target_table}: {val} across {cnt} records"}],
+        )
+    finally:
+        if close_conn:
+            db.close()
+
+
 # Aliases
 query_count_by_group = count_by_group
 query_min_group = min_group
@@ -3099,6 +3557,7 @@ TEMPLATE_REGISTRY = {
     "list_distinct_departments": query_list_departments,
     "count_distinct_courses": query_count_courses,
     "list_distinct_courses": query_list_courses,
+    "cohort_multi_filter": query_cohort_multi_filter,
 }
 
 

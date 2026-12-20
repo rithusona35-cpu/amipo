@@ -34,7 +34,7 @@ database:
     timeout_seconds: 5.0
     max_retries: 1
 api:
-  enable_admin: true
+  enable_admin: false
   max_question_length: 1000
   max_user_id_length: 64
   rate_limit_per_minute: 60
@@ -77,9 +77,9 @@ paths:
 performance:
   deterministic_composer_enabled: true
   composer_llm_summary_enabled: false
-  max_document_chunks: 3
-  max_doc_token_budget: 800
-  document_num_predict: 350
+  max_document_chunks: 5
+  max_doc_token_budget: 1400
+  document_num_predict: 512
   cache_enabled: true
   cache_max_size: 2048
   concurrency_limit: 1

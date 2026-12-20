@@ -1,6 +1,6 @@
 {
-  "last_indexed_time": "2026-11-20T17:31:15.116282+00:00",
-  "total_chunks": 58,
+  "last_indexed_time": "2026-12-20T12:18:10.761039+00:00",
+  "total_chunks": 57,
   "files": {
     "academic_calendar_policy.pdf": {
       "sha256": "2d711217c2a1d2b4a972f2a15beef9c8a8cf74516b76aee1e517eca9529bfd96",
@@ -18,7 +18,7 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-11-03T05:13:54.495869+00:00"
+      "last_indexed": "2026-12-20T12:18:08.047289+00:00"
     },
     "attendance_policy.pdf": {
       "sha256": "1ff1785c863816e96819e89145cc48178dc606c2f8e3fd1d9b7f6e2fc5464951",
@@ -36,7 +36,7 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-11-03T05:13:54.568087+00:00"
+      "last_indexed": "2026-12-20T12:18:08.254107+00:00"
     },
     "attendance_policy_2024.txt": {
       "sha256": "e13510909d0c7bd4c6a48bc391bed94694ab0b1dd7969f4b3f8c064f1b8c7ab4",
@@ -53,7 +53,7 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-11-03T05:13:54.630769+00:00"
+      "last_indexed": "2026-12-20T12:18:08.396237+00:00"
     },
     "attendance_policy_2026.txt": {
       "sha256": "9c02deacd3d5aa189e8ec1b005bf0321cc698710074db95c03727ab13cde70c3",
@@ -69,7 +69,7 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-11-03T05:13:54.682258+00:00"
+      "last_indexed": "2026-12-20T12:18:08.544934+00:00"
     },
     "exam_policy.pdf": {
       "sha256": "96b37d53c7ed179e8ff945de1057d6fac16d091b71dce61d9f58566f1a8a3064",
@@ -86,7 +86,7 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-11-03T05:13:54.758717+00:00"
+      "last_indexed": "2026-12-20T12:18:08.776287+00:00"
     },
     "fee_structure_2026.txt": {
       "sha256": "5451bf2869ccddb2eb3dfdfa718c5d3b8343449ea46c40b3f85c8f842add7582",
@@ -103,7 +103,7 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-11-03T05:13:54.856256+00:00"
+      "last_indexed": "2026-12-20T12:18:09.034218+00:00"
     },
     "hostel_faq.txt": {
       "sha256": "77c8e267d2d65663a8f7d6dad527f4d0acefd98eac63e1f1af84e4527dc095e1",
@@ -119,7 +119,7 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-11-03T05:13:54.931482+00:00"
+      "last_indexed": "2026-12-20T12:18:09.209450+00:00"
     },
     "hostel_policy.pdf": {
       "sha256": "53cd411449db1ddf7512c0eac4f833e1f6f1032ad1293015c45730a42b6ff426",
@@ -135,20 +135,7 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-11-03T05:13:55.004494+00:00"
-    },
-    "passwd.txt": {
-      "sha256": "54d8921bf7859026a0570c4fe2834b8daf257ac894a91a8310cee82ccf0336fe",
-      "size_bytes": 25,
-      "last_modified": 1793678029.8950355,
-      "chunk_count": 1,
-      "chunk_ids": [
-        "passwd_p1_c0"
-      ],
-      "status": "indexed",
-      "warning": null,
-      "security_warnings": null,
-      "last_indexed": "2026-11-03T05:13:55.029603+00:00"
+      "last_indexed": "2026-12-20T12:18:09.379865+00:00"
     },
     "placement_policy.pdf": {
       "sha256": "134539548f7ebfb2040f67b62b106fa9f3a4fe1e56a2738a0a82aa83314fd840",
@@ -165,7 +152,7 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-11-03T05:13:55.112433+00:00"
+      "last_indexed": "2026-12-20T12:18:09.579842+00:00"
     },
     "policy_with_exceptions.txt": {
       "sha256": "1ca9fce84cca5a0c4e2f6ef56bf0487489bf41673bf19928f5a5e3b88503d0c0",
@@ -181,7 +168,7 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-11-03T05:13:55.187746+00:00"
+      "last_indexed": "2026-12-20T12:18:09.781154+00:00"
     },
     "query_log_advisory.txt": {
       "sha256": "02ed68d93febcaea3fbd1a191c29801d7fa2f310f3e71ded4be029584efbc5ec",
@@ -196,7 +183,7 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-11-03T05:13:55.236840+00:00"
+      "last_indexed": "2026-12-20T12:18:09.896477+00:00"
     },
     "scanned_circular.pdf": {
       "sha256": "15e509867b2b93052eed2c2187aab093f524b1a3dce1ee758392e9b3060ab7f1",
@@ -206,7 +193,7 @@
       "chunk_ids": [],
       "status": "warning_empty",
       "warning": "Scanned PDF detected in 'scanned_circular.pdf': file contains 1 page(s) but no extractable text. Chunks will be empty unless OCR is applied.",
-      "last_indexed": "2026-11-03T05:13:55.240007+00:00"
+      "last_indexed": "2026-12-20T12:18:09.906886+00:00"
     },
     "split_clause_policy.txt": {
       "sha256": "5e1a63e492963cd8a62e8e27bf057e677e5bd422c073e58b44fe3c4074bfe403",
@@ -224,7 +211,7 @@
       "status": "indexed",
       "warning": null,
       "security_warnings": null,
-      "last_indexed": "2026-11-03T05:13:55.319558+00:00"
+      "last_indexed": "2026-12-20T12:18:10.129979+00:00"
     }
   },
   "errors": []

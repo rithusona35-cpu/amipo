@@ -137,7 +137,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
-      start_period: 45s
+      # Local model/embedder warm-up measured at ~107 seconds on the target GPU.
+      # Keep readiness-based health checking but allow bounded initialization time.
+      start_period: 180s
 
     depends_on:
       ollama:

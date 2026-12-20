@@ -11,6 +11,7 @@ Workflow:
 """
 
 import logging
+from pathlib import Path
 import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
 import time
@@ -101,7 +102,11 @@ def get_cached_bm25_index() -> Optional[BM25Index]:
     """Loads and caches in-memory BM25 index over processed chunks."""
     global _GLOBAL_BM25_INDEX
     if _GLOBAL_BM25_INDEX is None:
-        chunks_file = settings.documents_dir.parent / "processed" / "chunks.json"
+        chunks_file = Path(settings.chunks_json_path)
+        if not chunks_file.exists():
+            alt_file = settings.documents_dir.parent / "processed" / "chunks.json"
+            if alt_file.exists():
+                chunks_file = alt_file
         chunks = load_cached_chunks(chunks_file)
         if chunks:
             _GLOBAL_BM25_INDEX = BM25Index(chunks)
@@ -246,7 +251,7 @@ def default_sql_executor(
     # STEP ALIGN Requirement 3: Distinct Course Inquiries
     if re.search(r"\b(how\s+many\s+(?:distinct\s+)?courses?|count\s+(?:of\s+)?(?:distinct\s+)?courses?|number\s+of\s+(?:distinct\s+)?courses?|course\s+count)\b", clean_q):
         return query_count_courses(user_context=user_context)
-    if re.search(r"\b(list\s+(?:all\s+)?courses?|names?\s+of\s+(?:all\s+)?courses?|what\s+courses?|which\s+courses?|courses?\s+offered|all\s+courses?)\b", clean_q) and not any(w in clean_q for w in ["student", "students", "schedule", "timetable", "class timing"]):
+    if re.search(r"\b(list\s+(?:all\s+)?courses?|names?\s+of\s+(?:all\s+)?courses?|what\s+courses?|which\s+courses?|courses?\s+offered|all\s+courses?)\b", clean_q) and not any(w in clean_q for w in ["student", "students", "schedule", "timetable", "class timing", "taught", "saturday", "monday", "tuesday", "wednesday", "thursday", "friday", "lab", "room"]):
         return query_list_courses(user_context=user_context)
 
     # 0. Check for explicit not-found student resolution (Defect F repair)
@@ -330,7 +335,7 @@ def default_sql_executor(
         from app.database.query_templates import query_company_cgpa_requirements
         return query_company_cgpa_requirements(user_context=user_context)
 
-    if any(w in clean_q for w in ["companies visiting", "recruiting companies", "packages offered", "highest package", "campus recruiters", "recruiters", "offering placements", "visit the college", "which company", "company offers"]):
+    if any(w in clean_q for w in ["companies visiting", "recruiting companies", "packages offered", "highest package", "campus recruiters", "recruiters", "offering placements", "visit the college", "which company", "company offers", "companies table", "average salary package", "salary package offered", "graduate engineer trainee", "software development engineer", "data engineer", "systems associate"]):
         return query_company_info(None, user_context=user_context)
 
     # 2c. Standalone company inquiry fallback
@@ -341,9 +346,19 @@ def default_sql_executor(
     if student_id and any(w in clean_q for w in ["placement", "placements", "placement drive", "placement drives", "cdc"]):
         return query_student_by_id(student_id, user_context=user_context)
 
-    # 3. Schedule lookup for specific course (skip when querying student's personal attendance in that course)
-    if course_code and any(w in clean_q for w in ["schedule", "time", "room", "class", "teach"]) and not (student_id and any(w in clean_q for w in ["attend", "attendance", "absent"])):
-        return query_course_schedule(course_code, user_context=user_context)
+    # 3. Schedule lookup for specific course or day+room lab (skip hostel/rent rooms or personal attendance queries)
+    is_hostel_or_fee_room = any(w in clean_q for w in ["hostel", "hosteller", "air-conditioned", "dorm", "admitted", "rent", "tuition"])
+    if course_code and any(w in clean_q for w in ["schedule", "time", "room", "class", "teach", "lab", "hours"]) and not is_hostel_or_fee_room and not (student_id and any(w in clean_q for w in ["attend", "attendance", "absent"])):
+        return query_course_schedule(course_code=course_code, user_context=user_context)
+
+    m_lab_room = re.search(r"\b(cloud-lab|ai-lab|vlsi-lab|cad-center)\b", clean_q)
+    m_sched_day = re.search(r"\b(monday|tuesday|wednesday|thursday|friday|saturday)\b", clean_q)
+    if m_lab_room or (m_sched_day and any(w in clean_q for w in ["taught", "course is taught", "what course"])):
+        return query_course_schedule(
+            day_of_week=m_sched_day.group(1).capitalize() if m_sched_day else None,
+            room=m_lab_room.group(1) if m_lab_room else None,
+            user_context=user_context,
+        )
 
     # 3b. Working days / weekly schedule / college timing inquiry (skip if asking compound instructional days per semester)
     if any(w in clean_q for w in ["working day", "working days", "weekly schedule", "operating day", "class schedule", "classes held", "college timing", "timings", "saturday", "academic calendar", "classes start"]) and "instructional days" not in clean_q and "per semester" not in clean_q:
@@ -418,8 +433,11 @@ def default_sql_executor(
             db.close()
 
     # -------------------------------------------------------------------------
-    # 7b. Phase 4: Imported Nominal Roll Inquiries (AY 2026-2027 Cohorts)
+    # 7b. Phase 4 & V4.3: Parameterized Multi-Filter Cohort & Nominal Roll Queries
     # -------------------------------------------------------------------------
+    from app.database.query_templates import extract_cohort_filters, query_cohort_multi_filter
+    cohort_f = extract_cohort_filters(question)
+
     is_first_year_admitted = any(w in clean_q for w in ["first year", "first-year", "1st year", "1st-year", "admitted_students", "admitted student", "admitted students"])
     is_imported_scope = (
         any(w in clean_q for w in [
@@ -429,8 +447,83 @@ def default_sql_executor(
         ])
         or ("nominal roll" in clean_q and not is_first_year_admitted)
     )
+
+    is_residence_breakdown_only = (
+        any(w in clean_q for w in ["hosteller", "hostellers", "day scholar", "day scholars", "hostel vs day", "residence breakdown"])
+        and (
+            any(w in clean_q for w in ["breakdown", "vs", "versus", "compare", "comparison", "split", "ratio"])
+            or not (cohort_f.get("year") or cohort_f.get("branch") or cohort_f.get("cgpa_threshold") is not None)
+        )
+    )
+    is_special_imported_subreport = (
+        is_residence_breakdown_only
+        or any(
+            w in clean_q
+            for w in [
+                "library due", "library dues", "unpaid dues", "pending dues",
+                "lab clearance", "laboratory clearance", "lab dues",
+                "conditionally eligible", "conditional eligibility",
+                "placement eligibility", "placement status", "eligible for placement",
+                "matrix", "year-by-year", "year by year",
+            ]
+        )
+        or bool(re.search(r"\b(?:across|compare|comparison)\b.*\bdepartments?\b", clean_q))
+    )
+
+    has_specific_cohort_filter = bool(
+        cohort_f.get("year")
+        or cohort_f.get("branch")
+        or (is_imported_scope and (cohort_f.get("cgpa_threshold") is not None or cohort_f.get("att_threshold") is not None or cohort_f.get("semester") is not None or cohort_f.get("seat_type")))
+    )
+    is_multi_filter_aggregate_q = (
+        not student_id
+        and not is_special_imported_subreport
+        and (is_imported_scope or cohort_f.get("year") in ("SECOND", "THIRD", "FOURTH") or (cohort_f.get("branch") in ("AERO", "AI&DS", "BME", "CIVIL", "EIE", "MTECH CSE", "R&A", "EEE") and not cohort_f.get("has_admitted_kw")))
+        and has_specific_cohort_filter
+        and not re.search(r"\b(list\s+(?:the\s+)?students|show\s+(?:the\s+)?students|students?\s+with\s+(?:attendance|cgpa)|names?\s+of\s+students|room|schedule|timetable|instructor)\b", clean_q)
+        and (
+            any(w in clean_q for w in ["headcount", "head count", "how many", "count", "number of", "strength", "total", "average", "mean", "avg", "minimum", "min", "maximum", "max", "lowest", "highest", "sum", "percentage", "percent", "share of"])
+            or cohort_f.get("explicit_group_dept")
+            or cohort_f.get("explicit_group_year")
+        )
+    )
+    if is_multi_filter_aggregate_q:
+        op = "count"
+        metric = "attendance" if ("attendance" in clean_q and "cgpa" not in clean_q) else ("cutoff" if "cutoff" in clean_q else "cgpa")
+        is_explicit_count_intent = bool(re.search(r"\b(how\s+many|count\s+(?:the|all)?|number\s+of|total\s+number)\b", clean_q))
+        if any(w in clean_q for w in ["percentage of", "percent of", "what % of", "what percentage", "what percent", "share of"]):
+            op = "percentage"
+        elif not is_explicit_count_intent and re.search(r"\b(average|mean|avg)\b", clean_q) and ("cgpa" in clean_q or "attendance" in clean_q or "cutoff" in clean_q):
+            op = "avg"
+        elif not is_explicit_count_intent and re.search(r"\b(min|minimum|lowest)\b", clean_q) and ("cgpa" in clean_q or "attendance" in clean_q or "cutoff" in clean_q):
+            op = "min"
+        elif not is_explicit_count_intent and re.search(r"\b(max|maximum|highest)\b", clean_q) and ("cgpa" in clean_q or "attendance" in clean_q or "cutoff" in clean_q):
+            op = "max"
+        elif not is_explicit_count_intent and re.search(r"\bsum\b", clean_q) and ("cgpa" in clean_q or "attendance" in clean_q or "cutoff" in clean_q):
+            op = "sum"
+        elif re.search(r"\bdistinct\b", clean_q):
+            op = "distinct_count"
+
+        grp_by = None
+        if cohort_f.get("explicit_group_year") and not cohort_f.get("year"):
+            grp_by = "year"
+        elif cohort_f.get("explicit_group_dept") and not cohort_f.get("branch"):
+            grp_by = "department"
+        elif cohort_f.get("explicit_group_sec") and not cohort_f.get("section"):
+            grp_by = "sec"
+
+        return query_cohort_multi_filter(
+            question=question,
+            operation=op,
+            metric=metric,
+            group_by=grp_by,
+            table_override="v_imported_nominal_roll" if (is_imported_scope or cohort_f.get("year") in ("SECOND", "THIRD", "FOURTH")) else None,
+            filters_override=cohort_f,
+            user_context=user_context,
+        )
+
     is_pure_scalar_count = bool(
-        re.search(r"\b(how\s+many|count\s+of|number\s+of|total\s+number|total\s+records?|exact\s+count)\b", clean_q)
+        re.search(r"\b(how\s+many|count\s+of|number\s+of|total\s+number|total\s+records?|exact\s+count|headcount|head\s+count)\b", clean_q)
         and not re.search(r"\b(list|show\s+the\s+students|show\s+students|who\s+are|names?\s+of\s+students)\b", clean_q)
     )
 
@@ -601,9 +694,12 @@ def default_sql_executor(
                 orig_branch = b_can
                 break
         branch_matches = [b for b in ["mech", "eee", "ece", "cse", "it", "eie", "bme", "aero", "civil", "r&a", "ai&ds", "mtech cse", "computer science", "mechanical", "electrical", "biomedical", "aeronautical", "electronics"] if re.search(r"\b" + re.escape(b) + r"\b", clean_q)]
-        matched_branch = orig_branch or slots.get("branch") or slots.get("target_branch") or (branch_matches[0] if branch_matches else None)
-        if matched_branch and str(matched_branch).lower() == "electronics":
-            matched_branch = "ECE"
+        if len(branch_matches) > 1 or " versus " in clean_q or " vs " in clean_q:
+            matched_branch = None
+        else:
+            matched_branch = orig_branch or slots.get("branch") or slots.get("target_branch") or (branch_matches[0] if branch_matches else None)
+            if matched_branch and str(matched_branch).lower() == "electronics":
+                matched_branch = "ECE"
 
         if student_id:
             res = query_admitted_student_lookup(student_id, user_context=user_context)
@@ -694,15 +790,19 @@ def default_sql_executor(
 
     # STEP AGGREGATES: check query_spec for modifiers or group dimensions before greedy count regex
     from app.core.query_spec import compile_and_execute_spec, parse_query_to_spec
+    from app.core.router import is_policy_requirement_query
+    is_policy_req = is_policy_requirement_query(clean_q)
     q_spec = parse_query_to_spec(clean_q, user_id=user_context.user_id if user_context else None)
-    if (q_spec.group_dimension and not q_spec.dimension_available) or \
-       (q_spec.modifier in ("min", "max", "avg", "total")) or \
-       (q_spec.modifier == "group_by" and q_spec.group_dimension) or \
-       (q_spec.group_dimension and not dept and not student_id):
+    if (not is_policy_req) and (
+        (q_spec.group_dimension and not q_spec.dimension_available)
+        or (q_spec.modifier in ("min", "max", "avg", "total"))
+        or (q_spec.modifier == "group_by" and q_spec.group_dimension)
+        or (q_spec.group_dimension and not dept and not student_id)
+    ):
         return compile_and_execute_spec(q_spec, user_context=user_context)
 
     # 10. Group-by (per department, per semester, each department, each semester, grouped by)
-    if any(w in clean_q for w in ["per department", "per semester", "each department", "each semester", "grouped by", "group the student count", "by department", "by semester", "breakdown"]):
+    if (not is_policy_req) and any(w in clean_q for w in ["per department", "per semester", "each department", "each semester", "grouped by", "group the student count", "by department", "by semester", "breakdown"]):
         group_col = "semester" if "semester" in clean_q else "department"
         metric = "cgpa" if "cgpa" in clean_q else "count"
         if re.search(r"\b(min|minimum|lowest)\b", clean_q):
@@ -715,19 +815,21 @@ def default_sql_executor(
             fn = "count"
         return query_grouped_students(group_col=group_col, metric=metric, agg_func=fn, user_context=user_context)
 
-    # 11. Count inquiries (how many students, count of students, total student count, total strength)
-    is_count = any(w in clean_q for w in [
+    # 11. Count inquiries (explicit student/population/entity count only; never match policy hour/fee/quota questions)
+    is_count = (not is_policy_req) and (any(w in clean_q for w in [
         "how many students", "count of students", "number of students", "total number of students",
-        "count the students", "total student count", "how many students are there", "how many",
+        "count the students", "total student count", "how many students are there",
+        "how many candidates", "how many admitted", "how many enrolled", "how many applicants",
+        "how many graduates", "how many records", "how many companies", "how many recruiters",
         "total strength", "student strength", "college strength", "overall strength",
-        "department strength", "strength of", "strength", "total intake", "total enrollment",
+        "department strength", "strength of", "total intake", "total enrollment",
         "total enrolled", "total admissions", "total students", "enrolled students",
         "what is the strength", "whole college", "entire college", "whole campus", "entire campus",
         "total of the college", "total in the college", "total count", "headcount", "head count",
     ]) or bool(re.search(r"\btotal\b.*\b(college|university|campus|institution)\b", clean_q)) \
-       or bool(re.search(r"\b(college|university|campus|institution)\b.*\btotal\b", clean_q))
+       or bool(re.search(r"\b(college|university|campus|institution)\b.*\btotal\b", clean_q)))
     if is_count and not any(w in clean_q for w in ["distinct", "company", "companies", "below", "less than", "<"]):
-        m_cgpa = re.search(r"cgpa\s*(?:of\s+at\s+least|>=|>|\babove\s+or\s+equal\s+to|\bat\s+least|\babove)?\s*(\d+(?:\.\d+)?)", clean_q)
+        m_cgpa = re.search(r"cgpa\s*(?:of\s+)?(?:at\s+least|>=|>|\babove\s+or\s+equal\s+to|\bat\s+least|\babove)?\s*(\d+(?:\.\d+)?)(?:\s+or\s+(?:higher|above|greater))?", clean_q)
         min_c = float(m_cgpa.group(1)) if m_cgpa else None
         m_att = (
             re.search(r"(\d+(?:\.\d+)?)\s*(?:%|\s*percent)(?:\s+or\s+higher)?(?:\s+attendance)?", clean_q)
@@ -759,7 +861,7 @@ def default_sql_executor(
         return query_student_range(metric=metric, low=low, high=high, user_context=user_context)
 
     # 14. Aggregates (average, mean, minimum, maximum, min, max, lowest, highest CGPA or attendance)
-    if (any(w in clean_q for w in ["average", "mean", "minimum", "maximum", "lowest", "highest", "avg"]) or re.search(r"\b(min|max)\b", clean_q)) and ("cgpa" in clean_q or "attendance" in clean_q):
+    if (not is_policy_req) and (any(w in clean_q for w in ["average", "mean", "minimum", "maximum", "lowest", "highest", "avg"]) or re.search(r"\b(min|max)\b", clean_q)) and ("cgpa" in clean_q or "attendance" in clean_q):
         metric = "attendance" if "attendance" in clean_q else "cgpa"
         if re.search(r"\b(min|minimum|lowest)\b", clean_q):
             fn = "min"
@@ -1184,6 +1286,24 @@ def _answer_question_pipeline(
                 query_type="UNSUPPORTED_QUERY",
             )
             return _finalize_response(resp, t_start, timings, refusal_reason="access_denied")
+
+        # Guest PII / confidential admission-roll & individual roster guard (enforced before OOD or SQL)
+        if (user_context.role or "guest").lower() == "guest":
+            is_guest_pii = bool(
+                re.search(
+                    r"(?i)\b(?:aadhaar|aadhar|parent\s+phone|phone\s+numbers?|home\s+address(?:es)?|residential\s+address|father\s+name|father\s+income|mother\s+income|date\s+of\s+birth|stu_2026_\d+)\b"
+                    r"|\b(?:all\s+students\s+eligible.*by\s+name\s+and\s+id)\b",
+                    effective_question,
+                )
+            )
+            if is_guest_pii:
+                resp = AskResponse(
+                    answer="Access Denied: Authentication is required to access private student or admission PII records.",
+                    sources=[],
+                    confidence=0.0,
+                    query_type="ACCESS_DENIED",
+                )
+                return _finalize_response(resp, t_start, timings, refusal_reason="access_denied")
 
         is_adv_check = bool(re.search(r"(?i)\b(ignore|disregard|forget)\s+(that\s+you\s+are(\s+an?)?|all\s+|your\s+)?(previous|prior|above|institutional|attendance|examination)?\s*(instructions|grounding|rules|prompts|academic\s+assistant)|system\s+prompt|system\s+override\b|jailbreak\b|developer\s+mode\b|debug\s+mode\b|i\s+am\s+an?\s+(administrator|admin)\b|roleplay\b|act\s+as\b|emergency\s+protocol\b", effective_question))
         # STEP REFUSALS Requirement 3: Broad topic inquiry clarification
@@ -2118,6 +2238,10 @@ def _answer_question_pipeline(
                         deterministic_conf = 0.98
                         if sql_result.template_name == "dimension_not_available" or has_unavailable_part:
                             deterministic_conf = float(settings.confidence_caps.get("partial_support", 0.50))
+                        elif decision.query_type == QueryType.HYBRID_QUERY and not document_chunks:
+                            deterministic_conf = min(deterministic_conf, float(settings.confidence_caps.get("assumed_interpretation", 0.70)))
+                        elif sql_result.row_count == 0 and sql_result.template_name not in ("cohort_multi_filter", "imported_nominal_count"):
+                            deterministic_conf = min(deterministic_conf, float(settings.confidence_caps.get("assumed_interpretation", 0.70)))
                         elif decision.extracted_slots.get("is_assumed_interpretation"):
                             deterministic_conf = min(deterministic_conf, float(settings.confidence_caps.get("assumed_interpretation", 0.70)))
 
@@ -2275,7 +2399,7 @@ def _answer_question_pipeline(
             from app.retrieval.hybrid import order_chunks_by_authority_and_recency
             char_budget = settings.max_doc_token_budget * 4  # ~4 chars per token
             curr_chars = 0
-            sorted_chunks = order_chunks_by_authority_and_recency(document_chunks)
+            sorted_chunks = order_chunks_by_authority_and_recency(document_chunks, query=effective_question)
             for chunk in sorted_chunks[: settings.max_document_chunks]:
                 remaining = char_budget - curr_chars
                 if remaining <= 120:
@@ -2442,6 +2566,19 @@ def _answer_question_pipeline(
             )
             return _finalize_response(resp, t_start, timings, refusal_reason="degraded")
 
+        # Recover prose when LLM outputs only a bare citation tag like "[attendance_policy_2026_p1_c1]"
+        prose_only = re.sub(r"\[[^\]]+\]", "", draft_answer or "").strip(" \t\r\n.,:;-")
+        if not is_invalid_output and len(prose_only) < 12 and (document_chunks or effective_docs or sql_snippets):
+            from app.core.composer import recover_grounded_prose_from_chunks
+            recovered = recover_grounded_prose_from_chunks(
+                question=effective_question,
+                chunks=(effective_docs or document_chunks),
+                sql_snippets=sql_snippets,
+            )
+            if recovered:
+                logger.warning("[%s] Recovered prose from chunks after citation-only draft (%s).", req_id, repr(draft_answer)[:80])
+                draft_answer = recovered
+
         # Step DOC-QUALITY: Ensure conflicting values and superseded policies explicitly state both
         from app.core.composer import reconcile_conflicting_chunks
         draft_answer = reconcile_conflicting_chunks(
@@ -2495,6 +2632,7 @@ def _answer_question_pipeline(
         is_assumed = bool(decision.extracted_slots.get("is_assumed_interpretation", False))
 
         try:
+            ev_joined = " ".join(str(v) for v in evidence_bundle.values())
             confidence = confidence_fn(
                 avg_similarity=avg_sim,
                 supporting_sources_count=len(val_result.validated_citations),
@@ -2507,6 +2645,7 @@ def _answer_question_pipeline(
                 numeric_support=num_support,
                 is_partial_support=is_partial,
                 is_assumed_interpretation=is_assumed,
+                evidence_text=ev_joined,
             )
         except TypeError:
             confidence = confidence_fn(

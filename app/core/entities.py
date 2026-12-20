@@ -58,7 +58,8 @@ BANNED_ENTITY_WORDS: Set[str] = {
     "reference", "reserve", "overnight", "penalty", "penalties", "protocol",
     "regulation", "regulations", "policy", "policies", "rule", "rules",
     "guideline", "guidelines", "advisory", "turnstile", "biometric", "booking",
-    "exam", "exams", "revaluation", "placement"
+    "exam", "exams", "revaluation", "placement",
+    "tech", "mtech", "btech", "integrated", "science", "engineering",
 }
 
 CANONICAL_DEPARTMENTS: Dict[str, str] = {

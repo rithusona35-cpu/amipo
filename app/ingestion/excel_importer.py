@@ -585,6 +585,24 @@ class ExcelImporter:
         batch_id = f"batch_{uuid.uuid4().hex[:12]}"
         sheets_data = load_workbook_sheets(file_bytes, filename)
 
+        # Validate required columns (STUDENT_ID and STUDENT_NAME) on at least one non-empty sheet
+        has_valid_schema = False
+        has_nonempty_sheet = False
+        for sheet_name, rows in sheets_data.items():
+            if len(rows) < 2:
+                continue
+            has_nonempty_sheet = True
+            norm_hdrs = {normalize_header(str(c or "").strip()) for c in rows[0]}
+            if "student_id" in norm_hdrs and "student_name" in norm_hdrs:
+                has_valid_schema = True
+                break
+        if not has_nonempty_sheet or not has_valid_schema:
+            if close_conn:
+                conn.close()
+            raise ValueError(
+                "Unsupported Excel schema: missing required 'STUDENT_ID' and 'STUDENT_NAME' columns (or workbook has no data rows)."
+            )
+
         # Ensure target tables and views exist
         ExcelImporter.ensure_schema(conn)
 

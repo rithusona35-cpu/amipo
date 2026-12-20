@@ -341,9 +341,10 @@ def _compose_deterministic_answer(
                 )
             else:
                 cgpa_disp = cgpa if cgpa is not None else "Unrecorded"
+                cutoff_str = f" Company minimum CGPA cutoff is {min_cgpa}." if min_cgpa is not None else ""
                 answer = (
                     f"Student {stu_id}{name_str} is not eligible for {comp}{role_str} {cid}. "
-                    f"Reason: {reason}. Student CGPA is {cgpa_disp} and department is {dept} {cid}.{unreq_str}"
+                    f"Reason: {reason}.{cutoff_str} Student CGPA is {cgpa_disp} and department is {dept} {cid}.{unreq_str}"
                 )
             return answer, citations
 
@@ -851,10 +852,23 @@ def _compose_deterministic_answer(
         distinct_comps = {r.get("name") for r in rows if r.get("name")}
         is_multi_comp = len(distinct_comps) > 1
         first_cid = make_citation(0, f"Campus recruiting companies ({len(rows)} roles across {len(distinct_comps)} companies)" if is_multi_comp else f"Recruitment openings for {comp_name} across {len(rows)} roles")
+        pkgs = [float(r["package_lpa"]) for r in rows if r.get("package_lpa") is not None]
+        avg_line = ""
+        if is_multi_comp and pkgs:
+            avg_pkg = sum(pkgs) / len(pkgs)
+            avg_exact = f"{avg_pkg:.4f}".rstrip("0").rstrip(".")
+            avg_2 = f"{avg_pkg:.2f}"
+            avg_line = (
+                f" Average salary package offered across all {len(pkgs)} companies: {avg_2} LPA"
+                + (f" (exact: {avg_exact} LPA)" if avg_exact != avg_2 else "")
+                + f" {first_cid}."
+            )
         lines = [
-            f"Campus recruiting companies ({len(rows)} roles across {len(distinct_comps)} companies) {first_cid}:"
-            if is_multi_comp
-            else f"{comp_name} offers {len(rows)} distinct job roles {first_cid}:"
+            (
+                f"Campus recruiting companies ({len(rows)} roles across {len(distinct_comps)} companies) {first_cid}:{avg_line}"
+                if is_multi_comp
+                else f"{comp_name} offers {len(rows)} distinct job roles {first_cid}:"
+            )
         ]
         for i, r in enumerate(rows):
             r_comp = r.get("name") or comp_name
@@ -930,13 +944,25 @@ def _compose_deterministic_answer(
     # 8. Course Schedule
     # -------------------------------------------------------------------------
     if tmpl == "course_schedule":
+        def _slot_duration_note(slot_str: str) -> str:
+            m_t = re.search(r"(\d{1,2}):(\d{2})\s*[-–to]+\s*(\d{1,2}):(\d{2})", str(slot_str or ""))
+            if m_t:
+                h1, m1, h2, m2 = int(m_t.group(1)), int(m_t.group(2)), int(m_t.group(3)), int(m_t.group(4))
+                mins = (h2 * 60 + m2) - (h1 * 60 + m1)
+                if mins > 0:
+                    hrs = mins / 60.0
+                    hrs_s = str(int(hrs)) if hrs.is_integer() else f"{hrs:.2f}".rstrip("0").rstrip(".")
+                    return f" (Duration: {hrs_s} hours)"
+            return ""
+
         if len(rows) == 1:
             r = rows[0]
             slot_time = r.get("time_slot") or f"{r.get('start_time')} - {r.get('end_time')}"
+            dur_note = _slot_duration_note(slot_time)
             cid = make_citation(0, f"Schedule: {r.get('course_code')} ({r.get('course_name')}), {r.get('day_of_week')} {slot_time} in {r.get('room')}")
             answer = (
                 f"{r.get('course_code')} ({r.get('course_name')}) is scheduled on {r.get('day_of_week')} "
-                f"from {slot_time} in {r.get('room')} "
+                f"from {slot_time}{dur_note} in {r.get('room')} "
                 f"with instructor {r.get('instructor')} {cid}."
             )
             return answer, citations
@@ -946,8 +972,9 @@ def _compose_deterministic_answer(
             lines = [f"Course schedule for {first_r.get('course_code')} ({first_r.get('course_name')}) {first_cid}:"]
             for i, r in enumerate(rows):
                 slot_time = r.get("time_slot") or f"{r.get('start_time')} - {r.get('end_time')}"
+                dur_note = _slot_duration_note(slot_time)
                 cid = make_citation(i, f"{r.get('day_of_week')}: {slot_time} in {r.get('room')}")
-                lines.append(f"- {r.get('day_of_week')}: {slot_time} in {r.get('room')} (Instructor: {r.get('instructor')}) {cid}")
+                lines.append(f"- {r.get('day_of_week')}: {slot_time}{dur_note} in {r.get('room')} (Instructor: {r.get('instructor')}) {cid}")
             return "\n".join(lines), citations
 
     # -------------------------------------------------------------------------
@@ -1193,7 +1220,18 @@ def _compose_deterministic_answer(
             return answer, citations
         else:
             first_cid = make_citation(0, f"Recruiting companies count: {len(rows)}")
-            lines = [f"Recruiting companies visiting the campus ({len(rows)} companies) {first_cid}:"]
+            pkgs = [float(r["package_lpa"]) for r in rows if r.get("package_lpa") is not None]
+            avg_pkg = sum(pkgs) / len(pkgs) if pkgs else None
+            avg_line = ""
+            if avg_pkg is not None:
+                avg_exact = f"{avg_pkg:.4f}".rstrip("0").rstrip(".")
+                avg_2 = f"{avg_pkg:.2f}"
+                avg_line = (
+                    f" Average package offered across all {len(pkgs)} companies: {avg_2} LPA"
+                    + (f" (exact: {avg_exact} LPA)" if avg_exact != avg_2 else "")
+                    + f" {first_cid}."
+                )
+            lines = [f"Recruiting companies visiting the campus ({len(rows)} companies) {first_cid}:{avg_line}"]
             for i, r in enumerate(rows):
                 min_c = f"Min CGPA: {r.get('min_cgpa')}" if r.get('min_cgpa') is not None else "Open CGPA"
                 cid = make_citation(i, f"Company {r.get('name')}, role: {r.get('role')}, package: {r.get('package_lpa')} LPA, min_cgpa: {r.get('min_cgpa')}")
@@ -1597,6 +1635,46 @@ def _compose_deterministic_answer(
             citations.append(SourceCitation(record_id=mcid, snippet=snip))
             lines.append(f"{i + 1}. {r.get('module_code')} — {r.get('title')} (Dept: {r.get('department')}, Skills: {r.get('skills_covered')}) [{mcid}]")
         return "\n".join(lines), citations
+
+    if tmpl == "cohort_multi_filter":
+        r = rows[0]
+        op = r.get("operation", "count")
+        metric = r.get("metric", "records")
+        scope = r.get("scope", "selected records")
+        tbl = r.get("table", "database")
+        val = r.get("value")
+        cnt = r.get("count", 0)
+        cid = f"agg:{tbl}:{op}:{metric}"
+        snip = f"{op}({metric}) for {scope}: {val}"
+        if getattr(query_result, "custom_citations", None):
+            cid = query_result.custom_citations[0]["record_id"]
+            snip = query_result.custom_citations[0]["snippet"]
+        citations.append(SourceCitation(record_id=cid, snippet=snip))
+
+        if op.startswith("group_"):
+            groups = r.get("groups", [])
+            if not groups:
+                return f"No records matched {scope} in {tbl} [{cid}].", citations
+            lines = [f"Breakdown for {scope} in {tbl} ({r.get('total_rows', 0)} records) [{cid}]:"]
+            for g in groups:
+                lines.append(f"- {g['group']}: {g['value']} ({g['count']} records) [{cid}]")
+            return "\n".join(lines), citations
+        if op == "percentage":
+            return (
+                f"{val}% ({r.get('match_count', 0)} of {r.get('base_count', 0)} records) "
+                f"for {scope} in {tbl} [{cid}]."
+            ), citations
+        if op == "count":
+            return f"There are {cnt} students matching {scope} in {tbl} [{cid}].", citations
+        if op == "distinct_count":
+            return f"There are {val} distinct {metric} values matching {scope} in {tbl} [{cid}].", citations
+        if val is None or cnt == 0:
+            return f"No matching records with non-null {metric} found for {scope} in {tbl} [{cid}].", citations
+        val_str = f"{float(val):.2f}" if isinstance(val, float) else str(val)
+        return (
+            f"The {op} {metric.replace('_', ' ')} for {scope} in {tbl} is {val_str} "
+            f"(across {cnt} students) [{cid}]."
+        ), citations
 
     if tmpl == "imported_nominal_count":
         r = rows[0]
@@ -2098,13 +2176,13 @@ def reconcile_conflicting_chunks(
     has_2000 = any("2,000" in v["text"] or "2000" in v["text"] for v in versions_found)
     has_1500 = any("1,500" in v["text"] or "1500" in v["text"] for v in versions_found)
 
-    if has_2000:
-        # Fix any LLM truncation/typo like "INR 200" or "200" to "INR 2,000"
-        draft_answer = re.sub(r"\bINR\s*200\b|\b200\b(?!\d)", "INR 2,000", draft_answer)
+    if condonation_query and has_2000:
+        # Fix any LLM truncation/typo like "INR 200" or standalone "200" to "INR 2,000" (never match "1,200" or "200.5")
+        draft_answer = re.sub(r"(?<![,\d])INR\s*200(?![,\d])|(?<![,\d.])(?<!INR\s)\b200\b(?![,\d.])", "INR 2,000", draft_answer)
 
-    # Strip uncited mathematical calculation of 10% (75-65=10) on condonation queries
+    # Strip uncited mathematical calculation of 10% (75-65=10) on condonation queries (never corrupt dates like 2026-09-10)
     if condonation_query:
-        draft_answer = re.sub(r"\b(?:a maximum of )?10%?\s*(?:condonation)?\b", "condonation", draft_answer)
+        draft_answer = re.sub(r"\b(?:a maximum of )?10%\s*(?:condonation)?", "condonation", draft_answer)
         draft_answer = re.sub(r"\[POL-ATT-2024\]", "[attendance_policy_p1_c0]", draft_answer)
 
     if condonation_query and has_2000 and has_1500:
@@ -2181,6 +2259,51 @@ def handle_definition_or_calculation_inquiry(
                 return ans, [], 0.90
 
     return None
+
+
+def recover_grounded_prose_from_chunks(
+    question: str,
+    chunks: Optional[List[Any]],
+    sql_snippets: Optional[List[Dict[str, Any]]] = None,
+) -> str:
+    """Extracts crisp grounded prose with exact [chunk_id] citations when an LLM returns citation-only text."""
+    parts: List[str] = []
+    if sql_snippets:
+        for sn in sql_snippets[:3]:
+            rid = sn.get("record_id", "")
+            text = str(sn.get("snippet", "")).strip()
+            if text:
+                parts.append(f"{text} [{rid}]" if rid else text)
+
+    if chunks:
+        q_tokens = {w for w in re.findall(r"[a-zA-Z0-9]+", (question or "").lower()) if len(w) >= 3}
+        scored_sents: List[Tuple[int, int, str, str]] = []
+        for idx, ch in enumerate(chunks[:5]):
+            cid = str(getattr(ch, "chunk_id", getattr(ch, "document_id", "source")))
+            txt = str(getattr(ch, "text", "") or "").strip()
+            if not txt:
+                continue
+            for s in re.split(r"(?<=[.!?])\s+|\n+", txt):
+                s_clean = re.sub(r"\s+", " ", s).strip()
+                if len(s_clean) < 12 or re.match(r"^(?:Document:|Section:|Page:|Effective Date:)", s_clean, re.I):
+                    continue
+                s_tokens = set(re.findall(r"[a-zA-Z0-9]+", s_clean.lower()))
+                overlap = len(q_tokens.intersection(s_tokens))
+                has_fact = 1 if re.search(r"\b(?:autumn|spring|summer|\d+(?:\.\d+)?%?|inr|cgpa)\b", s_clean, re.I) else 0
+                scored_sents.append((overlap * 2 + has_fact, -idx, s_clean, cid))
+
+        if scored_sents:
+            scored_sents.sort(key=lambda x: (x[0], x[1]), reverse=True)
+            chosen: List[str] = []
+            seen_s: set = set()
+            for _, _, s_clean, cid in scored_sents[:3]:
+                if s_clean not in seen_s:
+                    seen_s.add(s_clean)
+                    chosen.append(f"{s_clean.rstrip('.')} [{cid}].")
+            parts.extend(chosen)
+
+    return " ".join(parts).strip()
+
 
 
 

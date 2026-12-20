@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 from typing import Dict, List, Optional, Set, Tuple
 
+from app.core.config import settings
 from app.ingestion.chunker import ChunkRecord
 from app.ingestion.run_ingestion import load_cached_chunks
 from app.retrieval.vector_search import RetrievalResult
@@ -61,7 +62,7 @@ def _get_chunk_index_map() -> Dict[Tuple[str, int], ChunkRecord]:
     """Caches document chunks indexed by (document_id, chunk_index)."""
     global _CHUNKS_BY_DOC_INDEX
     if _CHUNKS_BY_DOC_INDEX is None:
-        chunks_file = Path("data/processed/chunks.json")
+        chunks_file = Path(settings.chunks_json_path)
         chunks = load_cached_chunks(chunks_file)
         _CHUNKS_BY_DOC_INDEX = {(c.document_id, c.chunk_index): c for c in chunks}
     return _CHUNKS_BY_DOC_INDEX
@@ -74,8 +75,10 @@ def reset_chunk_index_map() -> None:
 
 
 def should_expand_chunk(chunk: RetrievalResult) -> bool:
-    """Determines whether a chunk contains a rule with exceptions or split clauses."""
+    """Determines whether a chunk contains a rule with exceptions, split clauses, or a policy header chunk."""
     if chunk.document_id in TRIGGER_DOC_IDS:
+        return True
+    if chunk.chunk_id.endswith("_c0") and str(getattr(chunk, "document_type", "")).lower() == "policy":
         return True
     lower_text = chunk.text.lower()
     return any(kw in lower_text for kw in EXCEPTION_TRIGGER_KEYWORDS)

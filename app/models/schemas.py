@@ -30,6 +30,11 @@ class AskRequest(BaseModel):
         max_length=64,
         description="Optional alphanumeric user identifier for session and audit logging",
     )
+    session_id: Optional[str] = Field(
+        default=None,
+        max_length=128,
+        description="Optional client session identifier for multi-turn conversation follow-ups",
+    )
 
     @field_validator("question")
     @classmethod
