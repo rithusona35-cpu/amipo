@@ -2741,12 +2741,40 @@ def _answer_question_pipeline(
             q_cache.set(effective_question, final_resp, cache_scope)
             return _finalize_response(final_resp, t_start, timings, refusal_reason="no_evidence")
 
+        # Non-authoritative public FAQ revalidation check (diagnostic hint only; NEVER overrides live evidence).
+        faq_meta: Dict[str, Any] = {"matched": 0, "authoritative": False, "status": "skipped"}
+        if decision.query_type == QueryType.DOCUMENT_QUERY and getattr(user_context, "role", "guest") in ("guest", "public", ""):
+            try:
+                from app.core.faq_knowledge import find_verified_faq_candidates, is_public_safe_question
+                if is_public_safe_question(effective_question):
+                    faq_hits = find_verified_faq_candidates(
+                        effective_question,
+                        top_k=3,
+                        min_similarity=0.45,
+                        user_role=getattr(user_context, "role", "guest"),
+                    )
+                    faq_meta = {
+                        "matched": len(faq_hits),
+                        "authoritative": False,
+                        "status": "matched" if faq_hits else "none",
+                        "cited_doc_ids": faq_hits[0].cited_doc_ids if faq_hits else [],
+                        "data_version": faq_hits[0].data_version if faq_hits else "",
+                    }
+                    logger.info(
+                        "[%s] FAQ revalidation check: matched=%d (authoritative=False)",
+                        req_id,
+                        len(faq_hits),
+                    )
+            except Exception as faq_exc:
+                logger.debug("[%s] FAQ revalidation check skipped safely: %s", req_id, faq_exc)
+
         final_resp = AskResponse(
             answer=ans_text,
             sources=val_result.validated_citations,
             confidence=confidence,
             query_type=decision.query_type.value,
         )
+        setattr(final_resp, "_faq_meta", faq_meta)
         q_cache.set(effective_question, final_resp, cache_scope)
         return _finalize_response(final_resp, t_start, timings, refusal_reason=None)
 

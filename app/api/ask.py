@@ -236,6 +236,15 @@ async def ask_question(request: AskRequest, raw_request: Request, response: Resp
         if closest_topics:
             response.headers["X-Closest-Topics"] = "; ".join(closest_topics)
 
+        # Expose non-authoritative FAQ revalidation status header (contract JSON unchanged)
+        faq_meta = getattr(result, "_faq_meta", None) or {}
+        if faq_meta:
+            response.headers["X-FAQ-Revalidated"] = (
+                f"status={faq_meta.get('status', 'none')};"
+                f"matched={faq_meta.get('matched', 0)};"
+                f"authoritative=false"
+            )
+
         # Set degraded header if operating in degraded mode
         if getattr(result, "query_type", None) == "DEGRADED_MODE" or "degraded mode" in result.answer.lower():
             response.headers["X-Degraded"] = "llm_unavailable"
