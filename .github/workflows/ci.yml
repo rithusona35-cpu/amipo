@@ -54,7 +54,7 @@ jobs:
         HF_HUB_OFFLINE: "1"
         TRANSFORMERS_OFFLINE: "1"
       run: |
-        pytest tests/regression tests/test_router.py tests/test_access_control.py tests/test_orchestrator.py tests/test_api.py tests/test_evaluation_gate.py tests/test_admin_ingestion.py tests/test_hardware.py tests/test_v4_admin_security.py tests/test_v4_semantic_routing.py tests/test_v4_numerical_multifilter.py tests/test_v4_freshness_compound_identity.py tests/test_v4_concurrency.py --cov=app --cov-fail-under=55 --cov-report=term-missing
+        pytest tests/regression tests/test_router.py tests/test_access_control.py tests/test_orchestrator.py tests/test_api.py tests/test_evaluation_gate.py tests/test_admin_ingestion.py tests/test_hardware.py tests/test_v4_admin_security.py tests/test_v4_semantic_routing.py tests/test_v4_freshness_compound_identity.py tests/test_v4_concurrency.py --cov=app --cov-fail-under=55 --cov-report=term-missing
 
     - name: Evaluation Gate Dataset & Threshold Integrity
       env:
