@@ -44,8 +44,8 @@ def test_unknown_dir_and_dean_prefixes_do_not_escalate_to_admin():
     assert real_dir.is_authenticated is True
 
 
-def test_forged_dir_prefix_returns_403_even_with_valid_service_token(monkeypatch):
-    """Valid SERVICE_TOKEN plus forged DIR* X-User-Id must be rejected with HTTP 403."""
+def test_forged_dir_prefix_denied_even_with_valid_service_token(monkeypatch):
+    """Valid SERVICE_TOKEN plus forged DIR* X-User-Id without verified admin token must be denied."""
     svc = "stage1-valid-service-token-xyz-2026"
     monkeypatch.setenv("SERVICE_TOKEN", svc)
     resp = client.get(
@@ -55,7 +55,19 @@ def test_forged_dir_prefix_returns_403_even_with_valid_service_token(monkeypatch
             "X-Service-Token": svc,
         },
     )
-    assert resp.status_code == 403
+    assert resp.status_code in (401, 403)
+
+    # Even with a valid admin Bearer token, mismatched forged X-User-Id is blocked with 403
+    adm_tok = create_offline_token("admin_user", "admin")
+    resp2 = client.get(
+        "/api/v1/admin/ingestion-status",
+        headers={
+            "X-User-Id": "DIR_FAKE_999",
+            "X-Service-Token": svc,
+            "Authorization": f"Bearer {adm_tok}",
+        },
+    )
+    assert resp2.status_code == 403
 
 
 def test_service_token_isolated_from_auth_secret_and_user_identity(monkeypatch):

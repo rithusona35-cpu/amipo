@@ -497,30 +497,47 @@ def test_ingestion_scanned_pdf_handled_with_warning():
     assert "Scanned PDF detected" in val.get("warning", "")
 
 
-def test_client_disconnect_releases_concurrency_semaphore():
-    """Client disconnect / task cancellation during request execution releases concurrency semaphore."""
+def test_client_disconnect_releases_concurrency_semaphore(monkeypatch):
+    """Client disconnect retains permit while active worker runs, then releases exactly once on worker completion."""
     import asyncio
-    from app.api.ask import ask_question, get_concurrency_semaphore
+    import threading
+    from app.api import ask
     from starlette.requests import Request
     from starlette.responses import Response
+    from app.models.schemas import AskResponse
+
+    sem = threading.BoundedSemaphore(1)
+    started, finish = threading.Event(), threading.Event()
+
+    def slow_worker(*args, **kwargs):
+        started.set()
+        finish.wait(2.0)
+        return AskResponse(answer="ok", sources=[], confidence=0.8)
+
+    monkeypatch.setattr(ask, "get_concurrency_semaphore", lambda: sem)
+    monkeypatch.setattr(ask, "answer_question", slow_worker)
+    monkeypatch.setattr("app.core.auth.authenticate_and_authorize_request", lambda *a, **k: None)
 
     async def _run():
-        sem = get_concurrency_semaphore()
         init_val = sem._value
-
         scope = {"type": "http", "method": "POST", "path": "/api/v1/ask", "headers": []}
         raw_req = Request(scope)
         raw_resp = Response()
         req = AskRequest(question="What is the hostel curfew policy?")
 
-        task = asyncio.create_task(ask_question(req, raw_req, raw_resp))
-        await asyncio.sleep(0.001)
+        task = asyncio.create_task(ask.ask_question(req, raw_req, raw_resp))
+        await asyncio.sleep(0.03)
+        assert started.is_set()
         task.cancel()
-        try:
+        with pytest.raises(asyncio.CancelledError):
             await task
-        except asyncio.CancelledError:
-            pass
 
+        # Permit MUST remain held while worker thread is still active (prevents concurrency stampede)
+        assert not sem.acquire(blocking=False)
+
+        # Once worker finishes, permit MUST release cleanly back to init_val
+        finish.set()
+        await asyncio.sleep(0.15)
         assert sem._value == init_val
 
     asyncio.run(_run())

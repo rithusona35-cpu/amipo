@@ -64,51 +64,45 @@ def _synthesize_grounded_mock_draft(prompt: str) -> str:
 
     candidates = []
     needs_num = bool(re.search(r"\bhow many\b", question.lower()))
-    scan_limit = len(chunks) if needs_num else 2
+    scan_limit = len(chunks)
     q_words = set(re.findall(r"\b\w{3,}\b", question.lower())) - {
         "what", "when", "where", "which", "who", "why", "how", "does", "have", "with",
-        "from", "that", "this", "policy", "regulations", "institutional"
+        "from", "that", "this", "policy", "regulations", "institutional", "track", "program"
     }
 
     for idx, (rec_id, text) in enumerate(chunks[:scan_limit]):
         text_clean = text.strip()
-        sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text_clean) if len(s.strip()) > 15]
+        sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", text_clean) if len(s.strip()) > 10]
         if not sentences:
             sentences = [text_clean[:200]]
 
-        best_sentence = sentences[0]
-        best_score = -1
         for sent in sentences:
             if sent.endswith("?") or re.match(r"^Q\d*[:.]", sent, re.IGNORECASE):
                 continue
+            if re.match(r"^(?:Document|Section|Page|Effective Date|Authority|Supersedes):", sent, re.I):
+                continue
             s_words = set(re.findall(r"\b\w{3,}\b", sent.lower()))
             overlap = len(q_words & s_words)
-            if needs_num and re.search(r"\d", sent) and overlap >= 1:
-                overlap += 2
-            if overlap > best_score:
-                best_score = overlap
-                best_sentence = sent
+            if re.search(r"\d", sent) and overlap >= 1:
+                overlap += 1
+            if re.search(r"(?:effective\s+date|version|supersedes|inr|\d+%|\d+\.\d+)", sent, re.I) and overlap >= 1:
+                overlap += 1
+            sent_out = sent if sent.endswith((".", "!", "?")) else f"{sent}."
+            candidates.append((overlap, -idx, f"{sent_out} [{rec_id}]", bool(re.search(r"\d", sent_out))))
 
-        if best_sentence.endswith("?") or re.match(r"^Q\d*[:.]", best_sentence, re.IGNORECASE):
-            for sent in sentences:
-                if not (sent.endswith("?") or re.match(r"^Q\d*[:.]", sent, re.IGNORECASE)):
-                    best_sentence = sent
-                    break
+    if not candidates:
+        rec_id, text_clean = chunks[0]
+        return f"{text_clean.strip()[:220]} [{rec_id}]."
 
-        if not best_sentence.endswith((".", "!", "?")):
-            best_sentence += "."
-
-        has_digit = bool(re.search(r"\d", best_sentence))
-        candidates.append((best_score, -idx, f"{best_sentence} [{rec_id}]", has_digit))
-        if not needs_num and best_score >= 2:
+    candidates.sort(key=lambda item: (item[0] + (1 if (needs_num and item[3]) else 0), item[1]), reverse=True)
+    selected = []
+    seen_txt = set()
+    for _, _, txt, _ in candidates:
+        if txt not in seen_txt:
+            seen_txt.add(txt)
+            selected.append(txt)
+        if len(selected) >= 3:
             break
-
-    if needs_num:
-        candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
-    else:
-        candidates = candidates[:2]
-
-    selected = [c[2] for c in candidates[:2]]
     return " ".join(selected)
 
 

@@ -26,34 +26,61 @@ from app.ingestion.incremental import (
 from app.ingestion.pdf_loader import validate_document
 from app.main import app
 
+from app.core.auth import create_offline_token
+
 client = TestClient(app)
-ADMIN_TOKEN = ("test-admin-" + "secret-token")
-ADMIN_HEADERS = {"X-User-Id": "admin_user", "X-Service-Token": ADMIN_TOKEN}
+SVC_TOKEN = ("test-admin-" + "secret-token")
+ADMIN_AUTH_SECRET = "test-admin-ingestion-hmac-signing-secret-2026-institutional"
+
+
+def _admin_headers(uid: str = "admin_user") -> dict:
+    tok = create_offline_token(uid, "admin")
+    return {
+        "X-User-Id": uid,
+        "X-Service-Token": SVC_TOKEN,
+        "Authorization": f"Bearer {tok}",
+    }
 
 
 @pytest.fixture(autouse=True)
 def setup_admin_env(monkeypatch):
     monkeypatch.setenv("ENABLE_ADMIN", "true")
-    monkeypatch.setenv("SERVICE_TOKEN", ADMIN_TOKEN)
+    monkeypatch.setenv("SERVICE_TOKEN", SVC_TOKEN)
+    monkeypatch.setenv("AUTH_SECRET_KEY", ADMIN_AUTH_SECRET)
 
 
 def test_admin_endpoints_require_admin_role():
-    """Verifies that non-admin users (student or guest) receive 403 Forbidden on all /api/v1/admin endpoints."""
+    """Verifies that non-admin users, unauthenticated, and service-token-only requests are denied on /api/v1/admin."""
     # 1. No authentication
     res = client.get("/api/v1/admin/ingestion-status")
     assert res.status_code in (401, 403)
 
-    # 2. Student role
-    res = client.get("/api/v1/admin/ingestion-status", headers={"X-User-Id": "student_aarav", "X-Service-Token": ADMIN_TOKEN})
+    # 2. Service token alone without verified user Bearer token
+    res_svc_only = client.get(
+        "/api/v1/admin/ingestion-status",
+        headers={"X-User-Id": "admin_user", "X-Service-Token": SVC_TOKEN},
+    )
+    assert res_svc_only.status_code == 401
+
+    # 3. Student role with verified Bearer token
+    stu_tok = create_offline_token("student_aarav", "student")
+    res = client.get(
+        "/api/v1/admin/ingestion-status",
+        headers={"X-User-Id": "student_aarav", "X-Service-Token": SVC_TOKEN, "Authorization": f"Bearer {stu_tok}"},
+    )
     assert res.status_code == 403
     assert "Admin role required" in res.json()["detail"]
 
-    # 3. Guest user
-    res = client.get("/api/v1/admin/ingestion-status", headers={"X-User-Id": "guest_user", "X-Service-Token": ADMIN_TOKEN})
-    assert res.status_code == 403
+    # 4. Staff role with verified Bearer token
+    staff_tok = create_offline_token("staff_user", "staff")
+    res_staff = client.get(
+        "/api/v1/admin/ingestion-status",
+        headers={"X-User-Id": "staff_user", "X-Service-Token": SVC_TOKEN, "Authorization": f"Bearer {staff_tok}"},
+    )
+    assert res_staff.status_code == 403
 
-    # 4. Admin user succeeds
-    res = client.get("/api/v1/admin/ingestion-status", headers=ADMIN_HEADERS)
+    # 5. Admin user succeeds with verified admin Bearer token + service token
+    res = client.get("/api/v1/admin/ingestion-status", headers=_admin_headers())
     assert res.status_code == 200
     data = res.json()
     assert data["status"] == "ok"
@@ -63,37 +90,40 @@ def test_admin_endpoints_require_admin_role():
 def test_admin_endpoints_disabled_by_default(monkeypatch):
     """STEP DEFAULTS: When ENABLE_ADMIN=false, admin endpoints return 404 Not Found."""
     monkeypatch.setenv("ENABLE_ADMIN", "false")
-    res = client.get("/api/v1/admin/ingestion-status", headers=ADMIN_HEADERS)
+    res = client.get("/api/v1/admin/ingestion-status", headers=_admin_headers())
     assert res.status_code == 404
     assert "disabled by default" in res.json()["detail"]
 
 
 def test_admin_endpoints_require_service_token(monkeypatch):
-    """STEP DEFAULTS: When enabled, missing or invalid SERVICE_TOKEN returns 401 Unauthorized."""
+    """STEP DEFAULTS: When enabled, missing or invalid admin/service tokens return 401 Unauthorized."""
     monkeypatch.setenv("ENABLE_ADMIN", "true")
-    monkeypatch.setenv("SERVICE_TOKEN", ADMIN_TOKEN)
-    # Missing token
+    monkeypatch.setenv("SERVICE_TOKEN", SVC_TOKEN)
+    # Missing Bearer & Service token
     res = client.get("/api/v1/admin/ingestion-status", headers={"X-User-Id": "admin_user"})
     assert res.status_code == 401
-    # Invalid token
-    res2 = client.get("/api/v1/admin/ingestion-status", headers={"X-User-Id": "admin_user", "X-Service-Token": "wrong-token"})
+    # Invalid Service token even with valid admin Bearer token
+    adm_tok = create_offline_token("admin_user", "admin")
+    res2 = client.get(
+        "/api/v1/admin/ingestion-status",
+        headers={"X-User-Id": "admin_user", "X-Service-Token": "wrong-token", "Authorization": f"Bearer {adm_tok}"},
+    )
     assert res2.status_code == 401
 
 
 def test_admin_role_must_come_from_users_table(monkeypatch):
-    """STEP DEFAULTS: Role comes from the users table, never from X-User-Id alone."""
+    """STEP DEFAULTS: Forged admin identities without valid verified admin session are denied."""
     monkeypatch.setenv("ENABLE_ADMIN", "true")
-    monkeypatch.setenv("SERVICE_TOKEN", ADMIN_TOKEN)
-    res = client.get("/api/v1/admin/ingestion-status", headers={"X-User-Id": "fake_hacker_admin", "X-Service-Token": ADMIN_TOKEN})
-    assert res.status_code == 403
-    assert "Admin role required" in res.json()["detail"]
+    monkeypatch.setenv("SERVICE_TOKEN", SVC_TOKEN)
+    res = client.get("/api/v1/admin/ingestion-status", headers={"X-User-Id": "fake_hacker_admin", "X-Service-Token": SVC_TOKEN})
+    assert res.status_code == 401
 
 
 def test_reindex_force_rebuild_requires_confirm_field(monkeypatch):
     """STEP DEFAULTS: force_rebuild=True requires explicit confirm=True."""
     monkeypatch.setenv("ENABLE_ADMIN", "true")
-    monkeypatch.setenv("SERVICE_TOKEN", ADMIN_TOKEN)
-    res = client.post("/api/v1/admin/reindex", json={"force_rebuild": True, "confirm": False}, headers=ADMIN_HEADERS)
+    monkeypatch.setenv("SERVICE_TOKEN", SVC_TOKEN)
+    res = client.post("/api/v1/admin/reindex", json={"force_rebuild": True, "confirm": False}, headers=_admin_headers())
     assert res.status_code == 400
     assert "Confirmation required" in res.json()["detail"]
 
@@ -102,7 +132,7 @@ def test_upload_rejects_unsupported_file_extension():
     """Verifies that uploading an unsupported file format returns 400 Bad Request."""
     file_content = b"print('malicious script')"
     files = {"file": ("malicious.py", file_content, "text/x-python")}
-    res = client.post("/api/v1/admin/documents", files=files, headers=ADMIN_HEADERS)
+    res = client.post("/api/v1/admin/documents", files=files, headers=_admin_headers())
     assert res.status_code == 400
     assert "Unsupported file type" in res.json()["detail"]
 
@@ -110,7 +140,7 @@ def test_upload_rejects_unsupported_file_extension():
 def test_upload_rejects_empty_file():
     """Verifies that uploading a 0-byte file returns 400 Bad Request."""
     files = {"file": ("empty.txt", b"", "text/plain")}
-    res = client.post("/api/v1/admin/documents", files=files, headers=ADMIN_HEADERS)
+    res = client.post("/api/v1/admin/documents", files=files, headers=_admin_headers())
     assert res.status_code == 400
     assert "empty" in res.json()["detail"].lower()
 
@@ -119,7 +149,7 @@ def test_upload_rejects_corrupt_pdf():
     """Verifies that uploading corrupt PDF bytes returns 400 Bad Request."""
     corrupt_bytes = b"%PDF-1.4 completely invalid corrupt payload garbage"
     files = {"file": ("corrupt.pdf", corrupt_bytes, "application/pdf")}
-    res = client.post("/api/v1/admin/documents", files=files, headers=ADMIN_HEADERS)
+    res = client.post("/api/v1/admin/documents", files=files, headers=_admin_headers())
     assert res.status_code == 400
     assert "Corrupt or unreadable PDF" in res.json()["detail"] or "validation failed" in res.json()["detail"].lower()
 
@@ -147,7 +177,7 @@ def test_upload_valid_document_success(tmp_path):
     """Verifies successful document upload and storage."""
     txt_content = b"# Library Policy\nStudents may borrow up to 4 books for 14 days."
     files = {"file": ("test_library_policy.txt", txt_content, "text/plain")}
-    res = client.post("/api/v1/admin/documents", files=files, headers=ADMIN_HEADERS)
+    res = client.post("/api/v1/admin/documents", files=files, headers=_admin_headers())
     assert res.status_code == 201
     data = res.json()
     assert data["status"] == "uploaded"
@@ -180,33 +210,33 @@ def test_upload_requires_token_missing_and_invalid():
 
 
 def test_normal_user_cannot_upload_documents():
-    """Verifies that non-admin callers (student or guest) cannot upload documents (403 Forbidden)."""
-    # 1. Student attempting upload with service token
+    """Verifies that non-admin or unauthenticated callers cannot upload documents."""
+    # 1. Student with verified student token attempting upload -> 403 Forbidden
+    stu_tok = create_offline_token("student_aarav", "student")
     files1 = {"file": ("student_upload.csv", b"a,b\n1,2\n", "text/csv")}
     res1 = client.post(
         "/api/v1/admin/documents",
         files=files1,
-        headers={"X-User-Id": "student_aarav", "X-Service-Token": ADMIN_TOKEN},
+        headers={"X-User-Id": "student_aarav", "X-Service-Token": SVC_TOKEN, "Authorization": f"Bearer {stu_tok}"},
     )
     assert res1.status_code == 403
     assert "Admin role required" in res1.json()["detail"]
 
-    # 2. Guest attempting upload with service token
+    # 2. Guest (service token only, no user Bearer token) attempting upload -> 401 Unauthorized
     files2 = {"file": ("guest_upload.csv", b"a,b\n1,2\n", "text/csv")}
     res2 = client.post(
         "/api/v1/admin/documents",
         files=files2,
-        headers={"X-User-Id": "guest_user", "X-Service-Token": ADMIN_TOKEN},
+        headers={"X-User-Id": "guest_user", "X-Service-Token": SVC_TOKEN},
     )
-    assert res2.status_code == 403
-    assert "Admin role required" in res2.json()["detail"]
+    assert res2.status_code == 401
 
 
 def test_upload_valid_csv_document():
     """Verifies that uploading a valid CSV policy document succeeds and parses correctly."""
     csv_content = b"policy_id,policy_name,requirement\nPOL01,Attendance,Minimum 75%\nPOL02,Condonation,65% to 75%\n"
     files = {"file": ("test_attendance_policy.csv", csv_content, "text/csv")}
-    res = client.post("/api/v1/admin/documents", files=files, headers=ADMIN_HEADERS)
+    res = client.post("/api/v1/admin/documents", files=files, headers=_admin_headers())
     assert res.status_code == 201
     data = res.json()
     assert data["status"] == "uploaded"
@@ -222,19 +252,24 @@ def test_upload_valid_csv_document():
 
 
 def test_streamlit_admin_headers_construction(monkeypatch):
-    """Verifies server-side header construction in Streamlit client."""
+    """Verifies server-side header construction in Streamlit client (never falls back to SERVICE_TOKEN as user auth)."""
     from ui.app import _build_admin_headers
     import ui.app as ui_module
 
-    # Case 1: Admin user with configured SERVICE_TOKEN
+    # Case 1: Admin user WITH verified session auth_token attaches Bearer + X-Service-Token
     monkeypatch.setattr(ui_module, "ADMIN_SERVICE_TOKEN", "valid-secret-token")
-    headers_admin = _build_admin_headers("admin_user")
+    headers_admin = _build_admin_headers("admin_user", auth_token="verified-admin-jwt")
     assert headers_admin["X-User-Id"] == "admin_user"
     assert headers_admin["X-Service-Token"] == "valid-secret-token"
-    assert headers_admin["Authorization"] == "Bearer valid-secret-token"
+    assert headers_admin["Authorization"] == "Bearer verified-admin-jwt"
+
+    # Case 1b: Admin user WITHOUT verified session token -> NEVER falls back to ADMIN_SERVICE_TOKEN
+    headers_admin_no_session = _build_admin_headers("admin_user")
+    assert "Authorization" not in headers_admin_no_session
+    assert "X-Service-Token" not in headers_admin_no_session
 
     # Case 2: Ordinary student user -> NEVER attaches administrative token
-    headers_student = _build_admin_headers("student_aarav")
+    headers_student = _build_admin_headers("student_aarav", auth_token="student-jwt")
     assert headers_student["X-User-Id"] == "student_aarav"
     assert "X-Service-Token" not in headers_student
     assert "Authorization" not in headers_student
@@ -245,12 +280,12 @@ def test_streamlit_admin_headers_construction(monkeypatch):
     assert "X-Service-Token" not in headers_guest
     assert "Authorization" not in headers_guest
 
-    # Case 4: Admin user when SERVICE_TOKEN is not configured -> no token attached
+    # Case 4: Admin user when SERVICE_TOKEN is not configured -> still sends user Bearer token without X-Service-Token
     monkeypatch.setattr(ui_module, "ADMIN_SERVICE_TOKEN", "")
-    headers_no_token = _build_admin_headers("admin_user")
-    assert headers_no_token["X-User-Id"] == "admin_user"
-    assert "X-Service-Token" not in headers_no_token
-    assert "Authorization" not in headers_no_token
+    headers_no_svc = _build_admin_headers("admin_user", auth_token="verified-admin-jwt")
+    assert headers_no_svc["X-User-Id"] == "admin_user"
+    assert "X-Service-Token" not in headers_no_svc
+    assert headers_no_svc["Authorization"] == "Bearer verified-admin-jwt"
 
 
 def test_incremental_reindex_hash_skipping_and_updates(tmp_path):
@@ -347,20 +382,21 @@ def test_user_cannot_gain_admin_access_by_spoofing_user_id_or_demo_role():
     )
     assert res3.status_code == 401
 
-    # 4. Ordinary student ID even if service token is present -> 403 Forbidden
+    # 4. Ordinary student ID with verified student token even if service token is present -> 403 Forbidden
+    stu_tok = create_offline_token("student_aarav", "student")
     res4 = client.get(
         "/api/v1/admin/ingestion-status",
-        headers={"X-User-Id": "student_aarav", "X-Service-Token": ADMIN_TOKEN},
+        headers={"X-User-Id": "student_aarav", "X-Service-Token": SVC_TOKEN, "Authorization": f"Bearer {stu_tok}"},
     )
     assert res4.status_code == 403
     assert "Admin role required" in res4.json()["detail"]
 
-    # 5. Non-existent administrator identity -> 403 Forbidden
+    # 5. Service token only (even with forged admin identity) -> 401 Unauthorized
     res5 = client.get(
         "/api/v1/admin/ingestion-status",
-        headers={"X-User-Id": "nonexistent_hacker_admin", "X-Service-Token": ADMIN_TOKEN},
+        headers={"X-User-Id": "nonexistent_hacker_admin", "X-Service-Token": SVC_TOKEN},
     )
-    assert res5.status_code == 403
+    assert res5.status_code == 401
 
     # 6. Streamlit header helper strictly refuses to attach token for non-admin identities
     for non_admin in ("student_aarav", "student_diya", "staff_user", "guest_user", "arbitrary_user"):
@@ -376,20 +412,21 @@ def test_service_token_never_exposed_in_client_artifacts():
     # Check 401 and 403 error responses do not leak the expected secret
     res_401 = client.get("/api/v1/admin/ingestion-status")
     assert res_401.status_code == 401
-    assert ADMIN_TOKEN not in res_401.text
+    assert SVC_TOKEN not in res_401.text
     if settings.auth_secret_key:
         assert settings.auth_secret_key not in res_401.text
 
     res_inv = client.get("/api/v1/admin/ingestion-status", headers={"X-Service-Token": "bad-tok"})
     assert res_inv.status_code == 401
-    assert ADMIN_TOKEN not in res_inv.text
+    assert SVC_TOKEN not in res_inv.text
 
+    stu_tok = create_offline_token("student_aarav", "student")
     res_403 = client.get(
         "/api/v1/admin/ingestion-status",
-        headers={"X-User-Id": "student_aarav", "X-Service-Token": ADMIN_TOKEN},
+        headers={"X-User-Id": "student_aarav", "X-Service-Token": SVC_TOKEN, "Authorization": f"Bearer {stu_tok}"},
     )
     assert res_403.status_code == 403
-    assert ADMIN_TOKEN not in res_403.json()["detail"]
+    assert SVC_TOKEN not in res_403.json()["detail"]
 
     # Check that ui/app.py does not render the secret in markdown
     with open("ui/app.py", "r", encoding="utf-8") as f:

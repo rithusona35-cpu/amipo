@@ -193,6 +193,7 @@ def test_admin_upload_filename_sanitization_and_traversal_blocking(monkeypatch):
     """Verifies path traversal attempts in uploaded filenames are rejected or safely stripped."""
     from app.core.auth import create_offline_token
     svc_tok = "test-f7-admin-service-token-2026"
+    monkeypatch.setenv("ENABLE_ADMIN", "true")
     monkeypatch.setenv("SERVICE_TOKEN", svc_tok)
     admin_tok = create_offline_token(user_id="admin_user", role="admin")
     traversal_filename = "../../../etc/test_f7_passwd_traversal.txt"
@@ -221,6 +222,7 @@ def test_admin_upload_instruction_scanning_flag(monkeypatch):
     """Verifies uploaded documents containing instruction patterns are flagged for review."""
     from app.core.auth import create_offline_token
     svc_tok = "test-f7-admin-service-token-2026"
+    monkeypatch.setenv("ENABLE_ADMIN", "true")
     monkeypatch.setenv("SERVICE_TOKEN", svc_tok)
     admin_tok = create_offline_token(user_id="admin_user", role="admin")
     malicious_text = (
