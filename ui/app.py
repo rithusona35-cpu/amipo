@@ -76,7 +76,7 @@ def _get_session_auth_token() -> str:
 
 
 def _get_active_admin_token() -> str:
-    """Resolves active administrative token for API requests."""
+    """Resolves active verified administrator session token for API requests (never falls back to SERVICE_TOKEN)."""
     try:
         auth_user = st.session_state.get("auth_user") or {}
         tok = st.session_state.get("auth_token")
@@ -88,8 +88,6 @@ def _get_active_admin_token() -> str:
                 return str(adm_tok).strip()
     except Exception:
         pass
-    if ADMIN_SERVICE_TOKEN:
-        return ADMIN_SERVICE_TOKEN
     return ""
 
 
@@ -116,27 +114,22 @@ def _build_admin_headers(
 ) -> Dict[str, str]:
     """Constructs server-side administrative request headers.
 
-    Attaches credentials strictly when operating as a verified administrator.
-    Keeps credentials server-side without exposing secrets to client UI, HTML, or logs.
+    Attaches verified admin user Bearer credentials strictly alongside app-to-app service token.
+    Never treats SERVICE_TOKEN as end-user administrator identity.
     """
     headers: Dict[str, str] = {"X-User-Id": user_id}
-    if auth_token and str(auth_token).strip():
+    effective_tok = str(auth_token).strip() if (auth_token and str(auth_token).strip()) else _get_active_admin_token()
+    if effective_tok:
         try:
             auth_user = st.session_state.get("auth_user") or {}
             session_role = auth_user.get("role")
         except Exception:
             session_role = None
         if (session_role == "admin") or (session_role is None and user_id in ("admin_user", "DIR001")):
-            clean_tok = str(auth_token).strip()
-            headers["Authorization"] = f"Bearer {clean_tok}"
-            headers["X-Auth-Token"] = clean_tok
+            headers["Authorization"] = f"Bearer {effective_tok}"
+            headers["X-Auth-Token"] = effective_tok
             if ADMIN_SERVICE_TOKEN:
                 headers["X-Service-Token"] = ADMIN_SERVICE_TOKEN
-    else:
-        tok = _get_active_admin_token()
-        if user_id in ("admin_user", "DIR001") and tok:
-            headers["X-Service-Token"] = tok
-            headers["Authorization"] = f"Bearer {tok}"
     if extra_headers:
         headers.update(extra_headers)
     return headers
@@ -223,35 +216,76 @@ st.markdown(
     }}
 
     .block-container {{
-        padding-top: 1.5rem;
+        padding-top: 3.75rem;
         padding-bottom: 2.5rem;
         max-width: 1200px;
     }}
 
-    /* Top Hero Header */
+    /* Top Hero Header (compact to keep chat viewport & Jump bar inside one screen) */
     .hero-card {{
         background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
         color: #ffffff;
-        padding: 22px 28px;
-        border-radius: 12px;
-        margin-bottom: 20px;
+        padding: 10px 18px;
+        border-radius: 10px;
+        margin-bottom: 6px;
         box-shadow: 0 4px 15px -3px rgba(0, 0, 0, 0.15);
         border: 1px solid rgba(255, 255, 255, 0.1);
     }}
     .hero-title {{
-        font-size: 1.65rem;
+        font-size: 1.3rem;
         font-weight: 700;
         letter-spacing: -0.02em;
-        margin-bottom: 4px;
+        margin-bottom: 2px;
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 8px;
     }}
     .hero-subtitle {{
-        font-size: 0.92rem;
+        font-size: 0.82rem;
         color: #cbd5e1;
         margin-bottom: 0;
-        line-height: 1.45;
+        line-height: 1.32;
+    }}
+
+    /* Sidebar local login form: prevent helper-text overlap and keep clear spacing */
+    section[data-testid="stSidebar"] .st-key-local_login_form [data-testid="InputInstructions"],
+    section[data-testid="stSidebar"] [data-testid="stForm"] [data-testid="InputInstructions"] {{
+        display: none !important;
+    }}
+    section[data-testid="stSidebar"] .st-key-local_login_form [data-testid="stTextInput"] {{
+        margin-bottom: 0.5rem;
+    }}
+    section[data-testid="stSidebar"] .st-key-local_login_form [data-baseweb="input"] {{
+        min-height: 2.5rem;
+        align-items: center;
+    }}
+    section[data-testid="stSidebar"] .st-key-local_login_form input {{
+        padding: 0.55rem 0.75rem !important;
+        line-height: 1.4 !important;
+        font-size: 0.9rem !important;
+    }}
+    section[data-testid="stSidebar"] .st-key-local_login_form input[type="password"] {{
+        padding-right: 0.5rem !important;
+    }}
+    section[data-testid="stSidebar"] .st-key-local_login_form [data-baseweb="input"] button {{
+        margin-right: 0.25rem;
+        flex-shrink: 0;
+    }}
+    section[data-testid="stSidebar"] .st-key-local_login_form [data-testid="stFormSubmitButton"] {{
+        margin-top: 0.35rem;
+    }}
+    .login-helper-text {{
+        font-size: 0.75rem;
+        color: #94a3b8;
+        line-height: 1.35;
+        margin: 0.15rem 0 0.45rem 0;
+    }}
+
+    /* Wrap long X-Timing diagnostic lines cleanly inside expanders */
+    [data-testid="stExpander"] pre,
+    [data-testid="stExpander"] pre code {{
+        white-space: pre-wrap !important;
+        word-break: break-word !important;
     }}
 
     /* User Profile Card in Sidebar */
@@ -1045,7 +1079,9 @@ def main():
             with c1:
                 st.caption(f"**Profile**: `{health.get('profile', 'cpu')}`")
             with c2:
-                st.caption(f"**GPU**: `{(health.get('gpu') or 'None')[:10]}`")
+                _gpu_raw = str(health.get("gpu") or "None")
+                _gpu_short = _gpu_raw.replace("NVIDIA GeForce ", "").replace(" Laptop GPU", "").strip() or "None"
+                st.caption(f"**GPU**: `{_gpu_short}`", help=_gpu_raw)
             st.caption(f"**Active Model**: `{health.get('model', 'institution-qa')}`")
         else:
             st.error("🔴 **Backend Offline**")
@@ -1096,6 +1132,8 @@ def main():
                 logout_user(auth_tok)
                 st.session_state["messages"] = []
                 st.session_state["feedback_recorded"] = set()
+                st.session_state["last_submit_sig"] = None
+                st.session_state["last_submit_ts"] = 0.0
                 st.rerun()
         else:
             active_user = {
@@ -1121,26 +1159,50 @@ def main():
                 unsafe_allow_html=True,
             )
             with st.expander("🔐 Sign In (Local Account)", expanded=True):
-                with st.form("local_login_form", clear_on_submit=True):
-                    login_uid = st.text_input("User ID", placeholder="e.g. student_aarav", key="login_user_id")
-                    login_pwd = st.text_input("Password", type="password", placeholder="Password", key="login_password")
-                    submitted = st.form_submit_button("🔓 Sign In", use_container_width=True)
+                with st.form("local_login_form", clear_on_submit=True, border=False, enter_to_submit=True):
+                    login_uid = st.text_input(
+                        "User ID",
+                        placeholder="e.g. student_aarav",
+                        key="login_user_id",
+                        help="Enter your assigned User ID only (case-insensitive). Names and email addresses are not supported.",
+                    )
+                    login_pwd = st.text_input(
+                        "Password",
+                        type="password",
+                        placeholder="Enter password",
+                        key="login_password",
+                    )
+                    st.markdown(
+                        '<p class="login-helper-text">Accepted identifier: <b>User ID only</b> (not email or full name). Press Enter or click Sign In.</p>',
+                        unsafe_allow_html=True,
+                    )
+                    submitted = st.form_submit_button("🔓 Sign In", width="stretch")
                     if submitted:
-                        res = login_user(login_uid, login_pwd)
-                        if res.get("ok"):
-                            st.session_state["auth_token"] = res["access_token"]
-                            st.session_state["auth_expires_at"] = res["expires_at"]
-                            st.session_state["auth_user"] = {
-                                "user_id": res["user_id"],
-                                "name": res["name"],
-                                "role": res["role"],
-                                "student_id": res.get("student_id"),
-                            }
-                            st.session_state["messages"] = []
-                            st.session_state["feedback_recorded"] = set()
-                            st.rerun()
+                        clean_uid = (login_uid or "").strip()
+                        if not clean_uid or not login_pwd:
+                            st.warning("Please enter both your User ID and password.")
                         else:
-                            st.error(f"Login failed: {res.get('error', 'Invalid credentials.')}")
+                            res = login_user(clean_uid, login_pwd)
+                            if res.get("ok"):
+                                st.session_state["auth_token"] = res["access_token"]
+                                st.session_state["auth_expires_at"] = res["expires_at"]
+                                st.session_state["auth_user"] = {
+                                    "user_id": res["user_id"],
+                                    "name": res["name"],
+                                    "role": res["role"],
+                                    "student_id": res.get("student_id"),
+                                }
+                                st.session_state["messages"] = []
+                                st.session_state["feedback_recorded"] = set()
+                                st.session_state["last_submit_sig"] = None
+                                st.session_state["last_submit_ts"] = 0.0
+                                st.rerun()
+                            elif res.get("code") == 401:
+                                st.error("Invalid User ID or password. Use your assigned User ID (not email or full name).")
+                            elif res.get("code") == 429:
+                                st.error("Too many failed sign-in attempts. Please wait briefly before trying again.")
+                            else:
+                                st.error(f"Sign-in unavailable: {res.get('error', 'Unable to reach authentication service.')}")
 
         st.markdown('<div class="sidebar-section-header">💡 Sample Scenarios</div>', unsafe_allow_html=True)
 
@@ -1180,6 +1242,8 @@ def main():
         if st.button("🗑️ Clear Conversation", use_container_width=True):
             st.session_state["messages"] = []
             st.session_state["feedback_recorded"] = set()
+            st.session_state["last_submit_sig"] = None
+            st.session_state["last_submit_ts"] = 0.0
             st.rerun()
 
         # Chat Transcript Download
@@ -1218,16 +1282,16 @@ def main():
                 <span>Institutional Knowledge & Student Database Assistant</span>
             </div>
             <p class="hero-subtitle">
-                Air-gapped, privacy-preserving question answering over academic regulations, placement handbooks,
-                and SQL student records. Answers are checked against cited evidence; measured hallucination rate: 0.0% (on local benchmark).
+                AMYPO PS7 — Local, offline-capable institutional QA over academic regulations, placement handbooks,
+                and parameterized SQL student records with evidence citations, role-based access control, and local Ollama inference.
             </p>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    # Initialize Session State
-    if "messages" not in st.session_state:
+    # Initialize Session State (also restore clean greeting after login/logout clears messages)
+    if not st.session_state.get("messages"):
         st.session_state["messages"] = [
             {
                 "role": "assistant",
@@ -1235,11 +1299,15 @@ def main():
                 "sources": [],
                 "confidence": 0.0,
                 "latency_ms": 0.0,
+                "is_greeting": True,
             }
         ]
     if "feedback_recorded" not in st.session_state:
         st.session_state["feedback_recorded"] = set()
-
+    if "last_submit_sig" not in st.session_state:
+        st.session_state["last_submit_sig"] = None
+    if "last_submit_ts" not in st.session_state:
+        st.session_state["last_submit_ts"] = 0.0
 
     tab_chat, tab_admin = st.tabs(["💬 Institutional Q&A Assistant", "⚙️ Knowledge & Document Admin"])
 
@@ -1247,7 +1315,7 @@ def main():
         # Render Chat History
         for msg_idx, msg in enumerate(st.session_state.get("messages", [])):
             with st.chat_message(msg["role"]):
-                if msg["role"] == "assistant" and "confidence" in msg:
+                if msg["role"] == "assistant" and "confidence" in msg and not msg.get("is_greeting"):
                     conf = float(msg.get("confidence", 0.0))
                     sources = msg.get("sources", [])
                     ans = msg.get("answer", "")
@@ -1475,7 +1543,7 @@ def main():
                         if feedback_key in st.session_state["feedback_recorded"]:
                             st.caption("✅ Feedback saved to evaluation dataset.")
 
-        # Chat Input Handling (Graceful disabled state during request)
+        # Chat Input Handling (original natural placement after conversation history)
         is_busy = st.session_state.get("is_generating", False)
         user_query = st.chat_input(
             placeholder="Ask a question about regulations, exam rules, or student records..." if not is_busy else "Generating answer, please wait...",
@@ -1486,6 +1554,23 @@ def main():
         if "pending_input" in st.session_state and st.session_state["pending_input"]:
             user_query = st.session_state.pop("pending_input")
 
+        # Duplicate submission guard
+        if user_query and not is_busy:
+            clean_q = user_query.strip()
+            now_ts = time.time()
+            submit_sig = (clean_q, str(active_user.get("user_id") or "guest"))
+            if not clean_q:
+                user_query = None
+            elif (
+                st.session_state.get("last_submit_sig") == submit_sig
+                and (now_ts - float(st.session_state.get("last_submit_ts", 0.0))) < 2.0
+            ):
+                user_query = None
+            else:
+                user_query = clean_q
+                st.session_state["last_submit_sig"] = submit_sig
+                st.session_state["last_submit_ts"] = now_ts
+
         if user_query and not is_busy:
             st.session_state["is_generating"] = True
             st.session_state["messages"].append({"role": "user", "content": user_query})
@@ -1495,13 +1580,20 @@ def main():
 
             with st.chat_message("assistant"):
                 with st.spinner("Analyzing institutional regulations and database records..."):
-                    response_data = submit_question(
-                        user_query,
-                        user_id=active_user.get("user_id"),
-                        auth_token=_get_session_auth_token() or None,
-                    )
-
-                st.session_state["is_generating"] = False
+                    # Anonymous guests must not send a client-controlled identity in
+                    # strict mode.  The backend derives authenticated identities only
+                    # from a verified bearer token; public requests intentionally omit
+                    # ``user_id`` while retaining the application service header.
+                    try:
+                        session_token = _get_session_auth_token() or None
+                        request_user_id = active_user.get("user_id") if session_token else None
+                        response_data = submit_question(
+                            user_query,
+                            user_id=request_user_id,
+                            auth_token=session_token,
+                        )
+                    finally:
+                        st.session_state["is_generating"] = False
 
                 if response_data:
                     ans_text = response_data.get("answer", "")
